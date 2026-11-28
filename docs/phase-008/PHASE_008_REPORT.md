@@ -58,8 +58,27 @@ Ghi chú về lần `test:release` đầu tiên: khi build trong Git Bash, MSYS 
 | ISS-22 | P2  | Học thuật    | Phương án phục hồi chỉ có Đổi trả, Gửi bổ sung, Hoàn tiền                                                                       | S1               |
 | ISS-23 | P2  | Thuật ngữ    | CSAT, CES, ETA, SKU, mã module chưa có chú thích trên Business Portal                                                           | UI               |
 | ISS-24 | P2  | UI           | Kiểu nút "Đóng khảo sát" khác các trang còn lại                                                                                 | UI               |
+| ISS-25 | P2  | UI           | Thiếu favicon; trình duyệt ghi lỗi 404 `/favicon.ico` trên console                                                              | SESSION-009      |
 
 Không phát hiện lỗi chặn vận hành, lỗi phân quyền hoặc lỗi tính KPI trong phạm vi đã kiểm tra.
+
+## Tiến độ khắc phục
+
+Người dùng đã duyệt kế hoạch khắc phục với năm quyết định (bảng hỏi, Admin và CRUD, thông báo nội bộ, ảnh bằng chứng RES, Business Dashboard) và nâng liên thông tự động giữa module lên P0. Thứ tự thực hiện: 08-B → 08-C → 08-D → 08-E.
+
+| Bước | Phạm vi                                                                                                                   | Trạng thái               | Phiên       |
+| ---- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------ | ----------- |
+| 08-A | Đánh giá, truy vết, kịch bản, runbook                                                                                     | Hoàn tất                 | SESSION-008 |
+| 08-B | Nhãn bảng hỏi minh họa, phiên bản bảng hỏi, mã KPI `KPI_…`, KPI đọc theo mã biến, migration dữ liệu cũ, rà soát công thức | Hoàn tất, chờ nghiệm thu | SESSION-009 |
+| 08-C | Sáu workflow liên thông, thông báo nội bộ, ảnh bằng chứng RES, tách quyền Admin/Manager, CRUD dữ liệu nền                 | Chưa bắt đầu             | —           |
+| 08-D | Business Dashboard theo Role, Notification Center, chuẩn hóa UI                                                           | Chưa bắt đầu             | —           |
+| 08-E | Reset Demo có kiểm soát, chạy lại kịch bản, kiểm thử toàn bộ, cập nhật tài liệu                                           | Chưa bắt đầu             | —           |
+
+| Vấn đề | Trạng thái sau 08-B                                                                                                                           |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| ISS-01 | Đã xử lý theo Decision 01: gắn nhãn, phiên bản hóa, KPI không theo vị trí. Thay câu chữ chính thức khi người dùng cung cấp (BACKLOG ACAD-01). |
+| ISS-08 | Đã xử lý: KPI dùng mã `KPI_<module><số>`, mã biến giữ RES1…TA5.                                                                               |
+| ISS-06 | Nâng lên P0 theo quyết định của người dùng; thực hiện ở 08-C.                                                                                 |
 
 ## Kế hoạch khắc phục đề xuất
 

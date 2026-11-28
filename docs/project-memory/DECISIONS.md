@@ -2,6 +2,9 @@
 
 ## Phase 8 · 2026-11-29
 
+- ADR-030 bảng hỏi được quản lý bằng registry phiên bản trong mã nguồn. Câu trả lời chất lượng lưu dạng đối tượng theo mã biến cùng `questionnaireVersion`. Thống kê và KPI chỉ đọc phiên bản đang dùng. Phiên bản đã thu thập không được sửa; bảng hỏi chính thức là phiên bản mới.
+- ADR-031 mã KPI vận hành dùng dạng `KPI_<module><số>`, tách khỏi mã biến nghiên cứu. KPI dựa trên khảo sát khai báo biến nguồn trong catalog. Migration `20261129000400_academic_alignment` chuyển dữ liệu cũ một cách bảo toàn: mảng câu trả lời theo thứ tự đã thu thập và mã ngưỡng KPI.
+- ADR-032 kể từ kế hoạch khắc phục Phase 8, agent không tự commit khi chưa được người dùng xác nhận trong phiên; agent chuẩn bị Commit Draft để người dùng commit.
 - ADR-027 phiên đầu Phase 8 chỉ đánh giá. Kiểm tra chạy trên bản build production với SQLite tạm, không dùng database phát triển. Thao tác nghiệp vụ gọi đúng endpoint của form portal, sau đó chụp giao diện để đối chiếu.
 - ADR-028 tạm dùng khôi phục snapshot sang tệp mới làm Reset Demo cho buổi trình diễn, thay vì xóa dữ liệu hoặc chạy lại seed. Lệnh reset riêng được đưa vào Backlog DEMO-03.
 - ADR-029 không viết lại câu chữ 25 biến quan sát khi chưa có bảng hỏi chính thức. Phương án thay thế là gắn nhãn minh họa, chờ người dùng quyết định.

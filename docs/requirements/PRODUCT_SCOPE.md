@@ -11,6 +11,6 @@ CrossCare hiện thực các hàm ý quản trị từ nghiên cứu chất lư�
 | TA     | TA01 Kiểm duyệt kỹ thuật/thủ công, bản địa hóa ↔ xem nội dung đã duyệt. TA02 Quản lý trải nghiệm trực quan ↔ phản hồi hình ảnh   | Hình ảnh đạt chuẩn, bản địa hóa đạt chuẩn, điểm tính hữu hình                  |
 | CS     | CS01 Khảo sát và thống kê 25 biến quan sát ↔ đánh giá. CS02 Phân loại và cải thiện ↔ gửi và theo dõi góp ý                       | CSAT, CES, điểm hài lòng tổng thể                                              |
 
-KPI dùng dữ liệu demo lưu trong DB và biểu thị rõ trường hợp thiếu mẫu. Mean và 25 biến quan sát thuộc phần khảo sát. Chỉ tiêu/ngưỡng quản trị tách khỏi dữ liệu nghiên cứu tham chiếu. Kết quả demo minh họa khả năng triển khai.
+KPI dùng mã `KPI_<module><số>` (ví dụ `KPI_RES01`), tách khỏi mã biến quan sát của bảng hỏi (ví dụ RES1). KPI dùng dữ liệu demo lưu trong DB và biểu thị rõ trường hợp thiếu mẫu. Mean và 25 biến quan sát thuộc phần khảo sát; bảng hỏi hiện tại là bảng hỏi minh họa có phiên bản `DEMO-2026-11`. Chỉ tiêu/ngưỡng quản trị tách khỏi dữ liệu nghiên cứu tham chiếu. Kết quả demo minh họa khả năng triển khai.
 
 Phase 1 cung cấp cấu trúc, xác thực, API và UI đọc đơn. CrossCare không bao gồm bán hàng, thanh toán thật, vận tải thật, kết nối sàn, GPS trực tiếp, tối ưu tuyến, SOC, AI, nền tảng SaaS hoặc hạ tầng production phức tạp.

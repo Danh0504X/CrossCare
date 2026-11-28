@@ -1,0 +1,101 @@
+{
+  "before": {
+    "migrations": ["20261129000300_kpi"],
+    "quality": [
+      {
+        "answers": "[4,4,4,5,4,4,4,3,4,4,4,5,4,4,4,4,3,4,4,5,4,5,4,4,4]"
+      }
+    ]
+  },
+  "after": {
+    "migrations": ["20261129000400_academic_alignment"],
+    "quality": [
+      {
+        "questionnaireVersion": "DEMO-2026-11",
+        "answers": "{\"RES1\":4,\"RES2\":4,\"RES3\":4,\"RES4\":5,\"RES5\":4,\"REL1\":4,\"REL2\":4,\"REL3\":3,\"REL4\":4,\"REL5\":4,\"SEC1\":4,\"SEC2\":5,\"SEC3\":4,\"SEC4\":4,\"SEC5\":4,\"TIM1\":4,\"TIM2\":3,\"TIM3\":4,\"TIM4\":4,\"TIM5\":5,\"TA1\":4,\"TA2\":5,\"TA3\":4,\"TA4\":4,\"TA5\":4}"
+      }
+    ],
+    "others": [
+      {
+        "kind": "PURCHASE",
+        "questionnaireVersion": null
+      },
+      {
+        "kind": "SUPPORT",
+        "questionnaireVersion": null
+      }
+    ],
+    "targets": [
+      {
+        "id": "KPI_RES01",
+        "value": 0.7
+      },
+      {
+        "id": "KPI_SEC03",
+        "value": 4.5
+      }
+    ],
+    "integrity": {
+      "integrity_check": "ok"
+    }
+  },
+  "report": {
+    "questionnaire": {
+      "id": "DEMO-2026-11",
+      "label": "Bảng hỏi minh họa",
+      "official": false,
+      "note": "Câu chữ minh họa dùng cho trình diễn nguyên mẫu, không phải bảng hỏi chính thức của khóa luận. Kết quả không dùng làm dữ liệu nghiên cứu.",
+      "scale": {
+        "min": 1,
+        "max": 5
+      },
+      "itemCount": 25
+    },
+    "metrics": [
+      ["KPI_RES01", "RES", 0.2, 5, 0.7, "CUSTOM", null],
+      ["KPI_RES02", "RES", 1, 1, 0.8, "SUGGESTED", null],
+      ["KPI_RES03", "RES", 1, 1, 2, "SUGGESTED", null],
+      ["KPI_REL01", "REL", 0.5, 2, 0.95, "SUGGESTED", null],
+      ["KPI_REL02", "REL", 0.5, 2, 0.05, "SUGGESTED", null],
+      ["KPI_REL03", "REL", 30000, 1, 100000, "SUGGESTED", null],
+      ["KPI_SEC01", "SEC", 1, 1, 1, "SUGGESTED", null],
+      ["KPI_SEC02", "SEC", 0, 1, 0, "SUGGESTED", null],
+      ["KPI_SEC03", "SEC", 5, 1, 4.5, "CUSTOM", ["SEC2"]],
+      ["KPI_TIM01", "TIM", 0.6666666666666666, 3, 0.9, "SUGGESTED", null],
+      ["KPI_TIM02", "TIM", 0.816496580927726, 3, 2, "SUGGESTED", null],
+      ["KPI_TIM03", "TIM", 4, 1, 4, "SUGGESTED", ["TIM4"]],
+      ["KPI_TA01", "TA", 1, 1, 0.9, "SUGGESTED", null],
+      ["KPI_TA02", "TA", 1, 1, 0.9, "SUGGESTED", null],
+      [
+        "KPI_TA03",
+        "TA",
+        4.2,
+        1,
+        4,
+        "SUGGESTED",
+        ["TA1", "TA2", "TA3", "TA4", "TA5"]
+      ],
+      ["KPI_CS01", "CS", 1, 2, 0.8, "SUGGESTED", null],
+      ["KPI_CS02", "CS", 4, 1, 4, "SUGGESTED", null],
+      ["KPI_CS03", "CS", 4, 1, 4, "SUGGESTED", null]
+    ]
+  },
+  "csSummary": {
+    "overall": 4,
+    "overallCount": 1,
+    "SEC2": {
+      "id": "SEC2",
+      "group": "SEC",
+      "text": "Cảm thấy an toàn khi cung cấp dữ liệu",
+      "mean": 5,
+      "count": 1
+    },
+    "TIM4": {
+      "id": "TIM4",
+      "group": "TIM",
+      "text": "Phương thức giao phù hợp",
+      "mean": 4,
+      "count": 1
+    }
+  }
+}

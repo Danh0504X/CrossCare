@@ -26,8 +26,15 @@ type Kind = keyof typeof kinds;
 type Category = keyof typeof categoryLabels;
 type Setting = { kind: Kind; active: boolean };
 type Question = { id: string; group: string; text: string };
+type Questionnaire = {
+  id: string;
+  label: string;
+  official: boolean;
+  note: string;
+};
 type SurveyData = {
   settings: Setting[];
+  questionnaire: Questionnaire;
   questions: Question[];
   orders: { id: string; status: string }[];
   tickets: { id: string; subject: string }[];
@@ -43,6 +50,7 @@ type SurveyData = {
 };
 type Summary = {
   settings: Setting[];
+  questionnaire: Questionnaire;
   responses: number;
   satisfactionMean: number | null;
   csat: number | null;
@@ -65,6 +73,20 @@ type Feedback = {
   outcome: string | null;
   createdAt: string;
 };
+
+function QuestionnaireNotice({
+  questionnaire,
+}: {
+  questionnaire: Questionnaire;
+}) {
+  if (questionnaire.official) return null;
+  return (
+    <p className="operation-warning" role="note">
+      <strong>{questionnaire.label}</strong> ({questionnaire.id}).{" "}
+      {questionnaire.note}
+    </p>
+  );
+}
 
 function Score({ name, label }: { name: string; label: string }) {
   return (
@@ -177,6 +199,7 @@ function CustomerSurveys({ data }: { data: SurveyData }) {
       </Card>
       <Card className="operation-card">
         <h2>Khảo sát chất lượng dịch vụ</h2>
+        <QuestionnaireNotice questionnaire={data.questionnaire} />
         {!enabled("QUALITY") ? (
           <p>Khảo sát đang đóng.</p>
         ) : qualityDone ? (
@@ -194,8 +217,12 @@ function CustomerSurveys({ data }: { data: SurveyData }) {
                 data: {
                   kind: "QUALITY",
                   satisfaction: Number(form.get("satisfaction")),
-                  answers: data.questions.map((question) =>
-                    Number(form.get(question.id)),
+                  questionnaireVersion: data.questionnaire.id,
+                  answers: Object.fromEntries(
+                    data.questions.map((question) => [
+                      question.id,
+                      Number(form.get(question.id)),
+                    ]),
                   ),
                 },
               })}
@@ -300,11 +327,19 @@ function BusinessSummary({ data }: { data: Summary }) {
         </ul>
       </section>
       <section className="operation-section">
-        <h3>25 biến quan sát</h3>
+        <h3>
+          Biến quan sát · {data.questionnaire.label} ({data.variables.length}{" "}
+          biến)
+        </h3>
+        <QuestionnaireNotice questionnaire={data.questionnaire} />
+        <p>
+          Mã biến (ví dụ SEC2) dùng cho bảng hỏi; mã KPI vận hành có dạng
+          KPI_SEC03 và được xem tại Báo cáo KPI.
+        </p>
         <Table aria-label="Thống kê các biến quan sát">
           <thead>
             <tr>
-              <th scope="col">Biến</th>
+              <th scope="col">Mã biến</th>
               <th scope="col">Phát biểu</th>
               <th scope="col">Điểm TB</th>
               <th scope="col">Phản hồi</th>

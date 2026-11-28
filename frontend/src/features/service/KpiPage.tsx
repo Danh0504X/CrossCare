@@ -46,9 +46,11 @@ type Metric = {
   targetSource: "CUSTOM" | "SUGGESTED";
   direction: "min" | "max";
   status: keyof typeof statuses;
+  variables?: string[];
 };
 type Report = {
   period: { from: string | null; to: string | null };
+  questionnaire: { id: string; label: string; official: boolean };
   metrics: Metric[];
 };
 type Review = {
@@ -96,6 +98,7 @@ function download(report: Report, metrics: Metric[]) {
       "Ngưỡng",
       "Trạng thái",
       "Công thức",
+      "Biến nguồn",
     ],
     ...metrics.map((metric) => [
       metric.id,
@@ -110,6 +113,7 @@ function download(report: Report, metrics: Metric[]) {
       metric.unit === "percent" ? metric.target * 100 : metric.target,
       statuses[metric.status],
       metric.formula,
+      metric.variables?.join(" ") ?? "",
     ]),
   ];
   const file = new Blob(
@@ -217,7 +221,12 @@ function Results({ metrics }: { metrics: Metric[] }) {
                     {statuses[metric.status]}
                   </Status>
                 </td>
-                <td className="kpi-formula">{metric.formula}</td>
+                <td className="kpi-formula">
+                  {metric.formula}
+                  {metric.variables && (
+                    <small>Biến nguồn: {metric.variables.join(", ")}</small>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -379,6 +388,18 @@ export function KpiPage() {
       <div className="page-heading">
         <h1>Báo cáo KPI</h1>
         <p>Dữ liệu vận hành giả lập · Kỳ báo cáo theo giờ Việt Nam</p>
+        <p>
+          Mã KPI_… là chỉ tiêu quản trị vận hành, khác mã biến quan sát của bảng
+          hỏi (ví dụ SEC2). Kết quả minh họa khả năng đo lường, không phải kết
+          quả nghiên cứu của khóa luận.
+          {report.data &&
+            !report.data.questionnaire.official &&
+            " KPI dựa trên khảo sát dùng " +
+              report.data.questionnaire.label.toLowerCase() +
+              " (" +
+              report.data.questionnaire.id +
+              ")."}
+        </p>
       </div>
       <Card className="operation-card">
         <form className="operation-form" onSubmit={apply}>

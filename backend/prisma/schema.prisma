@@ -386,6 +386,7 @@ model SurveyResponse {
   satisfaction Int
   effort Int?
   answers Json?
+  questionnaireVersion String?
   createdAt DateTime @default(now())
   @@unique([userId, kind, contextKey])
   @@index([kind])

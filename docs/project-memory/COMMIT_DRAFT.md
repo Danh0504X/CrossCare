@@ -1,17 +1,39 @@
-# Commit Draft · SESSION-008
+# Commit Draft · SESSION-009
+
+Chưa commit. Người dùng review rồi commit với nội dung sau.
 
 ```text
-docs(phase-008): assess academic alignment and presentation readiness
+feat(cs): version the illustrative questionnaire and separate KPI codes
 
-Trace requirements against the running prototype and record evidence.
-Audit both portals for five roles on desktop and mobile.
-Validate six end-to-end business scenarios, backup, reset and recovery.
-Document academic alignment needs, a presenter runbook and a prioritized remediation plan.
-No source, schema or dependency changes.
+Label the demo questionnaire on survey, variable and KPI pages.
+Store quality answers by variable code with a questionnaire version.
+Rename operational KPIs to KPI_RES01…KPI_CS03 and read survey-based KPIs
+from declared variable codes instead of item positions.
+Migrate existing positional answers and KPI targets without data loss.
+Update tests, demo seed, release check and Phase 08 documents.
 
-Refs: PHASE-008, SESSION-008
+Refs: PHASE-008-B, SESSION-009
 ```
 
-Commit trước: `55f484b` feat(release) · `3104b6a` docs(memory) Phase 7.
+Đường dẫn cần stage:
 
-[Nhật ký phiên](sessions/SESSION-008.md) · [Lịch sử commit](COMMIT_HISTORY.md)
+```text
+backend/prisma/schema.prisma
+backend/prisma/migrations/20261129000400_academic_alignment/
+backend/prisma/demo.ts
+backend/src/modules/cs/
+backend/src/shared/kpi/
+backend/test/core-data.test.cjs
+frontend/src/features/service/KpiPage.tsx
+frontend/src/features/service/SatisfactionPage.tsx
+scripts/verify-release.mjs
+docs/architecture/SYSTEM_ARCHITECTURE.md
+docs/requirements/PRODUCT_SCOPE.md
+docs/phase-008/*.md
+docs/phase-008/evidence/session-009/
+docs/project-memory/
+```
+
+Không stage 11 ảnh `docs/phase-008/evidence/*.png` chưa rõ nguồn gốc.
+
+[Nhật ký phiên](sessions/SESSION-009.md) · [Lịch sử commit](COMMIT_HISTORY.md)

@@ -1,0 +1,53 @@
+{
+  "customerNotice": "Bảng hỏi minh họa (DEMO-2026-11). Câu chữ minh họa dùng cho trình diễn nguyên mẫu, không phải bảng hỏi chính thức của khóa luận. Kết quả không dùng làm dữ liệu nghiên cứu.",
+  "selectCount": 26,
+  "customerErrors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "managerHeading": "Biến quan sát · Bảng hỏi minh họa (25 biến)",
+  "variableRows": [
+    ["SEC2", "Cảm thấy an toàn khi cung cấp dữ liệu", "2.00", "1"],
+    ["TIM4", "Phương thức giao phù hợp", "4.00", "1"],
+    ["TA1", "Hình ảnh sản phẩm rõ nét", "1.00", "1"],
+    ["TA5", "Hình ảnh phù hợp nội dung sản phẩm", "5.00", "1"]
+  ],
+  "kpiHeaders": [
+    "KPI_RES01 · Tỷ lệ cập nhật chủ động",
+    "KPI_RES02 · Tỷ lệ cung cấp phương án thay thế",
+    "KPI_RES03 · Số lần liên hệ trung bình",
+    "KPI_REL01 · Tỷ lệ giao đúng lần đầu",
+    "KPI_REL02 · Tỷ lệ sai sót đơn hàng",
+    "KPI_REL03 · Chi phí khắc phục sai sót",
+    "KPI_SEC01 · Tỷ lệ truy cập đúng phạm vi được rà soát",
+    "KPI_SEC02 · Số vụ vi phạm đã xác minh",
+    "KPI_SEC03 · Điểm cảm nhận an toàn",
+    "KPI_TIM01 · Tỷ lệ giao đúng hạn",
+    "KPI_TIM02 · Độ lệch chuẩn thời gian giao",
+    "KPI_TIM03 · Điểm phù hợp nhu cầu",
+    "KPI_TA01 · Tỷ lệ hình ảnh đạt chuẩn",
+    "KPI_TA02 · Tỷ lệ bản địa hóa đạt chuẩn",
+    "KPI_TA03 · Điểm tính hữu hình",
+    "KPI_CS01 · CSAT",
+    "KPI_CS02 · CES",
+    "KPI_CS03 · Điểm hài lòng tổng thể"
+  ],
+  "kpiSurveyRows": [
+    "KPI_SEC03 · Điểm cảm nhận an toàn\t2 điểm\t1\t≥ 4 điểm\nĐề xuất\n\tChưa đạt\tĐiểm trung bình biến quan sát SEC2 (cảm nhận an toàn khi cung cấp dữ liệu) của bảng hỏi đang dùng.\nBiến nguồn: SEC2",
+    "KPI_TIM03 · Điểm phù hợp nhu cầu\t4 điểm\t1\t≥ 4 điểm\nĐề xuất\n\tĐạt ngưỡng\tĐiểm trung bình biến quan sát TIM4 (phương thức giao phù hợp) của bảng hỏi đang dùng.\nBiến nguồn: TIM4",
+    "KPI_TA03 · Điểm tính hữu hình\t3 điểm\t1\t≥ 4 điểm\nĐề xuất\n\tChưa đạt\tTrung bình điểm của các biến quan sát TA1–TA5 trong bảng hỏi đang dùng.\nBiến nguồn: TA1, TA2, TA3, TA4, TA5"
+  ],
+  "taFilter": [
+    "KPI_TA01 · Tỷ lệ hình ảnh đạt chuẩn",
+    "KPI_TA02 · Tỷ lệ bản địa hóa đạt chuẩn",
+    "KPI_TA03 · Điểm tính hữu hình"
+  ],
+  "managerErrors": [],
+  "mobileOverflow": 0,
+  "stored": [
+    {
+      "questionnaireVersion": "DEMO-2026-11",
+      "answers": "{\"RES1\":1,\"RES2\":2,\"RES3\":3,\"RES4\":4,\"RES5\":5,\"REL1\":1,\"REL2\":2,\"REL3\":3,\"REL4\":4,\"REL5\":5,\"SEC1\":1,\"SEC2\":2,\"SEC3\":3,\"SEC4\":4,\"SEC5\":5,\"TIM1\":1,\"TIM2\":2,\"TIM3\":3,\"TIM4\":4,\"TIM5\":5,\"TA1\":1,\"TA2\":2,\"TA3\":3,\"TA4\":4,\"TA5\":5}",
+      "satisfaction": 1
+    }
+  ]
+}

@@ -118,6 +118,16 @@ async function getJson(path, token) {
   return response.json();
 }
 
+const variableCodes = ["RES", "REL", "SEC", "TIM", "TA"].flatMap((group) =>
+  [1, 2, 3, 4, 5].map((index) => group + index),
+);
+function answersOf(score, overrides = {}) {
+  return {
+    ...Object.fromEntries(variableCodes.map((code) => [code, score])),
+    ...overrides,
+  };
+}
+
 function png(width, height) {
   function chunk(kind, data) {
     const payload = Buffer.concat([Buffer.from(kind), data]);
@@ -252,7 +262,14 @@ test("CS scores valid survey contexts and keeps improvement feedback scoped", as
     ces: null,
     overall: null,
   });
-  expect((await getJson("cs/surveys", customer)).questions).toHaveLength(25);
+  const form = await getJson("cs/surveys", customer);
+  expect(form.questions).toHaveLength(25);
+  expect(form.questions.map((item) => item.id)).toEqual(variableCodes);
+  expect(form.questionnaire).toMatchObject({
+    id: "DEMO-2026-11",
+    label: "Bảng hỏi minh họa",
+    official: false,
+  });
   const purchase = { kind: "PURCHASE", contextId: "CC-1002", satisfaction: 5 };
   expect((await post("cs/surveys", other, purchase)).status).toBe(404);
   expect(
@@ -279,19 +296,56 @@ test("CS scores valid survey contexts and keeps improvement feedback scoped", as
       await post("cs/surveys", customer, {
         kind: "QUALITY",
         satisfaction: 3,
-        answers: [4],
+        answers: Array(25).fill(4),
       })
     ).status,
   ).toBe(400);
+  const partial = answersOf(4);
+  delete partial.TA5;
+  for (const answers of [
+    partial,
+    answersOf(4, { OTHER1: 4 }),
+    answersOf(4, { SEC2: 6 }),
+  ]) {
+    expect(
+      (
+        await post("cs/surveys", customer, {
+          kind: "QUALITY",
+          satisfaction: 3,
+          answers,
+        })
+      ).status,
+    ).toBe(400);
+  }
   expect(
     (
       await post("cs/surveys", customer, {
         kind: "QUALITY",
         satisfaction: 3,
-        answers: Array(25).fill(4),
+        questionnaireVersion: "OLD-VERSION",
+        answers: answersOf(4),
+      })
+    ).status,
+  ).toBe(409);
+  expect(
+    (
+      await post("cs/surveys", customer, {
+        kind: "QUALITY",
+        satisfaction: 3,
+        questionnaireVersion: "DEMO-2026-11",
+        answers: answersOf(4),
       })
     ).status,
   ).toBe(201);
+  expect(
+    await db.surveyResponse.findFirst({
+      where: { kind: "QUALITY", userId: "customer" },
+      select: { questionnaireVersion: true, answers: true },
+    }),
+  ).toMatchObject({
+    questionnaireVersion: "DEMO-2026-11",
+    answers: { SEC2: 4, TA5: 4 },
+  });
   expect((await authenticated("cs/summary", support)).status).toBe(403);
   expect((await getJson("cs/surveys", other)).responses).toEqual([]);
   const summary = await getJson("cs/summary", manager);
@@ -304,6 +358,7 @@ test("CS scores valid survey contexts and keeps improvement feedback scoped", as
     overall: 3,
   });
   expect(summary.variables).toHaveLength(25);
+  expect(summary.questionnaire.id).toBe("DEMO-2026-11");
   expect(
     summary.variables.every((item) => item.mean === 4 && item.count === 1),
   ).toBe(true);
@@ -781,17 +836,21 @@ test("KPI returns all 18 values with scoped access, inclusive dates, samples and
     ),
   ).toBe(true);
   expect(
-    (await post("kpi/targets/RES1", customer, { value: 0.5 })).status,
+    (await post("kpi/targets/KPI_RES01", customer, { value: 0.5 })).status,
   ).toBe(403);
-  expect((await post("kpi/targets/RES1", manager, { value: 1.1 })).status).toBe(
-    400,
-  );
+  expect(
+    (await post("kpi/targets/KPI_RES01", manager, { value: 1.1 })).status,
+  ).toBe(400);
   expect(
     (await post("kpi/targets/NO_SUCH_ID", manager, { value: 0 })).status,
   ).toBe(404);
+  // Research-variable codes are not KPI codes.
   expect((await post("kpi/targets/RES1", manager, { value: 0.5 })).status).toBe(
-    201,
+    404,
   );
+  expect(
+    (await post("kpi/targets/KPI_RES01", manager, { value: 0.5 })).status,
+  ).toBe(201);
   const review = (reference, compliant) =>
     post("kpi/access-reviews", manager, {
       reference,
@@ -941,10 +1000,20 @@ test("KPI returns all 18 values with scoped access, inclusive dates, samples and
         },
       ],
     });
-    const answers = Array(25).fill(3);
-    answers[11] = 5;
-    answers[18] = 4;
-    answers.splice(20, 5, 1, 2, 3, 4, 5);
+    // Keys inserted in reverse order: KPIs must read variable codes, not positions.
+    const answers = Object.fromEntries(
+      Object.entries(
+        answersOf(3, {
+          SEC2: 5,
+          TIM4: 4,
+          TA1: 1,
+          TA2: 2,
+          TA3: 3,
+          TA4: 4,
+          TA5: 5,
+        }),
+      ).reverse(),
+    );
     await tx.surveyResponse.createMany({
       data: [
         {
@@ -970,6 +1039,7 @@ test("KPI returns all 18 values with scoped access, inclusive dates, samples and
           contextKey: "GENERAL",
           satisfaction: 3,
           answers,
+          questionnaireVersion: "DEMO-2026-11",
           createdAt: start,
         },
       ],
@@ -985,26 +1055,37 @@ test("KPI returns all 18 values with scoped access, inclusive dates, samples and
     report.metrics.map((row) => [row.id, [row.value, row.sample]]),
   );
   expect(byId).toEqual({
-    RES1: [0.5, 2],
-    RES2: [0.5, 2],
-    RES3: [0.5, 2],
-    REL1: [0.5, 2],
-    REL2: [0.5, 2],
-    REL3: [45000, 1],
-    SEC1: [0.5, 2],
-    SEC2: [1, 2],
-    SEC3: [5, 1],
-    TIM1: [0.5, 2],
-    TIM2: [1, 2],
-    TIM3: [4, 1],
-    TA1: [0.5, 2],
-    TA2: [0.5, 2],
-    TA3: [3, 1],
-    CS1: [0.5, 2],
-    CS2: [4, 1],
-    CS3: [3, 1],
+    KPI_RES01: [0.5, 2],
+    KPI_RES02: [0.5, 2],
+    KPI_RES03: [0.5, 2],
+    KPI_REL01: [0.5, 2],
+    KPI_REL02: [0.5, 2],
+    KPI_REL03: [45000, 1],
+    KPI_SEC01: [0.5, 2],
+    KPI_SEC02: [1, 2],
+    KPI_SEC03: [5, 1],
+    KPI_TIM01: [0.5, 2],
+    KPI_TIM02: [1, 2],
+    KPI_TIM03: [4, 1],
+    KPI_TA01: [0.5, 2],
+    KPI_TA02: [0.5, 2],
+    KPI_TA03: [3, 1],
+    KPI_CS01: [0.5, 2],
+    KPI_CS02: [4, 1],
+    KPI_CS03: [3, 1],
   });
-  expect(report.metrics.find((row) => row.id === "RES1")).toMatchObject({
+  expect(report.questionnaire).toMatchObject({
+    id: "DEMO-2026-11",
+    official: false,
+  });
+  expect(report.metrics.find((row) => row.id === "KPI_SEC03")).toMatchObject({
+    module: "SEC",
+    variables: ["SEC2"],
+  });
+  expect(new Set(report.metrics.map((row) => row.module))).toEqual(
+    new Set(["RES", "REL", "SEC", "TIM", "TA", "CS"]),
+  );
+  expect(report.metrics.find((row) => row.id === "KPI_RES01")).toMatchObject({
     target: 0.5,
     targetSource: "CUSTOM",
     status: "MET",
@@ -1013,7 +1094,7 @@ test("KPI returns all 18 values with scoped access, inclusive dates, samples and
     "kpi/report?from=2031-05-02&to=2031-05-02",
     manager,
   );
-  expect(one.metrics.find((row) => row.id === "TIM2")).toMatchObject({
+  expect(one.metrics.find((row) => row.id === "KPI_TIM02")).toMatchObject({
     value: null,
     sample: 1,
     status: "INSUFFICIENT",

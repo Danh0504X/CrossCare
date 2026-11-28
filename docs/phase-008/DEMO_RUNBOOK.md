@@ -88,6 +88,8 @@ Không chạy lại lệnh seed để reset: seed chỉ thêm dữ liệu còn t
 
 ## 5. Kịch bản trình diễn (khoảng 15–20 phút)
 
+Khi trình bày phần khảo sát, nói rõ: trang khảo sát và bảng biến quan sát đang dùng **bảng hỏi minh họa (DEMO-2026-11)**, không phải bảng hỏi của khóa luận. Mã như SEC2 là biến quan sát; mã KPI_SEC03 là chỉ tiêu vận hành.
+
 Câu mở đầu gợi ý: "CrossCare là nguyên mẫu minh họa cách doanh nghiệp thương mại điện tử xuyên biên giới giám sát và cải thiện chất lượng dịch vụ. Toàn bộ đơn hàng, chi phí và vận chuyển là dữ liệu giả lập; các chỉ số trên màn hình minh họa khả năng đo lường, không phải kết quả khảo sát của khóa luận."
 
 ### 5.1 Giới thiệu hai portal (2 phút)
@@ -109,7 +111,7 @@ Câu mở đầu gợi ý: "CrossCare là nguyên mẫu minh họa cách doanh n
 | 7    | Customer | Hồ sơ → **Chọn phương án**                                                                                                | Khách được quyền lựa chọn                   |
 | 8    | Manager  | **Hoàn tất xử lý giả lập**                                                                                                |                                             |
 | 9    | Customer | **Đánh giá dịch vụ** → Sau hỗ trợ → chọn hồ sơ, điểm → **Gửi đánh giá sau hỗ trợ**                                        | Đo hài lòng và mức độ dễ xử lý              |
-| 10   | Manager  | **Báo cáo KPI** → để trống ngày → xem RES1, RES2, CS1, CS2                                                                | Chỉ số thay đổi ngay theo thao tác          |
+| 10   | Manager  | **Báo cáo KPI** → để trống ngày → xem KPI_RES01, KPI_RES02, KPI_CS01, KPI_CS02                                            | Chỉ số thay đổi ngay theo thao tác          |
 
 ### 5.3 Ngăn sai đơn trước khi giao (REL → TIM)
 
@@ -123,12 +125,12 @@ Câu mở đầu gợi ý: "CrossCare là nguyên mẫu minh họa cách doanh n
 
 ### 5.4 Khách nhận sai hàng (REL → RES → chất lượng nhà bán)
 
-| Bước | Tab      | Thao tác                                                                                                        | Điều cần nói                                 |
-| ---- | -------- | --------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| 1    | Customer | **Độ tin cậy đơn hàng** → `CC-1002` → Kết quả "Sai hàng", ghi chú → **Gửi kết quả nhận hàng**                   |                                              |
-| 2    | Customer | **Hỗ trợ khách hàng** → tạo yêu cầu cho `CC-1002`, đánh dấu có thông tin bằng chứng                             | Bằng chứng hiện nhập bằng mô tả chữ          |
-| 3    | Manager  | Ghi kết quả xác minh (đánh dấu bằng chứng) → đề xuất "Đổi trả" → duyệt; Customer chọn; Manager hoàn tất         |                                              |
-| 4    | Manager  | **Độ tin cậy đơn hàng** → Chất lượng nhà bán: Kumo Goods chuyển "Rủi ro cao"; **Báo cáo KPI**: REL1, REL2, REL3 | Phản ánh của khách cập nhật đánh giá nhà bán |
+| Bước | Tab      | Thao tác                                                                                                                       | Điều cần nói                                 |
+| ---- | -------- | ------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------- |
+| 1    | Customer | **Độ tin cậy đơn hàng** → `CC-1002` → Kết quả "Sai hàng", ghi chú → **Gửi kết quả nhận hàng**                                  |                                              |
+| 2    | Customer | **Hỗ trợ khách hàng** → tạo yêu cầu cho `CC-1002`, đánh dấu có thông tin bằng chứng                                            | Bằng chứng hiện nhập bằng mô tả chữ          |
+| 3    | Manager  | Ghi kết quả xác minh (đánh dấu bằng chứng) → đề xuất "Đổi trả" → duyệt; Customer chọn; Manager hoàn tất                        |                                              |
+| 4    | Manager  | **Độ tin cậy đơn hàng** → Chất lượng nhà bán: Kumo Goods chuyển "Rủi ro cao"; **Báo cáo KPI**: KPI_REL01, KPI_REL02, KPI_REL03 | Phản ánh của khách cập nhật đánh giá nhà bán |
 
 ### 5.5 Quyền riêng tư và sự cố (SEC)
 
@@ -170,6 +172,8 @@ Câu kết gợi ý: "Mỗi module thể hiện một hàm ý quản trị; báo
 ## 7. Lưu ý về thời gian
 
 Dữ liệu demo đặt ngày tạo đơn 24–28/11/2026 và ETA của `CC-1001` là 30/11/2026. Sau ngày này, `CC-1001` tự hiện "Có nguy cơ trễ" mà không cần bước 5.2.1. Báo cáo KPI nên để trống ngày để bao gồm toàn bộ dữ liệu demo và thao tác trong buổi.
+
+Nếu dùng lại database demo tạo trước Phase 08-B, chạy `npm run db:migrate -w backend` một lần trước khi khởi động. Migration chuyển câu trả lời khảo sát cũ sang dạng theo mã biến và đổi mã ngưỡng KPI; không xóa dữ liệu. Nên sao lưu bằng `db:copy` trước khi chạy.
 
 ## 8. Thuật ngữ
 

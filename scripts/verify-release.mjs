@@ -228,7 +228,7 @@ async function run() {
       Authorization: "Bearer " + (await token(started.base)),
       "Content-Type": "application/json",
     };
-    const update = await fetch(started.base + "/api/kpi/targets/RES1", {
+    const update = await fetch(started.base + "/api/kpi/targets/KPI_RES01", {
       method: "POST",
       headers,
       body: JSON.stringify({ value: 0.7 }),
@@ -238,7 +238,7 @@ async function run() {
     assert.equal(result.status, 200);
     report = await result.json();
     assert.equal(
-      report.metrics.find((metric) => metric.id === "RES1").target,
+      report.metrics.find((metric) => metric.id === "KPI_RES01").target,
       0.7,
     );
     assert.equal(

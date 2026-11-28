@@ -173,18 +173,31 @@ class KpiService {
       }),
       this.db.surveyResponse.findMany({
         where: { createdAt: date },
-        select: { kind: true, satisfaction: true, effort: true, answers: true },
+        select: {
+          kind: true,
+          satisfaction: true,
+          effort: true,
+          answers: true,
+          questionnaireVersion: true,
+        },
       }),
       this.db.kpiTarget.findMany({ select: { id: true, value: true } }),
     ]);
     const surveyed = summarizeSurveys(responses);
-    const security = surveyed.variables.find((item) => item.id === "SEC2")!;
-    const fit = surveyed.variables.find((item) => item.id === "TIM4")!;
-    const tangibles = surveyed.variables.filter((item) => item.group === "TA");
-    const tangibleMeans = tangibles.flatMap((item) =>
-      item.mean === null ? [] : [item.mean],
-    );
-    const tangibleCount = Math.min(...tangibles.map((item) => item.count));
+    // Survey-based KPIs read the variable codes declared in the catalog. A code
+    // missing from the active questionnaire yields "insufficient data", never a
+    // value taken from another item.
+    const variableScore = (codes: readonly string[]): Measurement => {
+      const found = codes.map((code) =>
+        surveyed.variables.find((item) => item.id === code),
+      );
+      if (found.some((item) => !item)) return measurement(null, 0);
+      const sample = Math.min(...found.map((item) => item!.count));
+      const means = found.flatMap((item) =>
+        item!.mean === null ? [] : [item!.mean],
+      );
+      return measurement(sample > 0 ? mean(means) : null, sample);
+    };
     const correct = receipts.filter((row) => row.result === "CORRECT").length;
     const comparable = delivered.filter(
       (order) => order.deliveredAt && order.estimatedDeliveryAt,
@@ -196,56 +209,56 @@ class KpiService {
     );
     const localized = contents.filter((row) => row.localizationPassed !== null);
     const measurements: Record<KpiId, Measurement> = {
-      RES1: ratio(
+      KPI_RES01: ratio(
         orders.filter((row) => row.notifications.length).length,
         orders.length,
       ),
-      RES2: ratio(
+      KPI_RES02: ratio(
         tickets.filter((row) => row.options.length).length,
         tickets.length,
       ),
-      RES3: measurement(
+      KPI_RES03: measurement(
         mean(tickets.map((row) => row._count.messages)),
         tickets.length,
       ),
-      REL1: ratio(correct, receipts.length),
-      REL2: ratio(receipts.length - correct, receipts.length),
-      REL3: measurement(
+      KPI_REL01: ratio(correct, receipts.length),
+      KPI_REL02: ratio(receipts.length - correct, receipts.length),
+      KPI_REL03: measurement(
         recoveries.length
           ? recoveries.reduce((sum, row) => sum + row.costVnd, 0)
           : null,
         recoveries.length,
       ),
-      SEC1: ratio(access.filter((row) => row.compliant).length, access.length),
-      SEC2: measurement(
+      KPI_SEC01: ratio(
+        access.filter((row) => row.compliant).length,
+        access.length,
+      ),
+      KPI_SEC02: measurement(
         incidents.length
           ? incidents.filter((row) => row.status === "VERIFIED").length
           : null,
         incidents.length,
       ),
-      SEC3: measurement(security.mean, security.count),
-      TIM1: ratio(
+      KPI_SEC03: variableScore(definitions.KPI_SEC03.variables),
+      KPI_TIM01: ratio(
         comparable.filter((row) => row.deliveredAt! <= row.estimatedDeliveryAt!)
           .length,
         comparable.length,
       ),
-      TIM2: measurement(deviation(durations), durations.length),
-      TIM3: measurement(fit.mean, fit.count),
-      TA1: ratio(
+      KPI_TIM02: measurement(deviation(durations), durations.length),
+      KPI_TIM03: variableScore(definitions.KPI_TIM03.variables),
+      KPI_TA01: ratio(
         contents.filter((row) => meetsResolution(row.width, row.height)).length,
         contents.length,
       ),
-      TA2: ratio(
+      KPI_TA02: ratio(
         localized.filter((row) => row.localizationPassed).length,
         localized.length,
       ),
-      TA3: measurement(
-        tangibleCount > 0 ? mean(tangibleMeans) : null,
-        tangibleCount,
-      ),
-      CS1: measurement(surveyed.csat, surveyed.csatCount),
-      CS2: measurement(surveyed.ces, surveyed.cesCount),
-      CS3: measurement(surveyed.overall, surveyed.overallCount),
+      KPI_TA03: variableScore(definitions.KPI_TA03.variables),
+      KPI_CS01: measurement(surveyed.csat, surveyed.csatCount),
+      KPI_CS02: measurement(surveyed.ces, surveyed.cesCount),
+      KPI_CS03: measurement(surveyed.overall, surveyed.overallCount),
     };
     const byId = new Map(targets.map((item) => [item.id, item.value]));
     return {
@@ -255,13 +268,13 @@ class KpiService {
         timezone: "Asia/Ho_Chi_Minh",
       },
       source: "SIMULATED_OPERATIONS",
+      questionnaire: surveyed.questionnaire,
       metrics: kpiIds.map((id) => {
         const definition = definitions[id];
         const { value, sample } = measurements[id];
         const target = byId.get(id) ?? definition.defaultTarget;
         return {
           id,
-          module: id.slice(0, -1),
           ...definition,
           value,
           sample,

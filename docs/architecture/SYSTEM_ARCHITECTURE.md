@@ -1,5 +1,13 @@
 # Kiến trúc hệ thống
 
+## Phase 8 · Bảng hỏi có phiên bản và mã KPI
+
+Bảng hỏi được khai báo trong registry `backend/src/modules/cs/questionnaire.ts`. Mỗi phiên bản có mã (hiện là `DEMO-2026-11`, nhãn "Bảng hỏi minh họa", `official: false`), thang đo và danh sách biến quan sát có mã ổn định (RES1…TA5). Khảo sát chất lượng lưu `answers` dạng `{ "SEC2": 4, … }` cùng cột `questionnaireVersion`. API từ chối bộ câu trả lời thiếu hoặc thừa mã biến (400) và phiên bản đã cũ (409). Thống kê biến và KPI chỉ đọc phản hồi của phiên bản đang dùng.
+
+Mã KPI vận hành có dạng `KPI_RES01`…`KPI_CS03`, tách khỏi mã biến nghiên cứu. KPI dựa trên khảo sát khai báo biến nguồn trong `catalog.ts` (`KPI_SEC03` → SEC2, `KPI_TIM03` → TIM4, `KPI_TA03` → TA1–TA5) và trả `variables` trong báo cáo. Nếu phiên bản đang dùng không có biến nguồn, KPI trả "Chưa đủ dữ liệu" thay vì lấy câu khác. Migration `20261129000400_academic_alignment` thêm cột phiên bản, chuyển câu trả lời dạng mảng cũ sang dạng theo mã biến theo thứ tự đã dùng khi thu thập và đổi mã ngưỡng KPI đã lưu. Migration không xóa dữ liệu.
+
+Khi có bảng hỏi chính thức: thêm phiên bản mới vào registry (không sửa phiên bản cũ), đặt `official: true`, đổi `activeQuestionnaireId`, rồi cập nhật `variables` của các KPI dựa trên khảo sát theo mã biến chính thức.
+
 ## Phase 7 · Bản build và dữ liệu bền vững
 
 Một tiến trình NestJS có thể phục vụ asset Vite và API cùng origin khi bật `SERVE_FRONTEND`. Route frontend hỗ trợ tải lại trực tiếp; các đường dẫn API và asset giữ mã lỗi riêng. Bind mặc định là loopback. Triển khai trên máy chủ dùng reverse proxy với TLS và thư mục SQLite bền vững.
@@ -19,7 +27,7 @@ Bộ kiểm tra phát hành chạy DB tạm, seed demo hai lần và kiểm tra 
 | TA     | Ngày tạo bản nội dung hoặc ngày trả lời khảo sát.                                                      |
 | CS     | Ngày trả lời khảo sát.                                                                                 |
 
-Các kết quả là báo cáo trực tiếp, nên một hành động bổ sung có thể thay đổi số liệu của nhóm đơn hoặc hồ sơ cũ. TIM dùng ETA đang lưu để so với ngày giao. Độ lệch chuẩn tổng thể cần hai đơn có thời lượng hợp lệ. Hiện chưa có lịch sử ETA cam kết ban đầu. Các cột đo lường mới được bổ sung an toàn, không suy đoán kết quả bản địa hóa hoặc ngày hoàn tất lịch sử. RES1 chỉ tính thông báo chủ động có cờ đo lường sau khi nâng cấp.
+Các kết quả là báo cáo trực tiếp, nên một hành động bổ sung có thể thay đổi số liệu của nhóm đơn hoặc hồ sơ cũ. TIM dùng ETA đang lưu để so với ngày giao. Độ lệch chuẩn tổng thể cần hai đơn có thời lượng hợp lệ. Hiện chưa có lịch sử ETA cam kết ban đầu. Các cột đo lường mới được bổ sung an toàn, không suy đoán kết quả bản địa hóa hoặc ngày hoàn tất lịch sử. KPI_RES01 chỉ tính thông báo chủ động có cờ đo lường sau khi nâng cấp.
 
 Frontend tải riêng module biểu đồ Recharts khi mở trang. CSV giữ giá trị số, cỡ mẫu và công thức; tỷ lệ trong CSV dùng 0–100. Báo cáo chỉ mô tả dữ liệu demo và không dùng dữ liệu nghiên cứu tham chiếu.
 

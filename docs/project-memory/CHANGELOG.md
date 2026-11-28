@@ -1,5 +1,19 @@
 # Changelog
 
+## SESSION-009 · 2026-11-29
+
+### Added
+
+- Registry bảng hỏi có phiên bản; nhãn "Bảng hỏi minh họa" trên form khảo sát, bảng biến quan sát và Báo cáo KPI.
+- Cột `SurveyResponse.questionnaireVersion`, migration `20261129000400_academic_alignment`, cột "Biến nguồn" trong Báo cáo KPI và CSV.
+- Kiểm thử từ chối bộ câu trả lời sai mã, điểm ngoài thang, phiên bản cũ và mã biến khi cấu hình ngưỡng KPI.
+
+### Changed
+
+- Mã KPI đổi thành KPI_RES01…KPI_CS03. KPI_SEC03, KPI_TIM03, KPI_TA03 đọc biến SEC2, TIM4, TA1–TA5 theo mã.
+- API khảo sát nhận `answers` dạng đối tượng theo mã biến. Báo cáo KPI trả `module`, `variables` và thông tin bảng hỏi.
+- Seed demo, kiểm thử phát hành, kiến trúc, phạm vi, runbook, truy vết và đối chiếu học thuật cập nhật theo mã mới.
+
 ## SESSION-008 · 2026-11-29
 
 ### Added

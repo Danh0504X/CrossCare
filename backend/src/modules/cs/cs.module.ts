@@ -14,11 +14,10 @@ import {
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import {
-  ArrayMaxSize,
-  IsArray,
   IsBoolean,
   IsEnum,
   IsInt,
+  IsObject,
   IsOptional,
   IsString,
   Matches,
@@ -39,7 +38,12 @@ import type {
 import { Database, DatabaseModule } from "../../database/database.module";
 import { AuthModule, JwtGuard, RoleGuard, Roles } from "../auth/auth.module";
 import { orderScope } from "../orders/orders.module";
-import { questions, summarizeSurveys } from "./questionnaire";
+import {
+  activeQuestionnaire,
+  questionnaireInfo,
+  summarizeSurveys,
+  validateAnswers,
+} from "./questionnaire";
 
 const managers = [Role.ADMIN, Role.MANAGER] as const;
 const staff = [...managers, Role.SUPPORT_STAFF] as const;
@@ -49,13 +53,9 @@ class SurveyDto {
   @IsOptional() @IsString() @Matches(/\S/) @MaxLength(80) contextId?: string;
   @IsInt() @Min(1) @Max(5) satisfaction!: number;
   @IsOptional() @IsInt() @Min(1) @Max(5) effort?: number;
-  @IsOptional()
-  @IsArray()
-  @ArrayMaxSize(25)
-  @IsInt({ each: true })
-  @Min(1, { each: true })
-  @Max(5, { each: true })
-  answers?: number[];
+  /** Scores keyed by research-variable code, e.g. { "SEC2": 4 }. */
+  @IsOptional() @IsObject() answers?: Record<string, unknown>;
+  @IsOptional() @IsString() @MaxLength(40) questionnaireVersion?: string;
 }
 
 class SurveySettingDto {
@@ -112,27 +112,45 @@ class CsService {
           ticketId: true,
           satisfaction: true,
           effort: true,
+          questionnaireVersion: true,
           createdAt: true,
         },
       }),
     ]);
-    return { settings, questions, orders, tickets, responses };
+    return {
+      settings,
+      questionnaire: questionnaireInfo(),
+      questions: activeQuestionnaire.items,
+      orders,
+      tickets,
+      responses,
+    };
   }
 
   async submit(user: CurrentUser, dto: SurveyDto) {
     const { kind, contextId, effort, answers, satisfaction } = dto;
     if (
       kind === "QUALITY"
-        ? contextId != null ||
-          effort != null ||
-          answers?.length !== questions.length
+        ? contextId != null || effort != null || answers == null
         : !contextId ||
           answers != null ||
+          dto.questionnaireVersion != null ||
           (kind === "SUPPORT") !== (effort != null)
     ) {
       throw new BadRequestException(
         "Nội dung khảo sát không phù hợp với ngữ cảnh",
       );
+    }
+    if (kind === "QUALITY") {
+      if (
+        dto.questionnaireVersion &&
+        dto.questionnaireVersion !== activeQuestionnaire.id
+      )
+        throw new ConflictException(
+          "Bảng hỏi đã được cập nhật. Vui lòng tải lại trang.",
+        );
+      const invalid = validateAnswers(answers!);
+      if (invalid) throw new BadRequestException(invalid);
     }
     try {
       return await this.db.$transaction(async (tx) => {
@@ -178,7 +196,9 @@ class CsService {
             contextKey: contextId ?? "GENERAL",
             satisfaction,
             effort: effort ?? null,
-            answers: answers ?? Prisma.DbNull,
+            answers: (answers as Prisma.InputJsonObject) ?? Prisma.DbNull,
+            questionnaireVersion:
+              kind === "QUALITY" ? activeQuestionnaire.id : null,
             orderId: kind === "PURCHASE" ? contextId : null,
             ticketId: kind === "SUPPORT" ? contextId : null,
           },
@@ -199,7 +219,13 @@ class CsService {
     const [settings, responses, categories] = await Promise.all([
       this.db.surveySetting.findMany({ orderBy: { kind: "asc" } }),
       this.db.surveyResponse.findMany({
-        select: { kind: true, satisfaction: true, effort: true, answers: true },
+        select: {
+          kind: true,
+          satisfaction: true,
+          effort: true,
+          answers: true,
+          questionnaireVersion: true,
+        },
       }),
       this.db.serviceFeedback.groupBy({
         by: ["category"],
