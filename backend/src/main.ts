@@ -2,12 +2,14 @@ import "reflect-metadata";
 import { ValidationPipe } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
+import type { NestExpressApplication } from "@nestjs/platform-express";
+import { serveFrontend } from "./config/frontend";
 import { AppModule } from "./app.module";
 import { httpConfig } from "./config/environment";
 
 async function bootstrap() {
-  const { port, origin } = httpConfig();
-  const app = await NestFactory.create(AppModule);
+  const { host, port, origin } = httpConfig();
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
   app.enableShutdownHooks();
   app.setGlobalPrefix("api");
   app.enableCors({
@@ -30,7 +32,8 @@ async function bootstrap() {
       .build();
     SwaggerModule.setup("docs", app, SwaggerModule.createDocument(app, config));
   }
-  await app.listen(port, "127.0.0.1");
+  if (process.env.SERVE_FRONTEND === "true") serveFrontend(app);
+  await app.listen(port, host);
 }
 
 void bootstrap().catch((error: unknown) => {

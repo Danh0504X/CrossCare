@@ -1,6 +1,5 @@
 # Project State
 
-- Người dùng yêu cầu tiếp tục sau Phase 5. Phase hiện tại là Phase 6 · KPI & System Integration, SESSION-006, chờ nghiệm thu.
-- Báo cáo Business có 18 KPI từ RES, REL, SEC, TIM, TA và CS. Mỗi kết quả có công thức, cỡ mẫu, ngưỡng và trạng thái. Admin/Manager lọc kỳ, cấu hình ngưỡng, ghi lượt rà soát và xuất CSV.
-- Số liệu phản ánh dữ liệu vận hành giả lập. Chưa tạo snapshot lịch sử và một số trường đo lường chỉ có từ Phase 6.
-- Kết quả xác minh nằm tại [SESSION-006](sessions/SESSION-006.md). Các checkpoint Git ở [COMMIT_HISTORY](COMMIT_HISTORY.md).
+- CrossCare hoàn thành bảy phase trong phạm vi nguyên mẫu local. Phase 7 chuẩn hóa dữ liệu trình diễn, test phát hành, chế độ cùng origin và sao lưu/phục hồi SQLite.
+- Bản phát hành đã được kiểm chứng bằng Edge trên loopback, gồm hai portal, sáu module và báo cáo đủ mẫu cho 18 KPI. Triển khai trực tuyến cần hạ tầng và origin do người dùng cung cấp.
+- [Báo cáo tổng kết](../operations/RELEASE_REPORT.md), [runbook](../operations/DEPLOYMENT.md), [SESSION-007](sessions/SESSION-007.md) và [COMMIT_HISTORY](COMMIT_HISTORY.md).

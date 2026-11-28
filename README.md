@@ -67,4 +67,8 @@ Chạy lại `npm run db:generate -w backend` và `npm run db:migrate -w backend
 
 Đăng nhập bằng Manager hoặc Admin, mở **Báo cáo KPI**, chọn khoảng ngày theo giờ Việt Nam và lọc module. Bảng hiển thị kết quả, cỡ mẫu, ngưỡng và công thức. Có thể tải CSV của phần đang lọc. Quản lý có thể chỉnh ngưỡng hoặc ghi lượt rà soát phạm vi để tính SEC1.
 
-Số liệu phản ánh dữ liệu vận hành giả lập. Với seed mặc định, một số KPI sẽ thiếu mẫu cho đến khi có phản hồi, hồ sơ xử lý hoặc lượt rà soát. Chuẩn bị bản demo bằng các luồng nghiệp vụ ở trên để sinh dữ liệu.
+Số liệu phản ánh dữ liệu vận hành giả lập. Seed mặc định giữ trải nghiệm đi từ dữ liệu nền. Với SQLite dành riêng cho buổi trình diễn, chạy thêm `npm run db:seed:demo -w backend` để có mẫu cho cả 18 KPI. Các thao tác sau đó được lưu bình thường.
+
+## Chạy bản build và phục hồi dữ liệu
+
+Xem [Runbook triển khai](docs/operations/DEPLOYMENT.md) để chạy frontend và backend cùng origin, diễn tập sao lưu/phục hồi SQLite và kiểm tra bản phát hành trên trình duyệt. [Báo cáo tổng kết](docs/operations/RELEASE_REPORT.md) ghi kết quả của cả bảy phase.

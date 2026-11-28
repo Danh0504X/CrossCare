@@ -1,5 +1,11 @@
 # Kiến trúc hệ thống
 
+## Phase 7 · Bản build và dữ liệu bền vững
+
+Một tiến trình NestJS có thể phục vụ asset Vite và API cùng origin khi bật `SERVE_FRONTEND`. Route frontend hỗ trợ tải lại trực tiếp; các đường dẫn API và asset giữ mã lỗi riêng. Bind mặc định là loopback. Triển khai trên máy chủ dùng reverse proxy với TLS và thư mục SQLite bền vững.
+
+Bộ kiểm tra phát hành chạy DB tạm, seed demo hai lần và kiểm tra Edge trên bản production. Bài diễn tập sao lưu giữ tiến trình nguồn đang chạy, tạo bản sao qua SQLite, phục hồi sang tệp mới và đối chiếu báo cáo sau khi khởi động backend từ bản phục hồi. [Runbook](../operations/DEPLOYMENT.md)
+
 ## Phase 6 · Báo cáo KPI
 
 `GET /api/kpi/report?from=YYYY-MM-DD&to=YYYY-MM-DD` trả 18 chỉ số cho Admin/Manager. Hai đầu khoảng ngày tính bao gồm theo UTC+7. Bỏ trống đầu khoảng để mở rộng về phía đó. API trả cỡ mẫu, công thức, ngưỡng đề xuất hoặc cấu hình và trạng thái thiếu dữ liệu. Ghi ngưỡng qua `POST /api/kpi/targets/:id`; tỷ lệ truyền dưới dạng 0–1. `/api/kpi/access-reviews` ghi kết quả rà soát thủ công theo mã tham chiếu duy nhất.

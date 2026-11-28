@@ -18,6 +18,7 @@ export function jwtSecret() {
 
 export function httpConfig() {
   const port = Number(process.env.PORT ?? 3000);
+  const host = process.env.HOST ?? "127.0.0.1";
   const origin = new URL(
     process.env.FRONTEND_ORIGIN ?? "http://127.0.0.1:5173",
   );
@@ -26,9 +27,10 @@ export function httpConfig() {
     port < 1 ||
     port > 65535 ||
     !["http:", "https:"].includes(origin.protocol) ||
-    origin.href !== origin.origin + "/"
+    origin.href !== origin.origin + "/" ||
+    !["127.0.0.1", "0.0.0.0", "::1", "::"].includes(host)
   ) {
-    throw new Error("Invalid PORT or FRONTEND_ORIGIN");
+    throw new Error("Invalid HOST, PORT or FRONTEND_ORIGIN");
   }
-  return { port, origin: origin.origin };
+  return { host, port, origin: origin.origin };
 }

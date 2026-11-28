@@ -1,5 +1,11 @@
 # Architecture Decisions
 
+## Phase 7 · 2026-11-29
+
+- ADR-024 dùng một tiến trình phục vụ bản build và API cùng origin để giảm cấu hình triển khai demo. Loopback là mặc định, TLS đặt ở reverse proxy của hạ tầng.
+- ADR-025 sao lưu và phục hồi sang tệp đích mới bằng SQLite. Bài kiểm thử đọc lại từ bản phục hồi để xác minh cả dữ liệu đã ghi trong WAL.
+- ADR-026 tách seed nền và seed trình diễn. Seed trình diễn thêm dữ liệu có mẫu cho 18 KPI, chạy lặp và giữ thay đổi đã phát sinh.
+
 ## Phase 6 · 2026-11-29
 
 - ADR-021 tính KPI truy vấn trực tiếp SQLite trong một transaction đọc. Khoảng ngày bao gồm hai đầu theo UTC+7. Mỗi KPI dùng đúng mốc sự kiện hoặc nhóm đối tượng đã nêu trong công thức.

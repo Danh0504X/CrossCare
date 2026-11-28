@@ -1,5 +1,17 @@
 # Changelog
 
+## SESSION-007 · 2026-11-29
+
+### Added
+
+- Chế độ chạy frontend build và API cùng origin.
+- Bộ dữ liệu demo bổ sung, kiểm thử bản phát hành trên Edge và sao lưu/phục hồi sang tệp SQLite mới.
+- Runbook vận hành và báo cáo tổng kết bảy phase.
+
+### Fixed
+
+- Cập nhật lockfile đến effect, glob và minimatch đã vá để xử lý advisory đã phát hiện.
+
 ## SESSION-006 · 2026-11-29
 
 ### Added

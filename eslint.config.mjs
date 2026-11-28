@@ -12,6 +12,19 @@ export default tseslint.config(
   },
   js.configs.recommended,
   {
+    files: ["scripts/**/*.mjs"],
+    languageOptions: {
+      globals: {
+        process: "readonly",
+        console: "readonly",
+        fetch: "readonly",
+        URL: "readonly",
+        setTimeout: "readonly",
+        AbortSignal: "readonly",
+      },
+    },
+  },
+  {
     files: ["backend/scripts/**/*.mjs"],
     languageOptions: { globals: { process: "readonly" } },
   },

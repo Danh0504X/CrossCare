@@ -1,14 +1,14 @@
-# Commit Draft · SESSION-006
+# Commit Draft · SESSION-007
 
 ```text
-feat(kpi): integrate operational quality metrics and reporting
+feat(release): verify CrossCare demo deployment and recovery
 
-Calculate 18 cross-module indicators with explicit samples and definitions.
-Capture proactive notices, resolution dates, localization and access reviews.
-Add role-scoped reporting, configurable targets, charts and CSV export.
-Verify calculations, date boundaries, permissions and additive migration.
+Serve the built portal and API from one origin.
+Add repeatable demo fixtures, browser release checks and safe SQLite copies.
+Patch and validate the dependency lockfile.
+Document deployment, recovery and the seven-phase completion report.
 
-Refs: PHASE-006, SESSION-006
+Refs: PHASE-007, SESSION-007
 ```
 
-Phạm vi gồm API, dashboard, dữ liệu đo lường bổ sung, kiểm thử và Project Memory. [Session](sessions/SESSION-006.md) · [Known Issues](KNOWN_ISSUES.md) · [Commit History](COMMIT_HISTORY.md)
+[Nhật ký phiên](sessions/SESSION-007.md) · [Lịch sử commit](COMMIT_HISTORY.md)

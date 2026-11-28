@@ -9,6 +9,7 @@
     "db:generate": "prisma generate",
     "db:migrate": "node scripts/migrate.mjs",
     "db:seed": "tsx prisma/seed.ts",
+    "db:seed:demo": "tsx prisma/demo.ts",
     "test": "node --experimental-vm-modules -e \"require('jest').run(['--runInBand'])\""
   },
   "dependencies": {

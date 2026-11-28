@@ -1,5 +1,6 @@
 const baseUrl = (
-  import.meta.env.VITE_API_URL || "http://127.0.0.1:3000/api"
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.PROD ? "/api" : "http://127.0.0.1:3000/api")
 ).replace(/\/+$/, "");
 
 export class ApiError extends Error {
