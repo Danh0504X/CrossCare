@@ -1,5 +1,21 @@
 # Kiến trúc hệ thống
 
+## Phase 3 · TIM/RES
+
+| API                                                                                              | Quyền và luồng                                                                                                     |
+| ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `GET /api/tim/shipments`                                                                         | Đơn theo ownership hoặc phân công, kèm hành trình, ETA, ngày cần nhận, phương thức và lịch sử yêu cầu              |
+| `POST /api/tim/shipments/:id/{need,requests}`                                                    | Customer cập nhật ngày cần nhận hoặc yêu cầu đổi phương thức                                                       |
+| `POST /api/tim/shipments/:id/{eta,events}`, `POST /api/tim/requests/:id/review`                  | Admin, manager hoặc logistics trong phạm vi đơn cập nhật và duyệt                                                  |
+| `GET /api/res/tickets`, `POST /api/res/orders/:id/tickets`, `POST /api/res/tickets/:id/messages` | Customer theo đơn, hỗ trợ theo hồ sơ được phân công, admin/manager toàn phạm vi. Bằng chứng ở dạng văn bản có nhãn |
+| `POST /api/res/orders/:id/notice`, `POST /api/res/tickets/:id/assignee`                          | Nội bộ gửi thông báo theo đơn, admin/manager phân công hồ sơ                                                       |
+| `POST /api/res/tickets/:id/{options,resolve}`, `POST /api/res/options/:id/{review,choose}`       | Nội bộ đề xuất và hoàn tất giả lập, admin/manager duyệt, customer chọn hoặc từ chối phương án đã duyệt             |
+| `GET /api/notifications`, `POST /api/notifications/:id/read`                                     | Người nhận đọc và đánh dấu thông báo của mình                                                                      |
+
+TIM báo nguy cơ khi đơn chưa giao đã quá ETA/ngày cần nhận hoặc ETA vượt ngày cần nhận. Một đơn đang vận chuyển thiếu cập nhật trong 48 giờ được đánh dấu chậm cập nhật. Phương thức giao nhận dùng thời gian và phí demo cố định. Duyệt đổi phương thức cập nhật ETA theo thời gian demo và lưu lịch sử.
+
+Mutation thay đổi nhiều bảng dùng transaction, gồm lưu mốc và trạng thái đơn, xử lý yêu cầu giao nhận và thông báo, duyệt/chọn/hoàn tất phương án. Customer chỉ nhận phương án đã duyệt hoặc đã phản hồi. ID của hồ sơ ngoài phạm vi trả 404. Hai portal cập nhật dữ liệu bằng query invalidation sau cập nhật và polling 15 giây.
+
 CrossCare dùng client–server. React 19, TypeScript, Vite và React Router dựng hai portal. Tailwind 4 và các component shadcn/ui theo mô hình mã nguồn cục bộ cung cấp nền tảng UI. TanStack Query quản lý dữ liệu API. Recharts được cài cho các phase báo cáo.
 
 NestJS là modular monolith dùng REST, DI, class-validator và Swagger. Luồng request đi qua controller, service và Prisma ORM tới SQLite. Frontend dùng chung API client và lấy role từ `GET /api/auth/me`. Backend tải danh tính và role hiện tại từ DB sau khi xác minh JWT HS256. Access token có hạn một giờ, lưu theo tab qua sessionStorage và xóa khi đăng xuất. Nest trả lỗi dạng chuẩn của framework.
@@ -18,6 +34,10 @@ NestJS là modular monolith dùng REST, DI, class-validator và Swagger. Luồng
 | docs                       | Kiến trúc, yêu cầu và Project Memory                  |
 
 ## Database ban đầu
+
+Migration Phase 2 thêm `User.isActive` mặc định `true` và hai mốc giao hàng tùy chọn trên `Order`. Tài khoản ở trạng thái vô hiệu hóa bị từ chối khi đăng nhập và khi dùng JWT đã cấp. Backend kiểm tra trạng thái hiện tại trong mọi request bảo vệ.
+
+`GET /api/orders` bổ sung `estimatedDeliveryAt` và `deliveredAt`, theo ISO 8601 hoặc `null` khi chưa biết. Dữ liệu cũ được giữ nguyên và các mốc chưa biết được biểu diễn bằng `null`. Seed chỉ điền các mốc giả lập khi tạo đơn mới.
 
 | Bảng     | Quan hệ và ràng buộc                                                   |
 | -------- | ---------------------------------------------------------------------- |

@@ -1,5 +1,25 @@
 # Changelog
 
+## SESSION-003 · 2026-11-28
+
+### Added
+
+- Hành trình, ETA, ngày cần nhận, cảnh báo và quy trình đổi phương thức giao nhận.
+- Ticket, phân công, trao đổi, bằng chứng dạng văn bản và quy trình phục hồi giả lập.
+- Thông báo theo người nhận, giao diện hai portal và kiểm thử TIM/RES.
+
+## SESSION-002 · 2026-11-28
+
+### Added
+
+- Trạng thái tài khoản và mốc thời gian giao hàng trong schema, migration, seed và API.
+- Kiểm thử HTTP cho hai khách hàng, vai trò nội bộ và tài khoản bị vô hiệu hóa.
+
+### Changed
+
+- Jest chạy với Node VM modules để hỗ trợ dynamic import của Prisma.
+- Cập nhật hướng dẫn nâng cấp database và bàn giao Phase 2.
+
 ## SESSION-001 · 2026-11-28
 
 ### Added

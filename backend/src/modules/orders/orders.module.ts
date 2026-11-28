@@ -16,7 +16,7 @@ import type {
 import { Database, DatabaseModule } from "../../database/database.module";
 import { AuthModule, JwtGuard, RoleGuard, Roles } from "../auth/auth.module";
 
-function orderScope(user: CurrentUser): Prisma.OrderWhereInput {
+export function orderScope(user: CurrentUser): Prisma.OrderWhereInput {
   switch (user.role) {
     case Role.ADMIN:
     case Role.MANAGER:
@@ -42,6 +42,8 @@ class OrdersService {
         id: true,
         status: true,
         createdAt: true,
+        estimatedDeliveryAt: true,
+        deliveredAt: true,
         totalVnd: true,
         product: { select: { name: true, seller: { select: { name: true } } } },
       },

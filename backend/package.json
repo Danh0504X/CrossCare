@@ -9,7 +9,7 @@
     "db:generate": "prisma generate",
     "db:migrate": "node scripts/migrate.mjs",
     "db:seed": "tsx prisma/seed.ts",
-    "test": "jest --runInBand"
+    "test": "node --experimental-vm-modules -e \"require('jest').run(['--runInBand'])\""
   },
   "dependencies": {
     "@nestjs/common": "^11.1.0",

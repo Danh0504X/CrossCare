@@ -29,9 +29,13 @@ model User {
   name String
   passwordHash String
   role Role
+  isActive Boolean @default(true)
   customer Customer?
   supportOrders Order[] @relation("Support")
   logisticsOrders Order[] @relation("Logistics")
+  tickets SupportTicket[]
+  messages TicketMessage[]
+  notifications ServiceNotification[]
 }
 
 model Customer {
@@ -69,8 +73,125 @@ model Order {
   status OrderStatus
   totalVnd Int
   createdAt DateTime @default(now())
+  estimatedDeliveryAt DateTime?
+  deliveredAt DateTime?
+  neededBy DateTime?
+  deliveryMethod DeliveryMethod @default(STANDARD)
+  shipmentEvents ShipmentEvent[]
+  deliveryRequests DeliveryRequest[]
+  tickets SupportTicket[]
+  notifications ServiceNotification[]
 
   @@index([customerId])
   @@index([supportId])
   @@index([logisticsId])
+}
+
+enum DeliveryMethod {
+  STANDARD
+  EXPRESS
+  PICKUP
+}
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model ShipmentEvent {
+  id String @id @default(cuid())
+  orderId String
+  order Order @relation(fields: [orderId], references: [id])
+  status OrderStatus
+  detail String
+  occurredAt DateTime @default(now())
+
+  @@index([orderId, occurredAt])
+}
+
+model DeliveryRequest {
+  id String @id @default(cuid())
+  orderId String
+  order Order @relation(fields: [orderId], references: [id])
+  method DeliveryMethod
+  status ReviewStatus @default(PENDING)
+  createdAt DateTime @default(now())
+
+  @@index([orderId, createdAt])
+}
+
+enum TicketStatus {
+  OPEN
+  ACCEPTED
+  RESOLVED
+}
+
+enum RecoveryKind {
+  RETURN
+  RESHIP
+  REFUND
+}
+
+enum RecoveryStatus {
+  PROPOSED
+  APPROVED
+  REJECTED
+  ACCEPTED
+  DECLINED
+}
+
+model SupportTicket {
+  id String @id @default(cuid())
+  orderId String
+  order Order @relation(fields: [orderId], references: [id])
+  assigneeId String?
+  assignee User? @relation(fields: [assigneeId], references: [id], onDelete: SetNull)
+  subject String
+  status TicketStatus @default(OPEN)
+  createdAt DateTime @default(now())
+  messages TicketMessage[]
+  options RecoveryOption[]
+
+  @@index([orderId])
+  @@index([assigneeId])
+}
+
+model TicketMessage {
+  id String @id @default(cuid())
+  ticketId String
+  ticket SupportTicket @relation(fields: [ticketId], references: [id])
+  authorId String
+  author User @relation(fields: [authorId], references: [id])
+  text String
+  evidence Boolean @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([ticketId, createdAt])
+}
+
+model RecoveryOption {
+  id String @id @default(cuid())
+  ticketId String
+  ticket SupportTicket @relation(fields: [ticketId], references: [id])
+  kind RecoveryKind
+  description String
+  costVnd Int
+  status RecoveryStatus @default(PROPOSED)
+  createdAt DateTime @default(now())
+
+  @@index([ticketId, createdAt])
+}
+
+model ServiceNotification {
+  id String @id @default(cuid())
+  recipientId String
+  recipient User @relation(fields: [recipientId], references: [id])
+  orderId String
+  order Order @relation(fields: [orderId], references: [id])
+  text String
+  createdAt DateTime @default(now())
+  readAt DateTime?
+
+  @@index([recipientId, createdAt])
 }

@@ -1,6 +1,6 @@
 import { NavLink } from "react-router-dom";
 import { Button } from "@/components/ui/controls";
-import { Dialog } from "@/components/ui/surfaces";
+import { Notifications } from "@/features/service/Notifications";
 import { roleLabels, useAuth, type Portal } from "@/features/auth/auth";
 import { modules, seesModule } from "@/routes/modules";
 
@@ -36,11 +36,7 @@ export function PortalHeader({ title }: { title: string }) {
     <header className="portal-header">
       <span className="portal-title">{title}</span>
       <div className="header-actions">
-        <Dialog
-          trigger="Thông báo"
-          title="Thông báo"
-          description="Khu vực thông báo sẽ hoạt động khi nghiệp vụ được triển khai."
-        />
+        <Notifications />
         <div className="profile">
           <strong>{user.name}</strong>
           <small>{roleLabels[user.role]}</small>

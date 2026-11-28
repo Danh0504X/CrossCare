@@ -9,13 +9,16 @@ export class UsersService {
 
   findForLogin(email: string) {
     return this.db.user.findUnique({
-      where: { email },
+      where: { email, isActive: true },
       select: { ...publicFields, passwordHash: true },
     });
   }
 
   findCurrent(id: string) {
-    return this.db.user.findUnique({ where: { id }, select: publicFields });
+    return this.db.user.findUnique({
+      where: { id, isActive: true },
+      select: publicFields,
+    });
   }
 }
 

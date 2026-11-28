@@ -1,5 +1,16 @@
 # Architecture Decisions
 
+## Phase 3 · 2026-11-28
+
+- ADR-012 giữ phân quyền TIM theo đơn và RES theo hồ sơ đã phân công. Hai chức năng chia sẻ phạm vi đơn cho bước tạo yêu cầu, sau đó xử lý trên các bảng nghiệp vụ riêng.
+- ADR-013 dùng biểu phí và thời gian giao nhận giả lập, kiểm tra nguy cơ theo ETA và hạn cần nhận, cùng ngưỡng 48 giờ cho luồng đang vận chuyển. Duyệt phương thức cập nhật ETA trong cùng transaction với yêu cầu và thông báo.
+- ADR-014 lưu bằng chứng dạng văn bản có nhãn và tách đề xuất, duyệt, lựa chọn, hoàn tất thành các trạng thái có điều kiện. Lưu kết quả giả lập và chi phí VND, không tạo giao dịch thanh toán.
+
+## Phase 2 · 2026-11-28
+
+- ADR-010 dùng trạng thái `isActive` và truy vấn theo mỗi request vì JWT có thể đã được cấp trước khi tài khoản bị vô hiệu hóa. Việc khóa vĩnh viễn từng JWT cần một cơ chế thu hồi riêng và nằm ngoài phạm vi hiện tại.
+- ADR-011 dùng hai cột thời gian nullable cho ETA và giao thực tế. Migration cộng thêm trường để giữ bản ghi cũ và biểu diễn rõ ngày chưa biết. Hành trình nhiều mốc sẽ được thiết kế khi làm TIM.
+
 Ngày ghi nhận 2026-11-28.
 
 | ID      | Vấn đề         | Quyết định và lý do                                                                                   | Phương án đã xem xét                       | Hệ quả                                                                        |

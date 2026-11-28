@@ -38,3 +38,14 @@ Dùng giá trị `DEMO_PASSWORD` đã khai báo khi seed lần đầu. Seed có 
 `npm run build` biên dịch hai workspace. `npm run typecheck`, `npm run lint` và `npm test` kiểm tra TypeScript, lint và kiểm thử backend. Chạy build trước Jest. Khi chỉnh backend, chạy lại `npm run dev -w backend` để biên dịch bản mới. Frontend có hot reload.
 
 [Kiến trúc](docs/architecture/SYSTEM_ARCHITECTURE.md) · [Phạm vi](docs/requirements/PRODUCT_SCOPE.md) · [Trạng thái](docs/project-memory/PROJECT_STATE.md) · [Bàn giao](docs/project-memory/HANDOFF.md)
+
+## Nâng cấp database Phase 1
+
+Chạy lại `npm run db:generate -w backend` và `npm run db:migrate -w backend` trước khi build và khởi động. Migration giữ nguyên bản ghi hiện có. Ngày dự kiến và ngày giao thực tế chỉ được seed khi tạo đơn mới. Bộ kiểm thử HTTP dùng SQLite tạm và tài khoản thử riêng để kiểm tra cách ly đơn hàng.
+
+## Kịch bản demo TIM/RES
+
+1. Đăng nhập bằng Customer và mở **Vận chuyển**. Với đơn `CC-1001`, nhập ngày cần nhận và gửi yêu cầu đổi phương thức giao nhận.
+2. Trong Business Portal, Logistics hoặc Manager mở cùng đơn để duyệt yêu cầu, cập nhật ETA và ghi mốc vận chuyển. Customer có thể xem kết quả trong hành trình và hộp thông báo.
+3. Customer mở **Hỗ trợ khách hàng**, tạo yêu cầu cho đơn và nhập thông tin bằng chứng. Manager phân công hồ sơ nếu cần. Nhân viên phụ trách hoặc quản lý có thể trả lời và đề xuất phương án kèm chi phí.
+4. Manager duyệt phương án. Customer chọn hoặc từ chối. Nhân viên phụ trách hoặc quản lý đánh dấu hoàn tất sau khi có phương án được chọn. Các chi phí và kết quả thực hiện trong kịch bản đều là dữ liệu giả lập.

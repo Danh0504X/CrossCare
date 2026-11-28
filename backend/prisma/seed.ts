@@ -64,6 +64,8 @@ async function seed() {
         supportId,
         logisticsId,
         date,
+        eta,
+        delivered,
       ] of [
         [
           "CC-1001",
@@ -73,6 +75,8 @@ async function seed() {
           "support",
           "logistics",
           "2026-11-26",
+          "2026-11-30",
+          null,
         ],
         [
           "CC-1002",
@@ -82,6 +86,8 @@ async function seed() {
           "support",
           null,
           "2026-11-24",
+          "2026-11-27",
+          "2026-11-27",
         ],
         [
           "CC-1003",
@@ -91,6 +97,8 @@ async function seed() {
           null,
           "logistics",
           "2026-11-28",
+          null,
+          null,
         ],
       ] as const) {
         await tx.order.upsert({
@@ -103,6 +111,8 @@ async function seed() {
             supportId,
             logisticsId,
             createdAt: new Date(date),
+            estimatedDeliveryAt: eta ? new Date(eta) : null,
+            deliveredAt: delivered ? new Date(delivered) : null,
             customerId: "customer-demo",
           },
           update: {},

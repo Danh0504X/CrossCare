@@ -4,6 +4,8 @@ import { portalFor, useAuth, type Portal } from "@/features/auth/auth";
 import { Login } from "@/features/auth/Login";
 import { Dashboard } from "@/features/dashboard/Dashboard";
 import { Orders } from "@/features/orders/Orders";
+import { ShipmentPage } from "@/features/service/ShipmentPage";
+import { SupportPage } from "@/features/service/SupportPage";
 import { AuthLayout } from "@/layouts/auth/AuthLayout";
 import { BusinessLayout } from "@/layouts/business/BusinessLayout";
 import { CustomerLayout } from "@/layouts/customer/CustomerLayout";
@@ -28,6 +30,8 @@ function ModulePage({ feature }: { feature: (typeof modules)[number] }) {
         detail="Module này nằm ngoài phạm vi tài khoản."
       />
     );
+  if (feature.path === "tim") return <ShipmentPage />;
+  if (feature.path === "res") return <SupportPage />;
   return (
     <>
       <h1>{feature.title}</h1>

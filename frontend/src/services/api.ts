@@ -29,5 +29,6 @@ export async function api<T>(
         : "Yêu cầu không thành công",
     );
   }
-  return response.json() as Promise<T>;
+  const body = await response.text();
+  return (body ? JSON.parse(body) : undefined) as T;
 }
