@@ -1,6 +1,6 @@
 # Commit Draft · SESSION-009
 
-Chưa commit. Người dùng review rồi commit với nội dung sau.
+Đã commit theo yêu cầu của người dùng: `d94711b`.
 
 ```text
 feat(cs): version the illustrative questionnaire and separate KPI codes

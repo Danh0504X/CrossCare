@@ -1,6 +1,6 @@
 # Handoff · SESSION-009
 
-Phase 08-B đã hoàn tất và kiểm thử, chờ người dùng review và commit theo [Commit Draft](COMMIT_DRAFT.md). Thứ tự còn lại: 08-C → 08-D → 08-E theo [Báo cáo Phase 08](../phase-008/PHASE_008_REPORT.md#tiến-độ-khắc-phục).
+Phase 08-B đã hoàn tất, kiểm thử và commit tại `d94711b`, chờ người dùng nghiệm thu. Thứ tự còn lại: 08-C → 08-D → 08-E theo [Báo cáo Phase 08](../phase-008/PHASE_008_REPORT.md#tiến-độ-khắc-phục).
 
 - Database demo tạo trước 08-B cần chạy `npm run db:migrate -w backend`; nên sao lưu bằng `db:copy` trước. Migration chuyển câu trả lời dạng mảng sang dạng theo mã biến và đổi mã ngưỡng KPI, không xóa dữ liệu.
 - Không viết câu chữ bảng hỏi chính thức. Khi có tài liệu, làm theo quy trình trong [ACADEMIC_ALIGNMENT](../phase-008/ACADEMIC_ALIGNMENT.md).

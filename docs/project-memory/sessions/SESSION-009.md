@@ -69,4 +69,4 @@ Xác minh người dùng đã commit 08-B và kiểm tra hash. Bắt đầu 08-C
 
 ## Git Status
 
-Chưa commit theo yêu cầu của người dùng. Thay đổi để ở working tree, chưa stage.
+Người dùng yêu cầu commit sau khi xem báo cáo. Checkpoint `d94711b`, xem [COMMIT_HISTORY](../COMMIT_HISTORY.md).
