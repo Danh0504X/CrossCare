@@ -1,0 +1,117 @@
+import { Link, Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { Empty, ErrorState, Loading } from "@/components/State";
+import { portalFor, useAuth, type Portal } from "@/features/auth/auth";
+import { Login } from "@/features/auth/Login";
+import { Dashboard } from "@/features/dashboard/Dashboard";
+import { Orders } from "@/features/orders/Orders";
+import { AuthLayout } from "@/layouts/auth/AuthLayout";
+import { BusinessLayout } from "@/layouts/business/BusinessLayout";
+import { CustomerLayout } from "@/layouts/customer/CustomerLayout";
+import { modules, seesModule } from "./modules";
+
+function Protected({ portal }: { portal: Portal }) {
+  const { user } = useAuth();
+  if (!user) return <Navigate to="/login" replace />;
+  return portalFor(user.role) === portal ? (
+    <Outlet />
+  ) : (
+    <Navigate to={"/" + portalFor(user.role)} replace />
+  );
+}
+
+function ModulePage({ feature }: { feature: (typeof modules)[number] }) {
+  const { user } = useAuth();
+  if (!user || !seesModule(user.role, feature))
+    return (
+      <Empty
+        title="Không có quyền truy cập"
+        detail="Module này nằm ngoài phạm vi tài khoản."
+      />
+    );
+  return (
+    <>
+      <h1>{feature.title}</h1>
+      <Empty
+        title="Chưa triển khai"
+        detail="Module sẽ được phát triển trong các phase nghiệp vụ."
+      />
+    </>
+  );
+}
+
+function NotFound() {
+  return (
+    <main className="page">
+      <h1>Không tìm thấy trang</h1>
+      <Link to="/">Về trang chính</Link>
+    </main>
+  );
+}
+
+export function AppRoutes() {
+  const { user, pending, error, retry, setToken } = useAuth();
+  const home = user ? "/" + portalFor(user.role) : "/login";
+  if (pending)
+    return (
+      <main className="page">
+        <Loading message="Đang kiểm tra phiên đăng nhập…" />
+      </main>
+    );
+  if (error)
+    return (
+      <main className="page">
+        <ErrorState
+          detail="Không thể xác minh phiên đăng nhập."
+          retry={retry}
+        />
+        <button className="text-action" onClick={() => setToken(null)}>
+          Về trang đăng nhập
+        </button>
+      </main>
+    );
+
+  return (
+    <Routes>
+      <Route path="/" element={<Navigate to={home} replace />} />
+      <Route element={<AuthLayout />}>
+        <Route
+          path="/login"
+          element={user ? <Navigate to={home} replace /> : <Login />}
+        />
+      </Route>
+      {(["business", "customer"] as const).map((portal) => (
+        <Route
+          key={portal}
+          path={portal}
+          element={<Protected portal={portal} />}
+        >
+          <Route
+            element={
+              portal === "business" ? <BusinessLayout /> : <CustomerLayout />
+            }
+          >
+            <Route index element={<Dashboard />} />
+            <Route
+              path="orders"
+              element={
+                <>
+                  <h1>Danh sách đơn hàng</h1>
+                  <Orders />
+                </>
+              }
+            />
+            {modules.map((feature) => (
+              <Route
+                key={feature.path}
+                path={feature.path}
+                element={<ModulePage feature={feature} />}
+              />
+            ))}
+            <Route path="*" element={<NotFound />} />
+          </Route>
+        </Route>
+      ))}
+      <Route path="*" element={<NotFound />} />
+    </Routes>
+  );
+}

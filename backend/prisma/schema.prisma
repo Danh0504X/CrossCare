@@ -1,0 +1,76 @@
+generator client {
+  provider = "prisma-client"
+  output = "../generated/prisma"
+  moduleFormat = "cjs"
+  importFileExtension = ""
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum Role {
+  ADMIN
+  MANAGER
+  SUPPORT_STAFF
+  LOGISTICS_PARTNER
+  CUSTOMER
+}
+
+enum OrderStatus {
+  CONFIRMED
+  IN_TRANSIT
+  DELIVERED
+}
+
+model User {
+  id String @id
+  email String @unique
+  name String
+  passwordHash String
+  role Role
+  customer Customer?
+  supportOrders Order[] @relation("Support")
+  logisticsOrders Order[] @relation("Logistics")
+}
+
+model Customer {
+  id String @id
+  userId String @unique
+  user User @relation(fields: [userId], references: [id])
+  orders Order[]
+}
+
+model Seller {
+  id String @id
+  name String
+  products Product[]
+}
+
+model Product {
+  id String @id
+  sku String @unique
+  name String
+  sellerId String
+  seller Seller @relation(fields: [sellerId], references: [id])
+  orders Order[]
+}
+
+model Order {
+  id String @id
+  customerId String
+  customer Customer @relation(fields: [customerId], references: [id])
+  productId String
+  product Product @relation(fields: [productId], references: [id])
+  supportId String?
+  support User? @relation("Support", fields: [supportId], references: [id], onDelete: SetNull)
+  logisticsId String?
+  logistics User? @relation("Logistics", fields: [logisticsId], references: [id], onDelete: SetNull)
+  status OrderStatus
+  totalVnd Int
+  createdAt DateTime @default(now())
+
+  @@index([customerId])
+  @@index([supportId])
+  @@index([logisticsId])
+}

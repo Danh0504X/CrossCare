@@ -1,0 +1,6 @@
+package-lock.json
+backend/generated/
+backend/prisma/migrations/
+.playwright/
+.npm-cache/
+*.db*

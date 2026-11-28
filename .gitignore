@@ -1,0 +1,14 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+*.db
+*.db-*
+backend/data/
+backend/uploads/
+backend/generated/
+*.log
+.playwright/
+.npm-cache/
