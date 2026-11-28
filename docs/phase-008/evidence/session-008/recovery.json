@@ -1,0 +1,52 @@
+[
+  {
+    "k": "backup while running",
+    "v": true
+  },
+  {
+    "k": "reset app healthy",
+    "v": true
+  },
+  {
+    "k": "state after reset",
+    "v": {
+      "orders": {
+        "CC-1003": "CONFIRMED",
+        "CC-1001": "IN_TRANSIT",
+        "DEMO-701": "DELIVERED",
+        "DEMO-702": "DELIVERED",
+        "CC-1002": "DELIVERED"
+      },
+      "tickets": 1
+    }
+  },
+  {
+    "k": "state after restore of scenario backup",
+    "v": {
+      "orders": {
+        "CC-1003": "DELIVERED",
+        "CC-1001": "IN_TRANSIT",
+        "DEMO-701": "DELIVERED",
+        "DEMO-702": "DELIVERED",
+        "CC-1002": "DELIVERED"
+      },
+      "tickets": 3
+    }
+  },
+  {
+    "k": "UI while backend down (after poll)",
+    "v": "Không thể tải dữ liệu\n\nKhông thể tải hồ sơ hỗ trợ.\n\nThử lại"
+  },
+  {
+    "k": "UI navigating while down",
+    "v": "Không thể tải dữ liệu\n\nKhông thể tải thông tin kiểm chứng.\n\nThử lại"
+  },
+  {
+    "k": "UI after restart + retry",
+    "v": "Độ tin cậy đơn hàng\nChất lượng nhà bán\nKhông thể tải dữ liệu\n\nKhông thể tải thống kê nhà bán.\n\nThử lại\nCC-1003 · Bình gi"
+  },
+  {
+    "k": "UI after reload (session kept in tab)",
+    "v": "http://127.0.0.1:3320/business/rel"
+  }
+]

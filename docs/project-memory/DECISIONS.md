@@ -1,5 +1,11 @@
 # Architecture Decisions
 
+## Phase 8 · 2026-11-29
+
+- ADR-027 phiên đầu Phase 8 chỉ đánh giá. Kiểm tra chạy trên bản build production với SQLite tạm, không dùng database phát triển. Thao tác nghiệp vụ gọi đúng endpoint của form portal, sau đó chụp giao diện để đối chiếu.
+- ADR-028 tạm dùng khôi phục snapshot sang tệp mới làm Reset Demo cho buổi trình diễn, thay vì xóa dữ liệu hoặc chạy lại seed. Lệnh reset riêng được đưa vào Backlog DEMO-03.
+- ADR-029 không viết lại câu chữ 25 biến quan sát khi chưa có bảng hỏi chính thức. Phương án thay thế là gắn nhãn minh họa, chờ người dùng quyết định.
+
 ## Phase 7 · 2026-11-29
 
 - ADR-024 dùng một tiến trình phục vụ bản build và API cùng origin để giảm cấu hình triển khai demo. Loopback là mặc định, TLS đặt ở reverse proxy của hạ tầng.

@@ -1,14 +1,17 @@
-# Commit Draft · SESSION-007
+# Commit Draft · SESSION-008
 
 ```text
-feat(release): verify CrossCare demo deployment and recovery
+docs(phase-008): assess academic alignment and presentation readiness
 
-Serve the built portal and API from one origin.
-Add repeatable demo fixtures, browser release checks and safe SQLite copies.
-Patch and validate the dependency lockfile.
-Document deployment, recovery and the seven-phase completion report.
+Trace requirements against the running prototype and record evidence.
+Audit both portals for five roles on desktop and mobile.
+Validate six end-to-end business scenarios, backup, reset and recovery.
+Document academic alignment needs, a presenter runbook and a prioritized remediation plan.
+No source, schema or dependency changes.
 
-Refs: PHASE-007, SESSION-007
+Refs: PHASE-008, SESSION-008
 ```
 
-[Nhật ký phiên](sessions/SESSION-007.md) · [Lịch sử commit](COMMIT_HISTORY.md)
+Commit trước: `55f484b` feat(release) · `3104b6a` docs(memory) Phase 7.
+
+[Nhật ký phiên](sessions/SESSION-008.md) · [Lịch sử commit](COMMIT_HISTORY.md)

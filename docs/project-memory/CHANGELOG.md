@@ -1,5 +1,17 @@
 # Changelog
 
+## SESSION-008 · 2026-11-29
+
+### Added
+
+- Bộ tài liệu đánh giá Phase 08: truy vết yêu cầu, rà soát UI/UX, kiểm chứng sáu kịch bản nghiệp vụ, đối chiếu học thuật, kịch bản trình diễn và báo cáo phase.
+- Ảnh chụp và log kiểm tra tại docs/phase-008/evidence/session-008.
+- Mục Backlog ACAD-01, NOTI-02, RES-02, DEMO-03, LINK-07, ADMIN-01, UX-01 và Known Issues KI-010 đến KI-012.
+
+### Changed
+
+- Roadmap thêm Phase 8 ở trạng thái đang thực hiện. Không thay đổi mã nguồn hoặc schema.
+
 ## SESSION-007 · 2026-11-29
 
 ### Added

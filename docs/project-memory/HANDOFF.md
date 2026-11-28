@@ -1,9 +1,9 @@
-# Handoff · SESSION-007
+# Handoff · SESSION-008
 
-CrossCare đã hoàn thành các hạng mục đã lên kế hoạch cho nguyên mẫu tại workspace. [Báo cáo tổng kết](../operations/RELEASE_REPORT.md) ghi kết quả các phase. [Runbook](../operations/DEPLOYMENT.md) ghi cách chạy, kiểm tra và phục hồi.
+Phase 8 đã hoàn tất bước đánh giá. [Báo cáo Phase 08](../phase-008/PHASE_008_REPORT.md) ghi kết quả kiểm tra, 24 vấn đề theo P0/P1/P2 và kế hoạch 08-B đến 08-E. Chưa sửa mã nguồn.
 
-- Chạy `npm ci`, sinh Prisma Client, build với `VITE_API_URL=/api`, rồi chạy `npm run test:release` để kiểm tra bản production bằng Edge và SQLite tạm.
-- Với database demo mới, dùng migration, seed nền và `npm run db:seed:demo -w backend`. Dùng `npm run db:copy -- nguồn.db đích-mới.db` để sao lưu hoặc phục hồi sang tệp mới.
-- Triển khai trực tuyến cần một máy chủ đã cấp, TLS và ổ lưu trữ SQLite bền vững. Phạm vi đã xác minh trong phiên là bản build cùng origin trên loopback.
-- Giữ bảng hỏi và dữ liệu demo phân biệt với kết quả nghiên cứu. [Known Issues](KNOWN_ISSUES.md) ghi các giới hạn.
+- Đọc bốn câu hỏi cuối báo cáo. Chờ người dùng trả lời trước khi mở bước khắc phục: bảng hỏi chính thức hoặc quyết định gắn nhãn minh họa, phạm vi Admin/CRUD, thông báo nội bộ và ảnh bằng chứng RES, phương án giao diện.
+- Không tự sáng tác câu chữ 25 biến quan sát. Giữ phân biệt dữ liệu nghiên cứu, dữ liệu demo và KPI vận hành ([ACADEMIC_ALIGNMENT](../phase-008/ACADEMIC_ALIGNMENT.md)).
+- Build frontend bằng PowerShell (KI-011) và khởi động lại backend sau khi build. Reset demo bằng snapshot theo [DEMO_RUNBOOK](../phase-008/DEMO_RUNBOOK.md).
+- Bằng chứng phiên nằm ở `docs/phase-008/evidence/session-008/`. 11 ảnh có sẵn tại `docs/phase-008/evidence/` từ trước phiên được giữ nguyên, chưa track.
 - Xác minh Git log và quyền thao tác trước khi mở công việc tiếp theo.

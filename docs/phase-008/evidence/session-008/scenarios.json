@@ -1,0 +1,1035 @@
+[
+  {
+    "scenario": "",
+    "role": "manager",
+    "method": "GET",
+    "path": "/kpi/report",
+    "status": 200,
+    "ok": true
+  },
+  {
+    "scenario": "",
+    "role": "admin",
+    "method": "GET",
+    "path": "/notifications",
+    "status": 200,
+    "ok": true
+  },
+  {
+    "scenario": "",
+    "role": "manager",
+    "method": "GET",
+    "path": "/notifications",
+    "status": 200,
+    "ok": true
+  },
+  {
+    "scenario": "",
+    "role": "support",
+    "method": "GET",
+    "path": "/notifications",
+    "status": 200,
+    "ok": true
+  },
+  {
+    "scenario": "",
+    "role": "logistics",
+    "method": "GET",
+    "path": "/notifications",
+    "status": 200,
+    "ok": true
+  },
+  {
+    "scenario": "S1",
+    "role": "customer",
+    "method": "POST",
+    "path": "/tim/shipments/CC-1001/need",
+    "status": 201,
+    "ok": true
+  },
+  {
+    "scenario": "S1",
+    "role": "support",
+    "method": "GET",
+    "path": "/tim/shipments",
+    "status": 200,
+    "ok": true
+  },
+  {
+    "scenario": "S1",
+    "observe": "CC-1001 lateRisk/stalled (support view)",
+    "value": {
+      "lateRisk": true,
+      "stalled": true
+    }
+  },
+  {
+    "scenario": "S1",
+    "role": "support",
+    "method": "POST",
+    "path": "/res/orders/CC-1001/notice",
+    "status": 201,
+    "ok": true
+  },
+  {
+    "scenario": "S1",
+    "role": "customer",
+    "method": "POST",
+    "path": "/tim/shipments/CC-1001/requests",
+    "status": 201,
+    "ok": true
+  },
+  {
+    "scenario": "S1",
+    "role": "logistics",
+    "method": "GET",
+    "path": "/tim/shipments",
+    "status": 200,
+    "ok": true
+  },
+  {
+    "scenario": "S1",
+    "role": "logistics",
+    "method": "POST",
+    "path": "/tim/requests/cmx0tsosa0001h0zxn44pwlzf/review",
+    "status": 201,
+    "ok": true
+  },
+  {
+    "scenario": "S1",
+    "role": "customer",
+    "method": "POST",
+    "path": "/res/orders/CC-1001/tickets",
+    "status": 201,
+    "ok": true
+  },
+  {
+    "scenario": "S1",
+    "role": "support",
+    "method": "GET",
+    "path": "/res/tickets",
+    "status": 200,
+    "ok": true
+  },
+  {
+    "scenario": "S1",
+    "observe": "support sees ticket assigned",
+    "value": "Nhân viên CSKH"
+  },
+  {
+    "scenario": "S1",
+    "role": "support",
+    "method": "POST",
+    "path": "/res/tickets/cmx0tsost0003h0zxypu6vxa4/messages",
+    "status": 201,
+    "ok": true
+  },
+  {
+    "scenario": "S1",
+    "role": "support",
+    "method": "POST",
+    "path": "/res/tickets/cmx0tsost0003h0zxypu6vxa4/options",
+    "status": 201,
+    "ok": true
+  },
+  {
+    "scenario": "S1",
+    "role": "support",
+    "method": "GET",
+    "path": "/res/tickets",
+    "status": 200,
+    "ok": true
+  },
+  {
+    "scenario": "S1",
+    "role": "customer",
+    "method": "POST",
+    "path": "/res/options/cmx0tsot40008h0zxm17273uf/choose",
+    "status": 404,
+    "ok": true,
+    "message": "Phương án không khả dụng"
+  },
+  {
+    "scenario": "S1",
+    "role": "manager",
+    "method": "GET",
+    "path": "/res/tickets",
+    "status": 200,
+    "ok": true
+  },
+  {
+    "scenario": "S1",
+    "role": "manager",
+    "method": "POST",
+    "path": "/res/options/cmx0tsot40008h0zxm17273uf/review",
+    "status": 201,
+    "ok": true
+  },
+  {
+    "scenario": "S1",
+    "role": "customer",
+    "method": "POST",
+    "path": "/res/options/cmx0tsot40008h0zxm17273uf/choose",
+    "status": 201,
+    "ok": true
+  },
+  {
+    "scenario": "S1",
+    "role": "support",
+    "method": "POST",
+    "path": "/res/tickets/cmx0tsost0003h0zxypu6vxa4/resolve",
+    "status": 201,
+    "ok": true
+  },
+  {
+    "scenario": "S1",
+    "role": "customer",
+    "method": "POST",
+    "path": "/cs/surveys",
+    "status": 201,
+    "ok": true
+  },
+  {
+    "scenario": "S1",
+    "role": "customer",
+    "method": "POST",
+    "path": "/cs/surveys",
+    "status": 409,
+    "ok": true,
+    "message": "Bạn đã gửi khảo sát này"
+  },
+  {
+    "scenario": "S1",
+    "role": "customer",
+    "method": "GET",
+    "path": "/notifications",
+    "status": 200,
+    "ok": true
+  },
+  {
+    "scenario": "S1",
+    "observe": "customer notifications",
+    "value": [
+      "Phương án phục hồi đã hoàn tất trong môi trường giả lập.",
+      "Có phương án phục hồi dịch vụ để bạn lựa chọn.",
+      "Có phản hồi mới cho yêu cầu hỗ trợ.",
+      "Yêu cầu hỗ trợ đã được ghi nhận: Cần nhận hàng trước 29/11",
+      "Yêu cầu đổi phương thức giao nhận đã được duyệt.",
+      "Đơn CC-1001 có nguy cơ giao sau ngày bạn cần nhận. CSKH sẽ liên hệ hỗ trợ.",
+      "Cập nhật chủ động cho đơn mẫu."
+    ]
+  },
+  {
+    "scenario": "S1",
+    "role": "manager",
+    "method": "GET",
+    "path": "/kpi/report",
+    "status": 200,
+    "ok": true
+  },
+  {
+    "scenario": "S1",
+    "observe": "KPI delta S1",
+    "value": {
+      "RES1": [
+        {
+          "v": 0.2,
+          "n": 5,
+          "s": "NOT_MET"
+        },
+        {
+          "v": 0.4,
+          "n": 5,
+          "s": "NOT_MET"
+        }
+      ],
+      "RES2": [
+        {
+          "v": 1,
+          "n": 1,
+          "s": "MET"
+        },
+        {
+          "v": 1,
+          "n": 2,
+          "s": "MET"
+        }
+      ],
+      "RES3": [
+        {
+          "v": 1,
+          "n": 1,
+          "s": "MET"
+        },
+        {
+          "v": 1,
+          "n": 2,
+          "s": "MET"
+        }
+      ],
+      "CS1": [
+        {
+          "v": 1,
+          "n": 2,
+          "s": "MET"
+        },
+        {
+          "v": 1,
+          "n": 3,
+          "s": "MET"
+        }
+      ],
+      "CS2": [
+        {
+          "v": 4,
+          "n": 1,
+          "s": "MET"
+        },
+        {
+          "v": 4,
+          "n": 2,
+          "s": "MET"
+        }
+      ]
+    }
+  },
+  {
+    "scenario": "S2",
+    "role": "manager",
+    "method": "POST",
+    "path": "/rel/orders/CC-1003/verify",
+    "status": 201,
+    "ok": true
+  },
+  {
+    "scenario": "S2",
+    "observe": "first verification",
+    "value": {
+      "matches": false
+    }
+  },
+  {
+    "scenario": "S2",
+    "role": "logistics",
+    "method": "POST",
+    "path": "/tim/shipments/CC-1003/events",
+    "status": 409,
+    "ok": true,
+    "message": "Cần xử lý yêu cầu điều chỉnh và kiểm chứng đơn khớp trước khi vận chuyển"
+  },
+  {
+    "scenario": "S2",
+    "role": "support",
+    "method": "POST",
+    "path": "/rel/orders/CC-1003/verify",
+    "status": 404,
+    "ok": true,
+    "message": "Đơn không khả dụng để kiểm chứng"
+  },
+  {
+    "scenario": "S2",
+    "role": "customer",
+    "method": "POST",
+    "path": "/rel/orders/CC-1003/corrections",
+    "status": 201,
+    "ok": true
+  },
+  {
+    "scenario": "S2",
+    "role": "logistics",
+    "method": "POST",
+    "path": "/tim/shipments/CC-1003/events",
+    "status": 409,
+    "ok": true,
+    "message": "Cần xử lý yêu cầu điều chỉnh và kiểm chứng đơn khớp trước khi vận chuyển"
+  },
+  {
+    "scenario": "S2",
+    "role": "manager",
+    "method": "GET",
+    "path": "/rel/orders",
+    "status": 200,
+    "ok": true
+  },
+  {
+    "scenario": "S2",
+    "role": "manager",
+    "method": "POST",
+    "path": "/rel/corrections/cmx0tsoue000eh0zxfgpauunp/review",
+    "status": 201,
+    "ok": true
+  },
+  {
+    "scenario": "S2",
+    "role": "manager",
+    "method": "POST",
+    "path": "/rel/orders/CC-1003/verify",
+    "status": 201,
+    "ok": true
+  },
+  {
+    "scenario": "S2",
+    "observe": "re-verification",
+    "value": {
+      "matches": true
+    }
+  },
+  {
+    "scenario": "S2",
+    "role": "logistics",
+    "method": "POST",
+    "path": "/tim/shipments/CC-1003/events",
+    "status": 201,
+    "ok": true
+  },
+  {
+    "scenario": "S2",
+    "role": "logistics",
+    "method": "POST",
+    "path": "/tim/shipments/CC-1003/events",
+    "status": 201,
+    "ok": true
+  },
+  {
+    "scenario": "S2",
+    "role": "customer",
+    "method": "GET",
+    "path": "/tim/shipments",
+    "status": 200,
+    "ok": true
+  },
+  {
+    "scenario": "S2",
+    "observe": "CC-1003 final",
+    "value": "DELIVERED"
+  },
+  {
+    "scenario": "S3",
+    "role": "manager",
+    "method": "GET",
+    "path": "/rel/sellers",
+    "status": 200,
+    "ok": true
+  },
+  {
+    "scenario": "S3",
+    "role": "customer",
+    "method": "POST",
+    "path": "/rel/orders/CC-1002/receipt",
+    "status": 201,
+    "ok": true
+  },
+  {
+    "scenario": "S3",
+    "role": "manager",
+    "method": "GET",
+    "path": "/notifications",
+    "status": 200,
+    "ok": true
+  },
+  {
+    "scenario": "S3",
+    "role": "support",
+    "method": "GET",
+    "path": "/notifications",
+    "status": 200,
+    "ok": true
+  },
+  {
+    "scenario": "S3",
+    "observe": "staff notifications after WRONG receipt",
+    "value": {
+      "manager": 0,
+      "support": 0
+    }
+  },
+  {
+    "scenario": "S3",
+    "role": "customer",
+    "method": "POST",
+    "path": "/res/orders/CC-1002/tickets",
+    "status": 201,
+    "ok": true
+  },
+  {
+    "scenario": "S3",
+    "role": "support",
+    "method": "GET",
+    "path": "/res/tickets",
+    "status": 200,
+    "ok": true
+  },
+  {
+    "scenario": "S3",
+    "role": "support",
+    "method": "POST",
+    "path": "/res/tickets/cmx0tsov7000jh0zxrovcakyu/messages",
+    "status": 201,
+    "ok": true
+  },
+  {
+    "scenario": "S3",
+    "role": "support",
+    "method": "POST",
+    "path": "/res/tickets/cmx0tsov7000jh0zxrovcakyu/options",
+    "status": 201,
+    "ok": true
+  },
+  {
+    "scenario": "S3",
+    "role": "manager",
+    "method": "GET",
+    "path": "/res/tickets",
+    "status": 200,
+    "ok": true
+  },
+  {
+    "scenario": "S3",
+    "role": "manager",
+    "method": "POST",
+    "path": "/res/options/cmx0tsovg000oh0zxy56t34mz/review",
+    "status": 201,
+    "ok": true
+  },
+  {
+    "scenario": "S3",
+    "role": "customer",
+    "method": "POST",
+    "path": "/res/options/cmx0tsovg000oh0zxy56t34mz/choose",
+    "status": 201,
+    "ok": true
+  },
+  {
+    "scenario": "S3",
+    "role": "support",
+    "method": "POST",
+    "path": "/res/tickets/cmx0tsov7000jh0zxrovcakyu/resolve",
+    "status": 201,
+    "ok": true
+  },
+  {
+    "scenario": "S3",
+    "role": "manager",
+    "method": "GET",
+    "path": "/rel/sellers",
+    "status": 200,
+    "ok": true
+  },
+  {
+    "scenario": "S3",
+    "observe": "seller before/after",
+    "value": [
+      {
+        "id": "seller-demo",
+        "name": "Kumo Goods",
+        "delivered": 4,
+        "reported": 2,
+        "correct": 1,
+        "wrong": 0,
+        "missing": 1,
+        "errorRate": 0.5,
+        "risk": "LOW_SAMPLE"
+      },
+      {
+        "id": "seller-demo",
+        "name": "Kumo Goods",
+        "delivered": 4,
+        "reported": 3,
+        "correct": 1,
+        "wrong": 1,
+        "missing": 1,
+        "errorRate": 0.6666666666666666,
+        "risk": "HIGH"
+      }
+    ]
+  },
+  {
+    "scenario": "S3",
+    "role": "manager",
+    "method": "GET",
+    "path": "/kpi/report",
+    "status": 200,
+    "ok": true
+  },
+  {
+    "scenario": "S3",
+    "observe": "KPI delta S3",
+    "value": {
+      "REL1": [
+        {
+          "v": 0.5,
+          "n": 2,
+          "s": "NOT_MET"
+        },
+        {
+          "v": 0.3333333333333333,
+          "n": 3,
+          "s": "NOT_MET"
+        }
+      ],
+      "REL2": [
+        {
+          "v": 0.5,
+          "n": 2,
+          "s": "NOT_MET"
+        },
+        {
+          "v": 0.6666666666666666,
+          "n": 3,
+          "s": "NOT_MET"
+        }
+      ],
+      "REL3": [
+        {
+          "v": 30000,
+          "n": 1,
+          "s": "MET"
+        },
+        {
+          "v": 90000,
+          "n": 2,
+          "s": "MET"
+        }
+      ]
+    }
+  },
+  {
+    "scenario": "S4",
+    "role": "customer",
+    "method": "GET",
+    "path": "/sec/policies",
+    "status": 200,
+    "ok": true
+  },
+  {
+    "scenario": "S4",
+    "observe": "policies",
+    "value": [
+      ["ANALYTICS", 1, true, null],
+      ["SERVICE", 1, false, null],
+      ["UPDATES", 1, true, null]
+    ]
+  },
+  {
+    "scenario": "S4",
+    "role": "customer",
+    "method": "POST",
+    "path": "/sec/policies/privacy-analytics-v1/consent",
+    "status": 201,
+    "ok": true
+  },
+  {
+    "scenario": "S4",
+    "role": "customer",
+    "method": "POST",
+    "path": "/sec/policies/privacy-analytics-v1/consent",
+    "status": 201,
+    "ok": true
+  },
+  {
+    "scenario": "S4",
+    "role": "customer",
+    "method": "POST",
+    "path": "/sec/policies/privacy-service-v1/consent",
+    "status": 404,
+    "ok": true,
+    "message": "Mục đích không khả dụng cho lựa chọn đồng ý"
+  },
+  {
+    "scenario": "S4",
+    "role": "manager",
+    "method": "GET",
+    "path": "/sec/policies",
+    "status": 200,
+    "ok": true
+  },
+  {
+    "scenario": "S4",
+    "observe": "manager consent stats",
+    "value": [
+      ["ANALYTICS", 0, 1],
+      ["SERVICE", 0, 0],
+      ["UPDATES", 0, 0]
+    ]
+  },
+  {
+    "scenario": "S4",
+    "role": "customer",
+    "method": "POST",
+    "path": "/sec/incidents",
+    "status": 201,
+    "ok": true
+  },
+  {
+    "scenario": "S4",
+    "role": "manager",
+    "method": "GET",
+    "path": "/sec/incidents",
+    "status": 200,
+    "ok": true
+  },
+  {
+    "scenario": "S4",
+    "role": "support",
+    "method": "GET",
+    "path": "/sec/incidents",
+    "status": 403,
+    "ok": true,
+    "message": "Forbidden resource"
+  },
+  {
+    "scenario": "S4",
+    "role": "manager",
+    "method": "POST",
+    "path": "/sec/incidents/cmx0tsow8000rh0zxh4r4tnas/update",
+    "status": 409,
+    "ok": true,
+    "message": "Báo cáo không khả dụng cho bước xử lý này"
+  },
+  {
+    "scenario": "S4",
+    "role": "manager",
+    "method": "POST",
+    "path": "/sec/incidents/cmx0tsow8000rh0zxh4r4tnas/update",
+    "status": 201,
+    "ok": true
+  },
+  {
+    "scenario": "S4",
+    "role": "manager",
+    "method": "POST",
+    "path": "/sec/incidents/cmx0tsow8000rh0zxh4r4tnas/update",
+    "status": 201,
+    "ok": true
+  },
+  {
+    "scenario": "S4",
+    "role": "customer",
+    "method": "GET",
+    "path": "/sec/incidents",
+    "status": 200,
+    "ok": true
+  },
+  {
+    "scenario": "S4",
+    "observe": "customer sees incident",
+    "value": {
+      "id": "cmx0tsow8000rh0zxh4r4tnas",
+      "subject": "Nhận email lạ chứa mã đơn",
+      "description": "Tôi nhận được email không rõ nguồn có mã đơn CC-1001.",
+      "status": "VERIFIED",
+      "outcome": "Xác minh lộ mã đơn qua email giả mạo; đã cảnh báo khách.",
+      "createdAt": "2026-11-28T19:51:14.696Z",
+      "updatedAt": "2026-11-28T19:51:14.705Z"
+    }
+  },
+  {
+    "scenario": "S4",
+    "role": "manager",
+    "method": "GET",
+    "path": "/kpi/report",
+    "status": 200,
+    "ok": true
+  },
+  {
+    "scenario": "S4",
+    "observe": "KPI delta S4",
+    "value": {
+      "SEC2": [
+        {
+          "v": 0,
+          "n": 1,
+          "s": "MET"
+        },
+        {
+          "v": 1,
+          "n": 2,
+          "s": "NOT_MET"
+        }
+      ]
+    }
+  },
+  {
+    "scenario": "S5",
+    "role": "manager",
+    "method": "POST",
+    "path": "/ta/contents",
+    "status": 201,
+    "ok": true
+  },
+  {
+    "scenario": "S5",
+    "role": "manager",
+    "method": "POST",
+    "path": "/ta/contents/cmx0tsox0000sh0zx8f0liph8/review",
+    "status": 409,
+    "ok": true,
+    "message": "Ảnh chưa đạt độ phân giải tối thiểu"
+  },
+  {
+    "scenario": "S5",
+    "role": "manager",
+    "method": "POST",
+    "path": "/ta/contents/cmx0tsox0000sh0zx8f0liph8/review",
+    "status": 201,
+    "ok": true
+  },
+  {
+    "scenario": "S5",
+    "role": "manager",
+    "method": "POST",
+    "path": "/ta/contents",
+    "status": 201,
+    "ok": true
+  },
+  {
+    "scenario": "S5",
+    "role": "customer",
+    "method": "GET",
+    "path": "/ta/contents/cmx0tsoxd000th0zxnm4whuyp/image",
+    "status": 404,
+    "ok": true,
+    "message": "Không tìm thấy hình ảnh"
+  },
+  {
+    "scenario": "S5",
+    "role": "manager",
+    "method": "POST",
+    "path": "/ta/contents/cmx0tsoxd000th0zxnm4whuyp/review",
+    "status": 201,
+    "ok": true
+  },
+  {
+    "scenario": "S5",
+    "role": "customer",
+    "method": "GET",
+    "path": "/ta/catalog",
+    "status": 200,
+    "ok": true
+  },
+  {
+    "scenario": "S5",
+    "observe": "customer catalog titles",
+    "value": ["Hộp phụ kiện đa năng", "Túi đeo mẫu"]
+  },
+  {
+    "scenario": "S5",
+    "role": "customer",
+    "method": "GET",
+    "path": "/ta/contents/cmx0tsoxd000th0zxnm4whuyp/image",
+    "status": 200,
+    "ok": true
+  },
+  {
+    "scenario": "S5",
+    "role": "customer",
+    "method": "POST",
+    "path": "/ta/contents/cmx0tsoxd000th0zxnm4whuyp/feedback",
+    "status": 201,
+    "ok": true
+  },
+  {
+    "scenario": "S5",
+    "role": "manager",
+    "method": "GET",
+    "path": "/ta/catalog",
+    "status": 200,
+    "ok": true
+  },
+  {
+    "scenario": "S5",
+    "observe": "manager visual stats",
+    "value": [
+      {
+        "id": "visual-detail-v1",
+        "count": 1,
+        "mean": 3,
+        "blurry": 0,
+        "unclear": 1
+      }
+    ]
+  },
+  {
+    "scenario": "S6",
+    "role": "customer",
+    "method": "POST",
+    "path": "/cs/feedback",
+    "status": 201,
+    "ok": true
+  },
+  {
+    "scenario": "S6",
+    "role": "support",
+    "method": "GET",
+    "path": "/cs/feedback",
+    "status": 200,
+    "ok": true
+  },
+  {
+    "scenario": "S6",
+    "role": "support",
+    "method": "POST",
+    "path": "/cs/feedback/cmx0tsoxu000vh0zxy8wjldkc/task",
+    "status": 409,
+    "ok": true,
+    "message": "Góp ý cần được phân loại và chưa có nhiệm vụ"
+  },
+  {
+    "scenario": "S6",
+    "role": "support",
+    "method": "POST",
+    "path": "/cs/feedback/cmx0tsoxu000vh0zxy8wjldkc/classify",
+    "status": 201,
+    "ok": true
+  },
+  {
+    "scenario": "S6",
+    "role": "support",
+    "method": "POST",
+    "path": "/cs/feedback/cmx0tsoxu000vh0zxy8wjldkc/task",
+    "status": 201,
+    "ok": true
+  },
+  {
+    "scenario": "S6",
+    "role": "support",
+    "method": "POST",
+    "path": "/cs/feedback/cmx0tsoxu000vh0zxy8wjldkc/complete",
+    "status": 201,
+    "ok": true
+  },
+  {
+    "scenario": "S6",
+    "role": "customer",
+    "method": "POST",
+    "path": "/cs/feedback",
+    "status": 201,
+    "ok": true
+  },
+  {
+    "scenario": "S6",
+    "role": "support",
+    "method": "GET",
+    "path": "/cs/feedback",
+    "status": 200,
+    "ok": true
+  },
+  {
+    "scenario": "S6",
+    "observe": "support sees general feedback?",
+    "value": false
+  },
+  {
+    "scenario": "S6",
+    "role": "customer",
+    "method": "GET",
+    "path": "/cs/feedback",
+    "status": 200,
+    "ok": true
+  },
+  {
+    "scenario": "S6",
+    "observe": "customer sees outcome",
+    "value": {
+      "id": "cmx0tsoxu000vh0zxy8wjldkc",
+      "orderId": "CC-1001",
+      "subject": "Muốn được báo trễ sớm hơn",
+      "detail": "Tôi chỉ biết đơn có thể trễ khi tự kiểm tra.",
+      "category": "TIM",
+      "reply": "Cảm ơn bạn, chúng tôi sẽ cảnh báo sớm hơn.",
+      "taskTitle": "Gửi thông báo khi ETA vượt ngày cần nhận",
+      "outcome": "Quy trình CSKH bổ sung bước kiểm tra nguy cơ trễ mỗi sáng.",
+      "createdAt": "2026-11-28T19:51:14.754Z"
+    }
+  },
+  {
+    "scenario": "S6",
+    "role": "customer",
+    "method": "POST",
+    "path": "/cs/surveys",
+    "status": 201,
+    "ok": true
+  },
+  {
+    "scenario": "S6",
+    "role": "manager",
+    "method": "GET",
+    "path": "/kpi/report",
+    "status": 200,
+    "ok": true
+  },
+  {
+    "scenario": "S6",
+    "observe": "KPI before/after all",
+    "value": {
+      "RES1": [0.2, 0.4, 5],
+      "RES2": [1, 1, 3],
+      "RES3": [1, 1, 3],
+      "REL1": [0.5, 0.3333333333333333, 3],
+      "REL2": [0.5, 0.6666666666666666, 3],
+      "REL3": [30000, 90000, 2],
+      "SEC1": [1, 1, 1],
+      "SEC2": [0, 1, 2],
+      "SEC3": [5, 5, 1],
+      "TIM1": [0.6666666666666666, 0.6666666666666666, 3],
+      "TIM2": [0.816496580927726, 1.1769263575843063, 4],
+      "TIM3": [4, 4, 1],
+      "TA1": [1, 0.6666666666666666, 3],
+      "TA2": [1, 1, 3],
+      "TA3": [4.2, 4.2, 1],
+      "CS1": [1, 0.75, 4],
+      "CS2": [4, 4, 2],
+      "CS3": [4, 4, 1]
+    }
+  },
+  {
+    "scenario": "S6",
+    "role": "admin",
+    "method": "GET",
+    "path": "/notifications",
+    "status": 200,
+    "ok": true
+  },
+  {
+    "scenario": "S6",
+    "role": "manager",
+    "method": "GET",
+    "path": "/notifications",
+    "status": 200,
+    "ok": true
+  },
+  {
+    "scenario": "S6",
+    "role": "support",
+    "method": "GET",
+    "path": "/notifications",
+    "status": 200,
+    "ok": true
+  },
+  {
+    "scenario": "S6",
+    "role": "logistics",
+    "method": "GET",
+    "path": "/notifications",
+    "status": 200,
+    "ok": true
+  },
+  {
+    "scenario": "S6",
+    "observe": "staff notification counts before/after",
+    "value": [
+      {
+        "admin": 0,
+        "manager": 0,
+        "support": 0,
+        "logistics": 0
+      },
+      {
+        "admin": 0,
+        "manager": 0,
+        "support": 0,
+        "logistics": 0
+      }
+    ]
+  }
+]

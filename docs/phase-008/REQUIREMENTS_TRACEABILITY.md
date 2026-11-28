@@ -1,0 +1,153 @@
+# Ma trận truy vết yêu cầu · Phase 08
+
+Ngày kiểm tra 29/11/2026, giờ Việt Nam. Checkpoint được đối chiếu là `55f484b` (phát hành Phase 7) và HEAD `3104b6a` (chỉ thêm tài liệu). Mã nguồn tại HEAD trùng với checkpoint phát hành.
+
+## Nguồn yêu cầu và giới hạn
+
+Repository không lưu bản đặc tả yêu cầu ban đầu dưới dạng tệp riêng. Ma trận này đối chiếu với [Product Scope](../requirements/PRODUCT_SCOPE.md), [Project Context](../project-memory/PROJECT_CONTEXT.md), [Roadmap](../project-memory/ROADMAP.md) và danh mục kiểm tra trong yêu cầu Phase 08. Khi người dùng cung cấp đặc tả gốc hoặc chương thiết kế hệ thống của khóa luận, cần đối chiếu lại các dòng có ghi chú "cần đối chiếu".
+
+## Quy ước
+
+| Trạng thái      | Ý nghĩa                                                                         |
+| --------------- | ------------------------------------------------------------------------------- |
+| VERIFIED        | Có mã triển khai và đã kiểm chứng bằng kiểm thử hoặc thao tác thực tế phiên này |
+| PARTIAL         | Có triển khai nhưng thiếu một phần hành vi đã nêu trong phạm vi                 |
+| NOT_IMPLEMENTED | Không có triển khai trong mã nguồn                                              |
+| BLOCKED         | Không kiểm chứng được do thiếu điều kiện ngoài workspace                        |
+| OUT_OF_SCOPE    | Đã loại trừ khỏi phạm vi theo Product Scope                                     |
+
+| Mã bằng chứng | Nguồn                                                                                                                                     |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| J-RES, J-TIM… | Jest `backend/test/core-data.test.cjs`, tên test theo module. Lượt chạy phiên này: 15/15 PASSED                                           |
+| J-CORE        | Test tham số hóa "returns only orders in scope for %s" (sáu tài khoản, gồm khách hàng thứ hai)                                            |
+| J-AUTH        | Test "disabling an account blocks login and access with its existing token" và test băm mật khẩu                                          |
+| REL-T         | `npm run test:release` trên bản build production và Edge. Lượt chạy phiên này: PASSED                                                     |
+| UI            | Duyệt 86 trang/hộp thoại với năm Role ở desktop 1366 px và mobile 390 px, log [ui-tour.json](evidence/session-008/ui-tour.json)           |
+| S1–S6         | Kịch bản nghiệp vụ, log [scenarios.json](evidence/session-008/scenarios.json), chi tiết tại [BUSINESS_VALIDATION](BUSINESS_VALIDATION.md) |
+| RC            | Sao lưu, reset bằng snapshot, khôi phục và mất kết nối backend, log [recovery.json](evidence/session-008/recovery.json)                   |
+| CODE          | Đọc mã nguồn, chưa có thao tác chạy riêng                                                                                                 |
+
+Mã vấn đề `ISS-xx` được mô tả tại [PHASE_008_REPORT](PHASE_008_REPORT.md#danh-sách-vấn-đề).
+
+## 1. Portal và Role
+
+| ID        | Chức năng                                              | File triển khai                                                                                                                  | Bằng chứng                                                           | Trạng thái | Ghi chú                                                                           |
+| --------- | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ---------- | --------------------------------------------------------------------------------- |
+| PORTAL-01 | Business Portal cho bốn Role nội bộ, sidebar và header | `frontend/src/layouts/business/BusinessLayout.tsx`, `frontend/src/layouts/PortalChrome.tsx`, `frontend/src/routes/AppRoutes.tsx` | UI, REL-T                                                            | VERIFIED   |                                                                                   |
+| PORTAL-02 | Customer Portal ưu tiên mobile                         | `frontend/src/layouts/customer/CustomerLayout.tsx`                                                                               | UI (không tràn ngang ở 390 px), REL-T                                | VERIFIED   | Thanh điều hướng cuộn ngang trên mobile (ISS-15)                                  |
+| ROLE-01   | ADMIN                                                  | `frontend/src/routes/modules.ts` (`seesModule`), các controller dùng `Roles(ADMIN, MANAGER)`                                     | UI                                                                   | PARTIAL    | Quyền giống MANAGER. Chưa có quản lý tài khoản, demo hoặc cấu hình riêng (ISS-05) |
+| ROLE-02   | MANAGER: toàn bộ nghiệp vụ và KPI                      | như trên, `backend/src/shared/kpi/kpi.module.ts`                                                                                 | UI, S1–S6                                                            | VERIFIED   |                                                                                   |
+| ROLE-03   | SUPPORT_STAFF: hồ sơ và đơn được phân công             | `backend/src/modules/res/res.module.ts` (`ticketScope`), `backend/src/modules/orders/orders.module.ts` (`orderScope`)            | J-RES, UI, S1, S3, S6                                                | VERIFIED   | Không xem SEC, TA, KPI. TIM chỉ đọc                                               |
+| ROLE-04   | LOGISTICS_PARTNER: đơn được phân công                  | `backend/src/modules/tim/tim.module.ts`                                                                                          | J-TIM, UI, S1, S2                                                    | VERIFIED   | Chỉ thấy TIM                                                                      |
+| ROLE-05   | CUSTOMER: dữ liệu cá nhân trên sáu module              | `orderScope`, các service lọc theo `userId`                                                                                      | J-CORE (hai khách hàng), UI, S1–S6                                   | VERIFIED   | Seed chỉ có một khách hàng demo                                                   |
+| AUTH-01   | Đăng nhập JWT, tra tài khoản và trạng thái mỗi request | `backend/src/modules/auth/auth.module.ts`, `backend/src/modules/users/users.module.ts`                                           | J-AUTH (vô hiệu hóa tài khoản), UI (sai mật khẩu báo lỗi tiếng Việt) | VERIFIED   | Hết hạn sau 1 giờ (KI-005)                                                        |
+
+## 2. Sáu module và 12 cặp chức năng Business ↔ Customer
+
+| ID      | Chức năng Business ↔ Customer                                     | File triển khai                                                                                          | Bằng chứng        | Trạng thái | Ghi chú                                                                                                 |
+| ------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ----------------- | ---------- | ------------------------------------------------------------------------------------------------------- |
+| MOD-RES | Module Hỗ trợ khách hàng                                          | `backend/src/modules/res/res.module.ts`, `frontend/src/features/service/SupportPage.tsx`                 | J-RES, UI, S1, S3 | VERIFIED   |                                                                                                         |
+| RES01   | Hỗ trợ chủ động và ticket ↔ gửi yêu cầu, bằng chứng, trao đổi     | như trên                                                                                                 | S1, S3            | PARTIAL    | Bằng chứng chỉ ở dạng văn bản có nhãn, chưa tải ảnh (ISS-03). Thông báo chủ động gửi thủ công (ISS-06)  |
+| RES02   | Phục hồi, chi phí và duyệt ↔ chọn phương án, theo dõi             | như trên                                                                                                 | J-RES, S1, S3     | VERIFIED   | Chọn trước khi duyệt bị chặn (404). Ba loại phương án: Đổi trả, Gửi bổ sung, Hoàn tiền (ISS-22)         |
+| MOD-REL | Module Độ tin cậy đơn hàng                                        | `backend/src/modules/rel/rel.module.ts`, `frontend/src/features/service/ReliabilityPage.tsx`             | J-REL, UI, S2, S3 | VERIFIED   |                                                                                                         |
+| REL01   | Kiểm chứng đơn ↔ kiểm tra và yêu cầu điều chỉnh                   | như trên, chặn vận chuyển tại `tim.module.ts` (`addEvent`)                                               | J-REL, S2         | VERIFIED   | Điều chỉnh do khách khởi tạo. SKU không thuộc nội dung điều chỉnh                                       |
+| REL02   | Chất lượng nhà bán ↔ xác nhận đúng hoặc báo sai/thiếu             | như trên (`sellers`, `receipt`)                                                                          | J-REL, S3         | VERIFIED   | Báo sai không tự mở hồ sơ RES và không báo cho nội bộ (ISS-02, ISS-06)                                  |
+| MOD-SEC | Module An toàn và riêng tư                                        | `backend/src/modules/sec/sec.module.ts`, `frontend/src/features/service/SecurityPage.tsx`                | J-SEC, UI, S4     | VERIFIED   |                                                                                                         |
+| SEC01   | Chính sách, đồng ý dữ liệu ↔ xem mục đích, quản lý đồng ý         | như trên                                                                                                 | J-SEC, S4         | VERIFIED   | Mục đích thiết yếu không cho thay đổi (404)                                                             |
+| SEC02   | Xác minh sự cố ↔ báo cáo, theo dõi                                | như trên                                                                                                 | J-SEC, S4         | VERIFIED   | Bỏ bước xác minh bị chặn (409). Khách thấy kết quả khi mở trang, không có thông báo (ISS-06)            |
+| MOD-TIM | Module Vận chuyển                                                 | `backend/src/modules/tim/tim.module.ts`, `frontend/src/features/service/ShipmentPage.tsx`                | J-TIM, UI, S1, S2 | VERIFIED   |                                                                                                         |
+| TIM01   | Hành trình, ETA, nguy cơ trễ ↔ theo dõi, ngày cần nhận            | như trên (`list`, `setDate`, `addEvent`)                                                                 | J-TIM, S1         | VERIFIED   | Cập nhật ETA thủ công không gửi thông báo. Cho phép giao đơn chưa có ETA (ISS-12)                       |
+| TIM02   | Điều phối, so sánh giao nhận ↔ chọn hoặc đổi phương thức          | như trên (`requestMethod`, `reviewMethod`)                                                               | J-TIM, S1         | VERIFIED   | Duyệt đổi phương thức cập nhật ETA và báo khách                                                         |
+| MOD-TA  | Module Thông tin sản phẩm                                         | `backend/src/modules/ta/ta.module.ts`, `backend/src/modules/ta/image.ts`, `ProductQualityPage.tsx`       | J-TA, UI, S5      | VERIFIED   |                                                                                                         |
+| TA01    | Kiểm duyệt kỹ thuật/thủ công, bản địa hóa ↔ xem nội dung đã duyệt | như trên (`upload`, `review`, `image`)                                                                   | J-TA, S5, REL-T   | VERIFIED   | Ảnh 320 × 240 bị chặn công bố (409); khách không đọc được ảnh nháp (404)                                |
+| TA02    | Quản lý trải nghiệm trực quan ↔ phản hồi hình ảnh                 | như trên (`createVersion`, `activate`, `feedback`)                                                       | J-TA, S5          | VERIFIED   |                                                                                                         |
+| MOD-CS  | Module Đánh giá dịch vụ                                           | `backend/src/modules/cs/cs.module.ts`, `backend/src/modules/cs/questionnaire.ts`, `SatisfactionPage.tsx` | J-CS, UI, S1, S6  | VERIFIED   |                                                                                                         |
+| CS01    | Khảo sát và thống kê 25 biến quan sát ↔ đánh giá                  | như trên                                                                                                 | J-CS, S1, S6, UI  | PARTIAL    | Cơ chế hoạt động. Câu chữ 25 biến là nội dung demo, chưa đối chiếu bảng hỏi chính thức (ISS-01, KI-007) |
+| CS02    | Phân loại và cải thiện ↔ gửi, theo dõi góp ý                      | như trên                                                                                                 | J-CS, S6          | VERIFIED   | Góp ý không gắn đơn chỉ Manager/Admin xử lý                                                             |
+
+## 3. Liên thông giữa các module
+
+| ID      | Luồng                                                       | Triển khai                                                             | Bằng chứng | Trạng thái | Ghi chú                                                           |
+| ------- | ----------------------------------------------------------- | ---------------------------------------------------------------------- | ---------- | ---------- | ----------------------------------------------------------------- |
+| LINK-01 | REL kiểm chứng khớp là điều kiện để TIM chuyển vận chuyển   | `tim.module.ts` (`addEvent` điều kiện `verification` và `corrections`) | J-REL, S2  | VERIFIED   |                                                                   |
+| LINK-02 | TIM nguy cơ trễ → RES cảnh báo chủ động                     | Cờ `lateRisk` trong TIM, thông báo chủ động thủ công trong RES         | S1         | PARTIAL    | Không có cảnh báo tự động hoặc danh sách đơn có nguy cơ trong RES |
+| LINK-03 | REL báo sai/thiếu → RES phục hồi → REL3, chất lượng nhà bán | Hai thao tác độc lập; REL3 nối qua đơn trong truy vấn KPI              | S3         | PARTIAL    | Khách phải tự mở hồ sơ RES sau khi báo sai                        |
+| LINK-04 | RES hoàn tất → CS khảo sát sau hỗ trợ                       | `cs.module.ts` (`surveys`, `submit`)                                   | J-CS, S1   | VERIFIED   | Không có nhắc khảo sát trên hồ sơ đã hoàn tất (ISS-21)            |
+| LINK-05 | Hoạt động nghiệp vụ → 18 KPI                                | `kpi.module.ts` đọc trực tiếp SQLite                                   | S1–S6      | VERIFIED   | Báo cáo trực tiếp, không lưu snapshot theo kỳ                     |
+| LINK-06 | CS góp ý → phân loại theo module → nhiệm vụ cải thiện       | `cs.module.ts`                                                         | S6         | VERIFIED   | Nhiệm vụ không liên kết sang module được phân loại                |
+
+## 4. Mười tám KPI
+
+Mọi KPI có trong `backend/src/shared/kpi/catalog.ts` và được tính tại `backend/src/shared/kpi/kpi.module.ts`. Bằng chứng chung: J-KPI (18 giá trị có fixture), REL-T (18 giá trị khác `null` trên bản build), S1–S6 (giá trị thay đổi theo thao tác, xem [BUSINESS_VALIDATION](BUSINESS_VALIDATION.md#tổng-hợp-kpi-trước-và-sau)).
+
+| ID   | Tên trong ứng dụng                       | Nguồn dữ liệu                                           | Trạng thái | Ghi chú cần đối chiếu                                              |
+| ---- | ---------------------------------------- | ------------------------------------------------------- | ---------- | ------------------------------------------------------------------ |
+| RES1 | Tỷ lệ cập nhật chủ động                  | Thông báo có cờ chủ động / đơn tạo trong kỳ             | VERIFIED   | Mẫu số là mọi đơn, kể cả đơn không có sự cố                        |
+| RES2 | Tỷ lệ cung cấp phương án thay thế        | Hồ sơ có phương án đã duyệt/chọn/từ chối                | VERIFIED   |                                                                    |
+| RES3 | Số lần liên hệ trung bình                | Tin nhắn của khách / hồ sơ                              | VERIFIED   |                                                                    |
+| REL1 | Tỷ lệ giao đúng lần đầu                  | Phản hồi nhận hàng                                      | VERIFIED   |                                                                    |
+| REL2 | Tỷ lệ sai sót đơn hàng                   | Phản hồi sai/thiếu                                      | VERIFIED   |                                                                    |
+| REL3 | Chi phí khắc phục sai sót                | Phương án đã chọn trên hồ sơ hoàn tất của đơn sai/thiếu | VERIFIED   | Chi phí là giá trị nhập tay, mô phỏng                              |
+| SEC1 | Tỷ lệ truy cập đúng phạm vi được rà soát | Lượt rà soát thủ công                                   | VERIFIED   | Dữ liệu nhập tay, không đo truy cập thực tế (ADR-023)              |
+| SEC2 | Số vụ vi phạm đã xác minh                | Báo cáo sự cố đã kết luận                               | VERIFIED   |                                                                    |
+| SEC3 | Điểm cảm nhận an toàn                    | Câu khảo sát thứ hai của nhóm SEC                       | VERIFIED   | Phụ thuộc vị trí câu trong bảng hỏi demo (ISS-01)                  |
+| TIM1 | Tỷ lệ giao đúng hạn                      | Đơn có ETA và ngày giao                                 | VERIFIED   | Dùng ETA hiện hành, không lưu ETA cam kết ban đầu (KI-008, ISS-12) |
+| TIM2 | Độ lệch chuẩn thời gian giao             | Số ngày tạo đơn đến giao, tối thiểu hai đơn             | VERIFIED   |                                                                    |
+| TIM3 | Điểm phù hợp nhu cầu                     | Câu khảo sát thứ tư của nhóm TIM                        | VERIFIED   | Phụ thuộc vị trí câu (ISS-01)                                      |
+| TA1  | Tỷ lệ hình ảnh đạt chuẩn                 | Bản nội dung đạt 640 × 480 px / bản đã tải              | VERIFIED   | Bản bị từ chối vẫn được tính vào mẫu số                            |
+| TA2  | Tỷ lệ bản địa hóa đạt chuẩn              | Kết quả duyệt bản địa hóa                               | VERIFIED   |                                                                    |
+| TA3  | Điểm tính hữu hình                       | Trung bình năm câu nhóm TA                              | VERIFIED   | Phụ thuộc bảng hỏi demo (ISS-01)                                   |
+| CS1  | CSAT                                     | Khảo sát sau mua và sau hỗ trợ điểm 4–5                 | VERIFIED   |                                                                    |
+| CS2  | CES                                      | Điểm dễ xử lý sau hỗ trợ, 5 là dễ nhất                  | VERIFIED   | Thang CES cần đối chiếu với định nghĩa trong khóa luận             |
+| CS3  | Điểm hài lòng tổng thể                   | Câu hài lòng tổng thể của khảo sát chất lượng           | VERIFIED   | Một câu duy nhất cho biến phụ thuộc (xem ACADEMIC_ALIGNMENT)       |
+
+## 5. CRUD, thông báo, trao đổi và quyền dữ liệu
+
+| ID      | Chức năng                                                                          | File triển khai                                                                         | Bằng chứng                              | Trạng thái      | Ghi chú                                                                                               |
+| ------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | --------------------------------------- | --------------- | ----------------------------------------------------------------------------------------------------- |
+| CRUD-01 | Tạo và đọc bản ghi nghiệp vụ (ticket, phương án, đánh giá, góp ý, sự cố, nội dung) | Sáu module nghiệp vụ                                                                    | S1–S6                                   | VERIFIED        |                                                                                                       |
+| CRUD-02 | Cập nhật theo quy trình (duyệt, trạng thái, ETA, đồng ý)                           | Các endpoint `POST …/review`, `…/update`, `…/eta`                                       | S1–S6                                   | VERIFIED        | API chỉ dùng GET/POST; không có PATCH/PUT                                                             |
+| CRUD-03 | Quản lý dữ liệu nền: đơn, sản phẩm, nhà bán, khách hàng                            | Chỉ có seed `backend/prisma/seed.ts`, `demo.ts`                                         | CODE                                    | NOT_IMPLEMENTED | Không tạo, sửa hoặc xóa qua UI/API. Cần đối chiếu đặc tả gốc (ISS-09)                                 |
+| CRUD-04 | Xóa bản ghi                                                                        | Không có endpoint DELETE                                                                | CODE                                    | NOT_IMPLEMENTED | Phù hợp lưu vết nghiệp vụ; cần xác nhận với đặc tả                                                    |
+| NOTI-01 | Thông báo cho khách hàng theo đơn                                                  | `res.module.ts` (`notify`), `tim.module.ts`, `rel.module.ts`, `notifications.module.ts` | S1 (7 thông báo), UI                    | VERIFIED        | Đánh dấu đã đọc hoạt động                                                                             |
+| NOTI-02 | Thông báo cho người dùng nội bộ                                                    | Không có tạo thông báo với người nhận nội bộ                                            | S1–S6 (0 thông báo cho bốn Role nội bộ) | NOT_IMPLEMENTED | Nút Thông báo trên Business Portal luôn trống (ISS-02)                                                |
+| MSG-01  | Trao đổi trong hồ sơ hỗ trợ                                                        | `res.module.ts` (`message`)                                                             | J-RES, S1, S3                           | VERIFIED        | Khóa trao đổi khi hồ sơ đã hoàn tất                                                                   |
+| ACL-01  | Phạm vi đơn theo sở hữu và phân công                                               | `orders.module.ts` (`orderScope`)                                                       | J-CORE, J-TIM, S2                       | VERIFIED        | Nhân viên không phân công nhận 404 khi kiểm chứng CC-1003                                             |
+| ACL-02  | SEC, TA, KPI chỉ cho Admin/Manager                                                 | `Roles` trên controller                                                                 | J-SEC, J-KPI, S4 (Support 403), UI      | VERIFIED        |                                                                                                       |
+| ACL-03  | Guard giao diện theo Role và portal                                                | `AppRoutes.tsx` (`Protected`, `ModulePage`), `KpiPage.tsx`                              | UI, REL-T                               | VERIFIED        | Logistics mở `/business/kpi` nhận thông báo không có quyền; mở `/customer` được chuyển về `/business` |
+| ACL-04  | Vô hiệu hóa tài khoản chặn token đã cấp                                            | `users.module.ts`, `JwtGuard`                                                           | J-AUTH                                  | VERIFIED        | Không có giao diện vô hiệu hóa (ISS-05)                                                               |
+
+## 6. Vận hành demo, lưu trữ và khôi phục
+
+| ID      | Chức năng                                | File triển khai                                                               | Bằng chứng | Trạng thái      | Ghi chú                                                                    |
+| ------- | ---------------------------------------- | ----------------------------------------------------------------------------- | ---------- | --------------- | -------------------------------------------------------------------------- |
+| DEMO-01 | Reset Demo                               | Không có chức năng trong ứng dụng; thay thế bằng khôi phục snapshot `db:copy` | RC         | PARTIAL         | Seed chỉ thêm dữ liệu còn thiếu, không đưa về ban đầu (ISS-04)             |
+| DEMO-02 | Dữ liệu demo đủ mẫu cho 18 KPI           | `backend/prisma/demo.ts`                                                      | REL-T, UI  | VERIFIED        | Một số bản ghi demo thiếu mốc hành trình và kiểm chứng (ISS-11)            |
+| DATA-01 | Lưu trữ bền vững SQLite                  | `backend/src/database/database.module.ts`, migration                          | REL-T, RC  | VERIFIED        |                                                                            |
+| DATA-02 | Sao lưu khi ứng dụng đang chạy           | `scripts/database.mjs`, `scripts/copy-db.mjs`                                 | REL-T, RC  | VERIFIED        | Từ chối ghi đè tệp đích                                                    |
+| DATA-03 | Khôi phục sang tệp mới và chạy lại       | như trên, [Runbook](../operations/DEPLOYMENT.md)                              | REL-T, RC  | VERIFIED        | Bản khôi phục cho cùng trạng thái đơn và số hồ sơ                          |
+| DATA-04 | Chạy local cùng origin                   | `backend/src/main.ts`, `backend/src/config/frontend.ts`                       | REL-T, UI  | VERIFIED        | Cần khởi động lại backend sau mỗi lần build frontend (ISS-10)              |
+| DATA-05 | Giao diện phục hồi khi backend tạm ngừng | `frontend/src/components/State.tsx`, `operations.tsx`                         | RC         | VERIFIED        | Mỗi khối có nút Thử lại riêng (ISS-20)                                     |
+| DEP-01  | Triển khai trên máy chủ bên ngoài        | Runbook                                                                       | —          | BLOCKED         | Chưa có máy chủ, tên miền, TLS                                             |
+| EVID-01 | Tải ảnh bằng chứng trong RES             | Chưa có; TA đã có cơ chế multipart và BLOB                                    | CODE, S3   | NOT_IMPLEMENTED | Đề xuất tái sử dụng tại [BACKLOG](../project-memory/BACKLOG.md) mục RES-02 |
+
+## 7. Ngoài phạm vi
+
+| ID     | Nội dung                                                            | Trạng thái   |
+| ------ | ------------------------------------------------------------------- | ------------ |
+| OOS-01 | AI, OCR, LLM, phân tích ảnh tự động                                 | OUT_OF_SCOPE |
+| OOS-02 | Bán hàng, thanh toán thật, kết nối sàn, vận tải và GPS thật         | OUT_OF_SCOPE |
+| OOS-03 | Microservices, SaaS, hạ tầng production phức tạp, đăng ký công khai | OUT_OF_SCOPE |
+
+## Tổng hợp
+
+| Nhóm                   | VERIFIED | PARTIAL | NOT_IMPLEMENTED | BLOCKED |
+| ---------------------- | -------- | ------- | --------------- | ------- |
+| Portal, Role, Auth     | 7        | 1       | 0               | 0       |
+| Module và 12 cặp       | 16       | 2       | 0               | 0       |
+| Liên thông             | 4        | 2       | 0               | 0       |
+| 18 KPI                 | 18       | 0       | 0               | 0       |
+| CRUD, thông báo, quyền | 8        | 0       | 3               | 0       |
+| Vận hành và dữ liệu    | 6        | 1       | 1               | 1       |
+
+KPI được ghi VERIFIED về mặt tính toán trên dữ liệu demo. Tính phù hợp học thuật của định nghĩa KPI và bảng hỏi được xử lý riêng tại [ACADEMIC_ALIGNMENT](ACADEMIC_ALIGNMENT.md).
