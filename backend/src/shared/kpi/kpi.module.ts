@@ -1,4 +1,375 @@
-import { Module } from "@nestjs/common";
+import {
+  BadRequestException,
+  Body,
+  ConflictException,
+  Controller,
+  Get,
+  Injectable,
+  Module,
+  NotFoundException,
+  Param,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from "@nestjs/common";
+import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
+import {
+  IsBoolean,
+  IsDateString,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+  Min,
+} from "class-validator";
+import { Prisma, Role } from "../../../generated/prisma/client";
+import type { AuthenticatedRequest } from "../../common/request-user";
+import { Database, DatabaseModule } from "../../database/database.module";
+import {
+  AuthModule,
+  JwtGuard,
+  RoleGuard,
+  Roles,
+} from "../../modules/auth/auth.module";
+import { mean, summarizeSurveys } from "../../modules/cs/questionnaire";
+import { meetsResolution } from "../../modules/ta/image";
+import { definitions, kpiIds, type KpiId } from "./catalog";
 
-@Module({})
+const dayMs = 86_400_000;
+
+class PeriodDto {
+  @IsOptional()
+  @IsDateString({ strict: true })
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  from?: string;
+  @IsOptional()
+  @IsDateString({ strict: true })
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  to?: string;
+}
+
+class TargetDto {
+  @IsNumber({ allowNaN: false, allowInfinity: false }) @Min(0) value!: number;
+}
+
+class AccessReviewDto {
+  @IsString() @Matches(/\S/) @MaxLength(80) reference!: string;
+  @IsBoolean() compliant!: boolean;
+  @IsString() @Matches(/\S/) @MaxLength(500) note!: string;
+}
+
+type Measurement = { value: number | null; sample: number };
+const measurement = (value: number | null, sample: number): Measurement => ({
+  value,
+  sample,
+});
+const ratio = (value: number, sample: number) =>
+  measurement(sample ? value / sample : null, sample);
+
+function periodFilter(period: PeriodDto): Prisma.DateTimeFilter | undefined {
+  if (period.from && period.to && period.from > period.to)
+    throw new BadRequestException(
+      "Ngày bắt đầu phải trước hoặc trùng ngày kết thúc",
+    );
+  const localStart = (date: string) => new Date(date + "T00:00:00+07:00");
+  if (!period.from && !period.to) return;
+  return {
+    ...(period.from ? { gte: localStart(period.from) } : {}),
+    ...(period.to
+      ? { lt: new Date(localStart(period.to).getTime() + dayMs) }
+      : {}),
+  };
+}
+
+function deviation(values: number[]) {
+  const avg = mean(values);
+  return values.length < 2 || avg === null
+    ? null
+    : Math.sqrt(
+        values.reduce((sum, value) => sum + (value - avg) ** 2, 0) /
+          values.length,
+      );
+}
+
+@Injectable()
+class KpiService {
+  constructor(private readonly db: Database) {}
+
+  async report(period: PeriodDto) {
+    const date = periodFilter(period);
+    const [
+      orders,
+      tickets,
+      receipts,
+      recoveries,
+      access,
+      incidents,
+      delivered,
+      contents,
+      responses,
+      targets,
+    ] = await this.db.$transaction([
+      this.db.order.findMany({
+        where: { createdAt: date },
+        select: {
+          notifications: {
+            where: { proactive: true },
+            take: 1,
+            select: { id: true },
+          },
+        },
+      }),
+      this.db.supportTicket.findMany({
+        where: { createdAt: date },
+        select: {
+          options: {
+            where: { status: { in: ["APPROVED", "ACCEPTED", "DECLINED"] } },
+            take: 1,
+            select: { id: true },
+          },
+          _count: {
+            select: {
+              messages: { where: { author: { role: Role.CUSTOMER } } },
+            },
+          },
+        },
+      }),
+      this.db.orderReceipt.findMany({
+        where: { createdAt: date },
+        select: { result: true },
+      }),
+      this.db.recoveryOption.findMany({
+        where: {
+          status: "ACCEPTED",
+          ticket: {
+            status: "RESOLVED",
+            resolvedAt: date,
+            order: { receipt: { result: { in: ["WRONG", "MISSING"] } } },
+          },
+        },
+        select: { costVnd: true },
+      }),
+      this.db.accessReview.findMany({
+        where: { createdAt: date },
+        select: { compliant: true },
+      }),
+      this.db.securityIncident.findMany({
+        where: { updatedAt: date, status: { in: ["VERIFIED", "DISMISSED"] } },
+        select: { status: true },
+      }),
+      this.db.order.findMany({
+        where: { status: "DELIVERED", deliveredAt: { not: null, ...date } },
+        select: {
+          createdAt: true,
+          deliveredAt: true,
+          estimatedDeliveryAt: true,
+        },
+      }),
+      this.db.productContent.findMany({
+        where: { createdAt: date },
+        select: { width: true, height: true, localizationPassed: true },
+      }),
+      this.db.surveyResponse.findMany({
+        where: { createdAt: date },
+        select: { kind: true, satisfaction: true, effort: true, answers: true },
+      }),
+      this.db.kpiTarget.findMany({ select: { id: true, value: true } }),
+    ]);
+    const surveyed = summarizeSurveys(responses);
+    const security = surveyed.variables.find((item) => item.id === "SEC2")!;
+    const fit = surveyed.variables.find((item) => item.id === "TIM4")!;
+    const tangibles = surveyed.variables.filter((item) => item.group === "TA");
+    const tangibleMeans = tangibles.flatMap((item) =>
+      item.mean === null ? [] : [item.mean],
+    );
+    const tangibleCount = Math.min(...tangibles.map((item) => item.count));
+    const correct = receipts.filter((row) => row.result === "CORRECT").length;
+    const comparable = delivered.filter(
+      (order) => order.deliveredAt && order.estimatedDeliveryAt,
+    );
+    const durations = delivered.flatMap((order) =>
+      order.deliveredAt && order.deliveredAt >= order.createdAt
+        ? [(order.deliveredAt.getTime() - order.createdAt.getTime()) / dayMs]
+        : [],
+    );
+    const localized = contents.filter((row) => row.localizationPassed !== null);
+    const measurements: Record<KpiId, Measurement> = {
+      RES1: ratio(
+        orders.filter((row) => row.notifications.length).length,
+        orders.length,
+      ),
+      RES2: ratio(
+        tickets.filter((row) => row.options.length).length,
+        tickets.length,
+      ),
+      RES3: measurement(
+        mean(tickets.map((row) => row._count.messages)),
+        tickets.length,
+      ),
+      REL1: ratio(correct, receipts.length),
+      REL2: ratio(receipts.length - correct, receipts.length),
+      REL3: measurement(
+        recoveries.length
+          ? recoveries.reduce((sum, row) => sum + row.costVnd, 0)
+          : null,
+        recoveries.length,
+      ),
+      SEC1: ratio(access.filter((row) => row.compliant).length, access.length),
+      SEC2: measurement(
+        incidents.length
+          ? incidents.filter((row) => row.status === "VERIFIED").length
+          : null,
+        incidents.length,
+      ),
+      SEC3: measurement(security.mean, security.count),
+      TIM1: ratio(
+        comparable.filter((row) => row.deliveredAt! <= row.estimatedDeliveryAt!)
+          .length,
+        comparable.length,
+      ),
+      TIM2: measurement(deviation(durations), durations.length),
+      TIM3: measurement(fit.mean, fit.count),
+      TA1: ratio(
+        contents.filter((row) => meetsResolution(row.width, row.height)).length,
+        contents.length,
+      ),
+      TA2: ratio(
+        localized.filter((row) => row.localizationPassed).length,
+        localized.length,
+      ),
+      TA3: measurement(
+        tangibleCount > 0 ? mean(tangibleMeans) : null,
+        tangibleCount,
+      ),
+      CS1: measurement(surveyed.csat, surveyed.csatCount),
+      CS2: measurement(surveyed.ces, surveyed.cesCount),
+      CS3: measurement(surveyed.overall, surveyed.overallCount),
+    };
+    const byId = new Map(targets.map((item) => [item.id, item.value]));
+    return {
+      period: {
+        from: period.from ?? null,
+        to: period.to ?? null,
+        timezone: "Asia/Ho_Chi_Minh",
+      },
+      source: "SIMULATED_OPERATIONS",
+      metrics: kpiIds.map((id) => {
+        const definition = definitions[id];
+        const { value, sample } = measurements[id];
+        const target = byId.get(id) ?? definition.defaultTarget;
+        return {
+          id,
+          module: id.slice(0, -1),
+          ...definition,
+          value,
+          sample,
+          target,
+          targetSource: byId.has(id) ? "CUSTOM" : "SUGGESTED",
+          status:
+            value === null || sample < definition.minimumSample
+              ? "INSUFFICIENT"
+              : (
+                    definition.direction === "min"
+                      ? value >= target
+                      : value <= target
+                  )
+                ? "MET"
+                : "NOT_MET",
+        };
+      }),
+    };
+  }
+
+  async target(id: string, value: number) {
+    if (!kpiIds.includes(id as KpiId))
+      throw new NotFoundException("Không tìm thấy KPI");
+    const unit = definitions[id as KpiId].unit;
+    if (
+      (unit === "percent" && value > 1) ||
+      (unit === "score" && (value < 1 || value > 5)) ||
+      ((unit === "count" || unit === "vnd") && !Number.isInteger(value)) ||
+      value > 1e12
+    ) {
+      throw new BadRequestException("Ngưỡng vượt phạm vi của đơn vị KPI");
+    }
+    await this.db.kpiTarget.upsert({
+      where: { id },
+      create: { id, value },
+      update: { value },
+    });
+  }
+
+  reviews() {
+    return this.db.accessReview.findMany({
+      orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+      take: 30,
+      select: {
+        id: true,
+        reference: true,
+        compliant: true,
+        note: true,
+        createdAt: true,
+        reviewer: { select: { name: true } },
+      },
+    });
+  }
+
+  async record(reviewerId: string, dto: AccessReviewDto) {
+    try {
+      return await this.db.accessReview.create({
+        data: {
+          reviewerId,
+          reference: dto.reference.trim().toLowerCase(),
+          compliant: dto.compliant,
+          note: dto.note.trim(),
+        },
+        select: { id: true },
+      });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === "P2002"
+      )
+        throw new ConflictException("Mã tham chiếu đã được rà soát");
+      throw error;
+    }
+  }
+}
+
+@ApiTags("kpi")
+@ApiBearerAuth()
+@UseGuards(JwtGuard, RoleGuard)
+@Roles(Role.ADMIN, Role.MANAGER)
+@Controller("kpi")
+class KpiController {
+  constructor(private readonly kpi: KpiService) {}
+
+  @Get("report")
+  report(@Query() query: PeriodDto) {
+    return this.kpi.report(query);
+  }
+
+  @Post("targets/:id")
+  target(@Param("id") id: string, @Body() dto: TargetDto) {
+    return this.kpi.target(id, dto.value);
+  }
+
+  @Get("access-reviews")
+  reviews() {
+    return this.kpi.reviews();
+  }
+
+  @Post("access-reviews")
+  record(@Req() req: AuthenticatedRequest, @Body() dto: AccessReviewDto) {
+    return this.kpi.record(req.user.id, dto);
+  }
+}
+
+@Module({
+  imports: [DatabaseModule, AuthModule],
+  controllers: [KpiController],
+  providers: [KpiService],
+})
 export class KpiModule {}

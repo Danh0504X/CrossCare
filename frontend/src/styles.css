@@ -560,3 +560,12 @@ td small {
     max-height: 10rem;
   }
 }
+.kpi-chart {
+  width: 100%;
+  min-width: 0;
+  height: 17rem;
+}
+.kpi-formula {
+  min-width: 16rem;
+  white-space: normal;
+}

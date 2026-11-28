@@ -753,3 +753,269 @@ test("RES keeps support private and connects evidence, review, choice and comple
     ).readAt,
   ).toEqual(expect.any(String));
 });
+
+test("KPI returns all 18 values with scoped access, inclusive dates, samples and editable thresholds", async () => {
+  const [manager, customer, staff] = await Promise.all(
+    ["manager", "customer", "support"].map(tokenFor),
+  );
+  expect((await authenticated("kpi/report", customer)).status).toBe(403);
+  expect((await authenticated("kpi/report", staff)).status).toBe(403);
+  expect(
+    (await authenticated("kpi/report?from=2031-05-02&to=2031-05-01", manager))
+      .status,
+  ).toBe(400);
+  expect(
+    (await authenticated("kpi/report?from=2031-02-30", manager)).status,
+  ).toBe(400);
+  const empty = await getJson(
+    "kpi/report?from=2040-01-01&to=2040-01-01",
+    manager,
+  );
+  expect(empty.metrics).toHaveLength(18);
+  expect(
+    empty.metrics.every(
+      (item) =>
+        item.value === null &&
+        item.sample === 0 &&
+        item.status === "INSUFFICIENT",
+    ),
+  ).toBe(true);
+  expect(
+    (await post("kpi/targets/RES1", customer, { value: 0.5 })).status,
+  ).toBe(403);
+  expect((await post("kpi/targets/RES1", manager, { value: 1.1 })).status).toBe(
+    400,
+  );
+  expect(
+    (await post("kpi/targets/NO_SUCH_ID", manager, { value: 0 })).status,
+  ).toBe(404);
+  expect((await post("kpi/targets/RES1", manager, { value: 0.5 })).status).toBe(
+    201,
+  );
+  const review = (reference, compliant) =>
+    post("kpi/access-reviews", manager, {
+      reference,
+      compliant,
+      note: "Đối chiếu phiên kiểm thử",
+    });
+  const first = await review("KPI-Review-A", true);
+  expect(first.status).toBe(201);
+  expect((await review(" kpi-review-a ", false)).status).toBe(409);
+  const second = await review("KPI-Review-B", false);
+  expect(second.status).toBe(201);
+  expect(
+    (await getJson("kpi/access-reviews", manager)).filter((item) =>
+      item.reference.startsWith("kpi-review-"),
+    ),
+  ).toHaveLength(2);
+  const reviewIds = [(await first.json()).id, (await second.json()).id];
+
+  const start = new Date("2031-05-01T00:00:00+07:00");
+  const next = new Date("2031-05-02T00:00:00+07:00");
+  const day = 86400000;
+  await db.$transaction(async (tx) => {
+    await tx.accessReview.updateMany({
+      where: { id: { in: reviewIds } },
+      data: { createdAt: start },
+    });
+    const customerId = (
+      await tx.customer.findUniqueOrThrow({
+        where: { userId: "customer" },
+        select: { id: true },
+      })
+    ).id;
+    const order = { customerId, productId: "BAG", totalVnd: 45000 };
+    const delivered = { ...order, status: "DELIVERED", deliveredAt: start };
+    await tx.order.createMany({
+      data: [
+        {
+          ...delivered,
+          id: "KPI-A",
+          createdAt: new Date(start.getTime() - 2 * day),
+          estimatedDeliveryAt: start,
+        },
+        {
+          ...delivered,
+          id: "KPI-B",
+          createdAt: new Date(start.getTime() - 4 * day),
+          estimatedDeliveryAt: new Date(start.getTime() - day),
+        },
+        { ...order, id: "KPI-C", status: "CONFIRMED", createdAt: start },
+        {
+          ...order,
+          id: "KPI-D",
+          status: "CONFIRMED",
+          createdAt: new Date(next.getTime() - 1),
+        },
+        { ...delivered, id: "KPI-OUT", createdAt: next, deliveredAt: next },
+      ],
+    });
+    await tx.serviceNotification.createMany({
+      data: [
+        {
+          orderId: "KPI-C",
+          recipientId: "customer",
+          text: "Cập nhật chủ động",
+          proactive: true,
+        },
+        { orderId: "KPI-D", recipientId: "customer", text: "Cập nhật tự động" },
+      ],
+    });
+    await tx.orderReceipt.createMany({
+      data: [
+        { orderId: "KPI-A", result: "CORRECT", detail: "", createdAt: start },
+        {
+          orderId: "KPI-B",
+          result: "WRONG",
+          detail: "Sai hàng",
+          createdAt: start,
+        },
+      ],
+    });
+    const support = await tx.supportTicket.create({
+      data: {
+        orderId: "KPI-B",
+        subject: "Khắc phục lỗi",
+        status: "RESOLVED",
+        createdAt: start,
+        resolvedAt: start,
+        options: {
+          create: {
+            kind: "RESHIP",
+            description: "Gửi lại",
+            costVnd: 45000,
+            status: "ACCEPTED",
+          },
+        },
+        messages: {
+          create: [
+            { authorId: "customer", text: "Cần hỗ trợ" },
+            { authorId: "manager", text: "Đã tiếp nhận" },
+          ],
+        },
+      },
+    });
+    await tx.supportTicket.create({
+      data: {
+        orderId: "KPI-C",
+        subject: "Chủ động",
+        createdAt: start,
+        messages: { create: { authorId: "manager", text: "Đã cập nhật" } },
+      },
+    });
+    await tx.securityIncident.createMany({
+      data: ["VERIFIED", "DISMISSED", "REPORTED"].map((status) => ({
+        reporterId: "customer",
+        subject: status,
+        description: "Dữ liệu mẫu",
+        createdAt: start,
+        updatedAt: start,
+        status,
+      })),
+    });
+    const product = {
+      productId: "BAG",
+      title: "Mẫu KPI",
+      description: "Mô tả",
+      specifications: "Thông số",
+      mime: "image/png",
+      byteLength: 1,
+      image: new Uint8Array([1]),
+      createdAt: start,
+    };
+    await tx.productContent.createMany({
+      data: [
+        {
+          ...product,
+          width: 640,
+          height: 480,
+          status: "ARCHIVED",
+          localizationPassed: true,
+        },
+        {
+          ...product,
+          width: 400,
+          height: 300,
+          status: "REJECTED",
+          localizationPassed: false,
+        },
+      ],
+    });
+    const answers = Array(25).fill(3);
+    answers[11] = 5;
+    answers[18] = 4;
+    answers.splice(20, 5, 1, 2, 3, 4, 5);
+    await tx.surveyResponse.createMany({
+      data: [
+        {
+          userId: "customer",
+          kind: "PURCHASE",
+          contextKey: "KPI-A",
+          orderId: "KPI-A",
+          satisfaction: 5,
+          createdAt: start,
+        },
+        {
+          userId: "customer",
+          kind: "SUPPORT",
+          contextKey: support.id,
+          ticketId: support.id,
+          satisfaction: 2,
+          effort: 4,
+          createdAt: start,
+        },
+        {
+          userId: "customer-other",
+          kind: "QUALITY",
+          contextKey: "GENERAL",
+          satisfaction: 3,
+          answers,
+          createdAt: start,
+        },
+      ],
+    });
+  });
+  const report = await getJson(
+    "kpi/report?from=2031-05-01&to=2031-05-01",
+    manager,
+  );
+  expect(report.source).toBe("SIMULATED_OPERATIONS");
+  expect(report.period.timezone).toBe("Asia/Ho_Chi_Minh");
+  const byId = Object.fromEntries(
+    report.metrics.map((row) => [row.id, [row.value, row.sample]]),
+  );
+  expect(byId).toEqual({
+    RES1: [0.5, 2],
+    RES2: [0.5, 2],
+    RES3: [0.5, 2],
+    REL1: [0.5, 2],
+    REL2: [0.5, 2],
+    REL3: [45000, 1],
+    SEC1: [0.5, 2],
+    SEC2: [1, 2],
+    SEC3: [5, 1],
+    TIM1: [0.5, 2],
+    TIM2: [1, 2],
+    TIM3: [4, 1],
+    TA1: [0.5, 2],
+    TA2: [0.5, 2],
+    TA3: [3, 1],
+    CS1: [0.5, 2],
+    CS2: [4, 1],
+    CS3: [3, 1],
+  });
+  expect(report.metrics.find((row) => row.id === "RES1")).toMatchObject({
+    target: 0.5,
+    targetSource: "CUSTOM",
+    status: "MET",
+  });
+  const one = await getJson(
+    "kpi/report?from=2031-05-02&to=2031-05-02",
+    manager,
+  );
+  expect(one.metrics.find((row) => row.id === "TIM2")).toMatchObject({
+    value: null,
+    sample: 1,
+    status: "INSUFFICIENT",
+  });
+});

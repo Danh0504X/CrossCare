@@ -1,6 +1,6 @@
 # Project State
 
-- Phase 4 đã được chuyển tiếp theo yêu cầu của người dùng. Phase hiện tại là Phase 5 · TA & CS, SESSION-005, chờ nghiệm thu.
-- TA quản lý bản tiếng Việt, ảnh kỹ thuật, kiểm duyệt, công bố, bố cục mẫu và đánh giá trực quan.
-- CS quản lý ba khảo sát, 25 mục chất lượng demo, Mean/CSAT/CES/hài lòng tổng thể, góp ý và nhiệm vụ cải thiện.
-- Kiểm thử và giới hạn ghi tại [SESSION-005](sessions/SESSION-005.md). Các checkpoint đã xác minh nằm trong [COMMIT_HISTORY](COMMIT_HISTORY.md).
+- Người dùng yêu cầu tiếp tục sau Phase 5. Phase hiện tại là Phase 6 · KPI & System Integration, SESSION-006, chờ nghiệm thu.
+- Báo cáo Business có 18 KPI từ RES, REL, SEC, TIM, TA và CS. Mỗi kết quả có công thức, cỡ mẫu, ngưỡng và trạng thái. Admin/Manager lọc kỳ, cấu hình ngưỡng, ghi lượt rà soát và xuất CSV.
+- Số liệu phản ánh dữ liệu vận hành giả lập. Chưa tạo snapshot lịch sử và một số trường đo lường chỉ có từ Phase 6.
+- Kết quả xác minh nằm tại [SESSION-006](sessions/SESSION-006.md). Các checkpoint Git ở [COMMIT_HISTORY](COMMIT_HISTORY.md).

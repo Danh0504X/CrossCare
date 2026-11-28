@@ -46,3 +46,39 @@ export function mean(values: number[]) {
     ? values.reduce((sum, value) => sum + value, 0) / values.length
     : null;
 }
+
+type SurveyRow = {
+  kind: "QUALITY" | "PURCHASE" | "SUPPORT";
+  satisfaction: number;
+  effort: number | null;
+  answers: unknown;
+};
+
+export function summarizeSurveys(responses: SurveyRow[]) {
+  const quality = responses.filter((row) => row.kind === "QUALITY");
+  const interactions = responses.filter((row) => row.kind !== "QUALITY");
+  const effort = responses.flatMap((row) =>
+    row.kind === "SUPPORT" && row.effort !== null ? [row.effort] : [],
+  );
+  return {
+    responses: responses.length,
+    satisfactionMean: mean(responses.map((row) => row.satisfaction)),
+    csat: interactions.length
+      ? interactions.filter((row) => row.satisfaction >= 4).length /
+        interactions.length
+      : null,
+    csatCount: interactions.length,
+    ces: mean(effort),
+    cesCount: effort.length,
+    overall: mean(quality.map((row) => row.satisfaction)),
+    overallCount: quality.length,
+    variables: questions.map((question, index) => {
+      const scores = quality.flatMap((row) =>
+        Array.isArray(row.answers) && typeof row.answers[index] === "number"
+          ? [row.answers[index] as number]
+          : [],
+      );
+      return { ...question, mean: mean(scores), count: scores.length };
+    }),
+  };
+}

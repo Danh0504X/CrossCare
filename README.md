@@ -62,3 +62,9 @@ Chạy lại `npm run db:generate -w backend` và `npm run db:migrate -w backend
 2. Customer mở trang tương ứng, xem nội dung đã công bố và chấm điểm hình ảnh hoặc báo ảnh mờ/nội dung khó hiểu. Manager có thể áp dụng biến thể bố cục Gọn hoặc Chi tiết và xem phản hồi theo phiên bản.
 3. Customer vào **Đánh giá dịch vụ** để chấm điểm cho đơn đã giao, hồ sơ hỗ trợ đã hoàn tất hoặc trả lời 25 mục khảo sát chất lượng demo. Manager xem Mean, CSAT, CES và trung bình từng mục.
 4. Customer gửi góp ý. Manager phân loại, phản hồi, tạo nhiệm vụ cải thiện rồi ghi kết quả để Customer theo dõi.
+
+## Báo cáo 18 KPI
+
+Đăng nhập bằng Manager hoặc Admin, mở **Báo cáo KPI**, chọn khoảng ngày theo giờ Việt Nam và lọc module. Bảng hiển thị kết quả, cỡ mẫu, ngưỡng và công thức. Có thể tải CSV của phần đang lọc. Quản lý có thể chỉnh ngưỡng hoặc ghi lượt rà soát phạm vi để tính SEC1.
+
+Số liệu phản ánh dữ liệu vận hành giả lập. Với seed mặc định, một số KPI sẽ thiếu mẫu cho đến khi có phản hồi, hồ sơ xử lý hoặc lượt rà soát. Chuẩn bị bản demo bằng các luồng nghiệp vụ ở trên để sinh dữ liệu.

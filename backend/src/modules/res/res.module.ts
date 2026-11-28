@@ -104,9 +104,15 @@ function notify(
   tx: Prisma.TransactionClient,
   order: NotificationOrder,
   text: string,
+  proactive = false,
 ) {
   return tx.serviceNotification.create({
-    data: { orderId: order.id, recipientId: order.customer.userId, text },
+    data: {
+      orderId: order.id,
+      recipientId: order.customer.userId,
+      text,
+      proactive,
+    },
   });
 }
 
@@ -198,7 +204,7 @@ class ResService {
       select: customerOrder,
     });
     if (!order) throw new NotFoundException("Không tìm thấy đơn hàng");
-    await notify(this.db, order, text.trim());
+    await notify(this.db, order, text.trim(), true);
   }
 
   async assign(user: CurrentUser, id: string, assigneeId: string) {
@@ -328,7 +334,7 @@ class ResService {
         throw new NotFoundException("Chưa có phương án được khách hàng chọn");
       const updated = await tx.supportTicket.updateMany({
         where: { id, status: "ACCEPTED" },
-        data: { status: "RESOLVED" },
+        data: { status: "RESOLVED", resolvedAt: new Date() },
       });
       if (!updated.count)
         throw new ConflictException("Yêu cầu hỗ trợ đã hoàn tất");

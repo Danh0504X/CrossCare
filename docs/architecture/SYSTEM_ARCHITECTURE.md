@@ -1,5 +1,22 @@
 # Kiến trúc hệ thống
 
+## Phase 6 · Báo cáo KPI
+
+`GET /api/kpi/report?from=YYYY-MM-DD&to=YYYY-MM-DD` trả 18 chỉ số cho Admin/Manager. Hai đầu khoảng ngày tính bao gồm theo UTC+7. Bỏ trống đầu khoảng để mở rộng về phía đó. API trả cỡ mẫu, công thức, ngưỡng đề xuất hoặc cấu hình và trạng thái thiếu dữ liệu. Ghi ngưỡng qua `POST /api/kpi/targets/:id`; tỷ lệ truyền dưới dạng 0–1. `/api/kpi/access-reviews` ghi kết quả rà soát thủ công theo mã tham chiếu duy nhất.
+
+| Module | Mốc thời gian dùng để lọc                                                                              |
+| ------ | ------------------------------------------------------------------------------------------------------ |
+| RES    | Ngày tạo đơn hoặc hồ sơ. Thông báo chủ động và trao đổi gắn với nhóm đã chọn, đọc trạng thái hiện tại. |
+| REL    | Ngày gửi kết quả nhận hàng hoặc ngày kết thúc hồ sơ phục hồi.                                          |
+| SEC    | Ngày ghi rà soát, ngày kết luận báo cáo và ngày trả lời khảo sát.                                      |
+| TIM    | Ngày giao thực tế hoặc ngày trả lời khảo sát.                                                          |
+| TA     | Ngày tạo bản nội dung hoặc ngày trả lời khảo sát.                                                      |
+| CS     | Ngày trả lời khảo sát.                                                                                 |
+
+Các kết quả là báo cáo trực tiếp, nên một hành động bổ sung có thể thay đổi số liệu của nhóm đơn hoặc hồ sơ cũ. TIM dùng ETA đang lưu để so với ngày giao. Độ lệch chuẩn tổng thể cần hai đơn có thời lượng hợp lệ. Hiện chưa có lịch sử ETA cam kết ban đầu. Các cột đo lường mới được bổ sung an toàn, không suy đoán kết quả bản địa hóa hoặc ngày hoàn tất lịch sử. RES1 chỉ tính thông báo chủ động có cờ đo lường sau khi nâng cấp.
+
+Frontend tải riêng module biểu đồ Recharts khi mở trang. CSV giữ giá trị số, cỡ mẫu và công thức; tỷ lệ trong CSV dùng 0–100. Báo cáo chỉ mô tả dữ liệu demo và không dùng dữ liệu nghiên cứu tham chiếu.
+
 ## Phase 5 · TA/CS
 
 - **TA.** `/api/ta/catalog` và ảnh phục vụ khách sau công bố. Manager/admin tải một ảnh qua multipart, lưu BLOB trong SQLite và duyệt nội dung tiếng Việt. Server kiểm tra header PNG/JPEG, giới hạn 2 MiB, tối đa 4096 px mỗi chiều và chuẩn công bố 640 × 480 px theo hai cạnh. Nhân viên xem ảnh và nội dung trước khi duyệt. Bản công bố mới lưu trữ bản trước của cùng sản phẩm.

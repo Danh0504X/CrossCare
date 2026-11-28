@@ -1,5 +1,13 @@
 # Changelog
 
+## SESSION-006 · 2026-11-29
+
+### Added
+
+- 18 KPI tính từ dữ liệu SQLite với bộ lọc kỳ, cỡ mẫu, công thức và ngưỡng cấu hình.
+- Báo cáo Business dành cho Admin/Manager, biểu đồ tỷ lệ, CSV và rà soát phạm vi.
+- Các trường đo nguồn cho thông báo chủ động, ngày hoàn tất RES và bản địa hóa.
+
 ## SESSION-005 · 2026-11-29
 
 ### Added

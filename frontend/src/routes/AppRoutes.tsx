@@ -1,4 +1,5 @@
 import { Link, Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { lazy, Suspense } from "react";
 import { Empty, ErrorState, Loading } from "@/components/State";
 import { portalFor, useAuth, type Portal } from "@/features/auth/auth";
 import { Login } from "@/features/auth/Login";
@@ -14,6 +15,12 @@ import { AuthLayout } from "@/layouts/auth/AuthLayout";
 import { BusinessLayout } from "@/layouts/business/BusinessLayout";
 import { CustomerLayout } from "@/layouts/customer/CustomerLayout";
 import { modules, seesModule } from "./modules";
+
+const KpiPage = lazy(() =>
+  import("@/features/service/KpiPage").then((module) => ({
+    default: module.KpiPage,
+  })),
+);
 
 function Protected({ portal }: { portal: Portal }) {
   const { user } = useAuth();
@@ -103,6 +110,16 @@ export function AppRoutes() {
             }
           >
             <Route index element={<Dashboard />} />
+            {portal === "business" && (
+              <Route
+                path="kpi"
+                element={
+                  <Suspense fallback={<Loading />}>
+                    <KpiPage />
+                  </Suspense>
+                }
+              />
+            )}
             <Route
               path="orders"
               element={

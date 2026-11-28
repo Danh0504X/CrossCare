@@ -19,9 +19,11 @@ import {
 import { FileInterceptor } from "@nestjs/platform-express";
 import { ApiBearerAuth, ApiConsumes, ApiTags } from "@nestjs/swagger";
 import {
+  IsBoolean,
   IsEnum,
   IsIn,
   IsInt,
+  IsOptional,
   IsString,
   Matches,
   Max,
@@ -54,6 +56,7 @@ class ContentDto {
 class ReviewDto {
   @IsIn(["PUBLISHED", "REJECTED"]) decision!: "PUBLISHED" | "REJECTED";
   @IsString() @Matches(/\S/) @MaxLength(500) note!: string;
+  @IsOptional() @IsBoolean() localizationPassed?: boolean;
 }
 
 class VersionDto {
@@ -194,6 +197,10 @@ class TaService {
       });
       if (!draft)
         throw new NotFoundException("Nội dung chờ duyệt không khả dụng");
+      const localizationPassed =
+        dto.localizationPassed ?? (dto.decision === "PUBLISHED" ? true : null);
+      if (dto.decision === "PUBLISHED" && !localizationPassed)
+        throw new ConflictException("Nội dung tiếng Việt chưa đạt kiểm duyệt");
       if (
         dto.decision === "PUBLISHED" &&
         !meetsResolution(draft.width, draft.height)
@@ -201,7 +208,11 @@ class TaService {
         throw new ConflictException("Ảnh chưa đạt độ phân giải tối thiểu");
       const reviewed = await tx.productContent.updateMany({
         where: { id, status: "DRAFT" },
-        data: { status: dto.decision, reviewNote: dto.note.trim() },
+        data: {
+          status: dto.decision,
+          reviewNote: dto.note.trim(),
+          localizationPassed,
+        },
       });
       if (!reviewed.count)
         throw new ConflictException("Nội dung đã được xử lý");

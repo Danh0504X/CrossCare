@@ -14,6 +14,10 @@ export function PortalNavigation({ portal }: { portal: Portal }) {
         Tổng quan
       </NavLink>
       <NavLink to={root + "/orders"}>Đơn hàng</NavLink>
+      {portal === "business" &&
+        (user.role === "ADMIN" || user.role === "MANAGER") && (
+          <NavLink to={root + "/kpi"}>Báo cáo KPI</NavLink>
+        )}
       <div className="nav-divider" />
       {modules
         .filter((feature) => seesModule(user.role, feature))

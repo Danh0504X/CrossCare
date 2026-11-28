@@ -161,7 +161,11 @@ function ProductCard({
           label="Lưu kết quả duyệt"
           submit={(form) => ({
             path: path + "/review",
-            data: { decision: form.get("decision"), note: form.get("note") },
+            data: {
+              decision: form.get("decision"),
+              note: form.get("note"),
+              localizationPassed: form.get("localization") === "pass",
+            },
           })}
         >
           <label>
@@ -174,6 +178,13 @@ function ProductCard({
                 <option value="PUBLISHED">Công bố</option>
               )}
               <option value="REJECTED">Từ chối</option>
+            </Select>
+          </label>
+          <label>
+            Bản địa hóa
+            <Select name="localization">
+              <option value="pass">Đạt</option>
+              <option value="fail">Chưa đạt</option>
             </Select>
           </label>
           <label>

@@ -1,5 +1,11 @@
 # Architecture Decisions
 
+## Phase 6 · 2026-11-29
+
+- ADR-021 tính KPI truy vấn trực tiếp SQLite trong một transaction đọc. Khoảng ngày bao gồm hai đầu theo UTC+7. Mỗi KPI dùng đúng mốc sự kiện hoặc nhóm đối tượng đã nêu trong công thức.
+- ADR-022 coi ngưỡng là cấu hình quản trị demo. Phân biệt mẫu số bằng 0 với giá trị bằng 0; độ lệch chuẩn cần ít nhất hai đơn.
+- ADR-023 ghi rà soát phạm vi thủ công bằng mã tham chiếu, không dùng lưu lượng hay dữ liệu truy cập thực tế ngoài demo. Chỉ lưu số liệu cần thiết cho SEC1.
+
 ## Phase 5 · 2026-11-29
 
 - ADR-018 dùng multipart và SQLite BLOB cho ảnh demo giới hạn 2 MiB, phục vụ qua endpoint xác thực và giới hạn nội dung công bố. Bản địa hóa được nhập và duyệt thủ công.

@@ -1,9 +1,9 @@
-# Handoff · SESSION-005
+# Handoff · SESSION-006
 
-Phase 5 đã nối TA01–02 và CS01–02 ở hai portal. Chờ nghiệm thu trước khi làm Phase 6 · KPI & System Integration.
+Phase 6 kết nối dữ liệu từ sáu module vào báo cáo 18 KPI. Chờ nghiệm thu trước khi làm Phase 7 · Testing, Stabilization & Deployment.
 
-- Backend chính ở `backend/src/modules/{ta,cs}`, migration `20261129000200_ta_cs`. Frontend ở `frontend/src/features/service/{ProductQualityPage,SatisfactionPage}.tsx`.
-- Ảnh demo lưu bằng BLOB tối đa 2 MiB. Nội dung và bố cục xuất hiện theo phiên bản được công bố/áp dụng.
-- Khảo sát sử dụng 25 mục demo có mã cố định. Phản hồi sau mua/sau hỗ trợ gắn quyền sở hữu. Dùng lại kết quả tổng hợp từ CS khi nối KPI Phase 6.
-- Chạy `npm run db:generate -w backend`, `npm run db:migrate -w backend`, `npm run build`, `npm run lint`, `npm test`. [README](../../README.md) có kịch bản demo. [SESSION-005](sessions/SESSION-005.md) ghi giới hạn và kiểm tra.
-- Người dùng đã cấp quyền tự tạo commit local mỗi phiên. Đối chiếu [COMMIT_HISTORY](COMMIT_HISTORY.md) với Git trước khi bắt đầu.
+- Backend ở `backend/src/shared/kpi`. Công thức và ngưỡng gợi ý ở `catalog.ts`, tính toán ở `kpi.module.ts`. Hàm tổng hợp CS được dùng chung với màn hình khảo sát.
+- Frontend ở `frontend/src/features/service/KpiPage.tsx`. Business chỉ cấp quyền Admin/Manager.
+- Migration `20261129000300_kpi` bổ sung trường đo và bảng rà soát/ngưỡng; giữ DB cũ. Chạy `npm run db:generate -w backend` và `npm run db:migrate -w backend` trước khi build.
+- [README](../../README.md) có kịch bản demo. [SESSION-006](sessions/SESSION-006.md) ghi kết quả và giới hạn. Phase 7 tiếp tục chuẩn bị dữ liệu trình diễn, hồi quy, phục hồi DB và phương án triển khai theo yêu cầu.
+- Đối chiếu [COMMIT_HISTORY](COMMIT_HISTORY.md) với Git. Người dùng cho phép tự commit local từng phiên.
