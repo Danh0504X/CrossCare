@@ -1,5 +1,11 @@
 # Architecture Decisions
 
+## Phase 4 · 2026-11-29
+
+- ADR-015 dùng bản đối chiếu mới nhất cho từng đơn và giữ lịch sử yêu cầu điều chỉnh. Sửa thông tin thực hiện đơn làm mất hiệu lực kết quả đối chiếu cũ. TIM chỉ cho đơn đã xác nhận rời trạng thái này khi kiểm chứng hợp lệ và không còn yêu cầu chờ xử lý.
+- ADR-016 lưu chính sách bất biến theo mục đích/phiên bản và lựa chọn theo tài khoản/phiên bản. Người quản lý thấy thống kê tổng hợp. Admin và manager xử lý báo cáo sự cố, customer chỉ đọc báo cáo của mình.
+- ADR-017 ghi nhận quyền tự commit local từng phiên. Snapshot đã stage được kiểm tra trước, các checkpoint chỉ được ghi vào lịch sử sau khi xác minh bằng Git.
+
 ## Phase 3 · 2026-11-28
 
 - ADR-012 giữ phân quyền TIM theo đơn và RES theo hồ sơ đã phân công. Hai chức năng chia sẻ phạm vi đơn cho bước tạo yêu cầu, sau đó xử lý trên các bảng nghiệp vụ riêng.

@@ -17,7 +17,7 @@ export const modules = [
     path: "sec",
     code: "SEC",
     title: "An toàn và riêng tư",
-    businessRoles: ["MANAGER", "SUPPORT_STAFF"],
+    businessRoles: ["MANAGER"],
   },
   {
     path: "tim",

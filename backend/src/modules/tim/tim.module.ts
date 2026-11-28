@@ -143,7 +143,27 @@ class TimService {
           ? [OrderStatus.CONFIRMED]
           : [OrderStatus.CONFIRMED, OrderStatus.IN_TRANSIT];
       const result = await tx.order.updateMany({
-        where: { id, AND: [orderScope(user)], status: { in: allowed } },
+        where: {
+          id,
+          AND: [
+            orderScope(user),
+            ...(dto.status === OrderStatus.CONFIRMED
+              ? []
+              : [
+                  {
+                    OR: [
+                      { status: OrderStatus.IN_TRANSIT },
+                      {
+                        status: OrderStatus.CONFIRMED,
+                        corrections: { none: { status: "PENDING" as const } },
+                        verification: { valid: true, matches: true },
+                      },
+                    ],
+                  },
+                ]),
+          ],
+          status: { in: allowed },
+        },
         data: {
           status: dto.status,
           ...(dto.status === OrderStatus.DELIVERED
@@ -151,8 +171,19 @@ class TimService {
             : {}),
         },
       });
-      if (!result.count)
+      if (!result.count) {
+        const blocked =
+          dto.status !== OrderStatus.CONFIRMED &&
+          (await tx.order.findFirst({
+            where: { id, AND: [orderScope(user)], status: "CONFIRMED" },
+            select: { id: true },
+          }));
+        if (blocked)
+          throw new ConflictException(
+            "Cần xử lý yêu cầu điều chỉnh và kiểm chứng đơn khớp trước khi vận chuyển",
+          );
         throw new NotFoundException("Đơn không khả dụng cho mốc này");
+      }
       await tx.shipmentEvent.create({
         data: { orderId: id, status: dto.status, detail: dto.detail.trim() },
       });

@@ -6,4 +6,4 @@
 - SQLite schema thay đổi qua migration. Dùng khóa ngoại, index theo truy vấn, số nguyên VND và transaction ngắn cho nhiều bước.
 - Dùng TypeScript strict, ESLint, Prettier và UTF-8/LF. Component có nhãn và focus rõ. Business ưu tiên desktop, Customer ưu tiên mobile.
 - Chạy build, typecheck, lint và kiểm thử phù hợp. Ghi riêng checks chưa chạy; thêm regression test khi cần.
-- Conventional Commits. Người dùng tự stage và commit; một session log mới mỗi phiên. Project Memory không lưu secrets.
+- Conventional Commits. Agent được người dùng cho phép tự stage phạm vi phiên và tạo commit local sau kiểm thử. Giữ thay đổi riêng của người dùng và tôn trọng index có sẵn. Tạo một session log mới mỗi phiên. Project Memory không lưu secrets.

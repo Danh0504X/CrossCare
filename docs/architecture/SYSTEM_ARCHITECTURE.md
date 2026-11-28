@@ -1,5 +1,12 @@
 # Kiến trúc hệ thống
 
+## Phase 4 · REL/SEC
+
+- **REL.** `GET /api/rel/orders` lọc theo chủ sở hữu hoặc phân công. Business kiểm chứng SKU, biến thể, số lượng và mã nhận giả lập. Customer có thể gửi yêu cầu điều chỉnh trước vận chuyển. Duyệt điều chỉnh giữ số tiền nguồn, cập nhật thông tin thực hiện đơn và làm kết quả kiểm chứng cũ hết hiệu lực. TIM yêu cầu kiểm chứng khớp trước khi rời trạng thái đã xác nhận. Đơn đã vận chuyển giữ tiến trình hiện hữu.
+- **Chất lượng nhà bán.** `GET /api/rel/sellers` dành cho admin và manager. Đơn đã giao nhận tối đa một kết quả từ khách, gồm đúng, sai hoặc thiếu. Tỷ lệ sai/thiếu dùng số phản hồi làm mẫu số. Dưới ba phản hồi được đánh dấu mẫu ít, từ 20% trở lên trên mẫu đủ là rủi ro cao, trên 0% là cần theo dõi.
+- **SEC.** `GET /api/sec/policies` trả phiên bản hiện tại theo mục đích. Manager/admin công bố phiên bản mới và xem số lựa chọn của từng phiên bản hiện hành. Customer chỉ xem và sửa lựa chọn của mình cho mục đích tùy chọn. Mục đích thiết yếu được hiển thị riêng.
+- **Sự cố.** `/api/sec/incidents` dành cho người gửi cùng admin/manager. Trạng thái đi từ đã báo cáo qua đang xác minh đến đã xác minh hoặc không xác nhận. Kết quả cập nhật được trả cho người gửi.
+
 ## Phase 3 · TIM/RES
 
 | API                                                                                              | Quyền và luồng                                                                                                     |

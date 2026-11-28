@@ -36,6 +36,8 @@ model User {
   tickets SupportTicket[]
   messages TicketMessage[]
   notifications ServiceNotification[]
+  consents PrivacyConsent[]
+  securityIncidents SecurityIncident[]
 }
 
 model Customer {
@@ -77,6 +79,12 @@ model Order {
   deliveredAt DateTime?
   neededBy DateTime?
   deliveryMethod DeliveryMethod @default(STANDARD)
+  variant String?
+  quantity Int @default(1)
+  recipientRef String?
+  verification OrderVerification?
+  corrections OrderCorrection[]
+  receipt OrderReceipt?
   shipmentEvents ShipmentEvent[]
   deliveryRequests DeliveryRequest[]
   tickets SupportTicket[]
@@ -194,4 +202,90 @@ model ServiceNotification {
   readAt DateTime?
 
   @@index([recipientId, createdAt])
+}
+
+model OrderVerification {
+  orderId String @id
+  order Order @relation(fields: [orderId], references: [id])
+  sku String
+  variant String
+  quantity Int
+  recipientRef String
+  matches Boolean
+  valid Boolean @default(true)
+  checkedAt DateTime @default(now())
+}
+
+model OrderCorrection {
+  id String @id @default(cuid())
+  orderId String
+  order Order @relation(fields: [orderId], references: [id])
+  variant String
+  quantity Int
+  recipientRef String
+  status ReviewStatus @default(PENDING)
+  createdAt DateTime @default(now())
+  @@index([orderId, createdAt])
+}
+
+enum ReceiptResult {
+  CORRECT
+  WRONG
+  MISSING
+}
+
+model OrderReceipt {
+  orderId String @id
+  order Order @relation(fields: [orderId], references: [id])
+  result ReceiptResult
+  detail String
+  createdAt DateTime @default(now())
+}
+
+enum PrivacyPurpose {
+  SERVICE
+  ANALYTICS
+  UPDATES
+}
+
+model PrivacyPolicy {
+  id String @id @default(cuid())
+  purpose PrivacyPurpose
+  version Int
+  title String
+  description String
+  createdAt DateTime @default(now())
+  consents PrivacyConsent[]
+  @@unique([purpose, version])
+}
+
+model PrivacyConsent {
+  userId String
+  user User @relation(fields: [userId], references: [id])
+  policyId String
+  policy PrivacyPolicy @relation(fields: [policyId], references: [id])
+  allowed Boolean
+  updatedAt DateTime @updatedAt
+  @@id([userId, policyId])
+  @@index([policyId, allowed])
+}
+
+enum SecurityIncidentStatus {
+  REPORTED
+  INVESTIGATING
+  VERIFIED
+  DISMISSED
+}
+
+model SecurityIncident {
+  id String @id @default(cuid())
+  reporterId String
+  reporter User @relation(fields: [reporterId], references: [id])
+  subject String
+  description String
+  status SecurityIncidentStatus @default(REPORTED)
+  outcome String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([reporterId, createdAt])
 }

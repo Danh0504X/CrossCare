@@ -1,8 +1,9 @@
-# Handoff · SESSION-003
+# Handoff · SESSION-004
 
-Phase 3 xây TIM01–02 và RES01–02 với dữ liệu giả lập. Các route vận chuyển, hỗ trợ và thông báo đã hoạt động trên cả hai portal. Giai đoạn hiện tại chờ người dùng nghiệm thu.
+Phase 4 đã nối REL01–02 và SEC01–02 giữa hai portal. Chờ nghiệm thu trước khi bắt đầu Phase 5 · TA & CS.
 
-- Backend chính ở `backend/src/modules/{tim,res}`, `backend/src/shared/notifications` và migration `20261128000300_tim_res`. Frontend ở `frontend/src/features/service`.
-- Chạy `npm run db:generate -w backend`, `npm run db:migrate -w backend`, `npm run build`, `npm run typecheck`, `npm run lint` và `npm test`. Kịch bản demo và tài khoản nằm trong [README](../../README.md).
-- Kiểm tra [SESSION-003](sessions/SESSION-003.md) để biết kết quả và [KNOWN_ISSUES](KNOWN_ISSUES.md) để biết các giới hạn. RES lưu bằng chứng dạng văn bản. Phục hồi và điều phối dùng chi phí demo.
-- Xác nhận checkpoint bằng Git. Index đang giữ Phase 1, các thay đổi Phase 2/3 chờ review. Giữ quy tắc sở hữu và phân công khi nối REL/SEC. Chuyển Phase 4 sau nghiệm thu Phase 3.
+- Xem `backend/src/modules/{rel,sec,tim}`, `frontend/src/features/service/{ReliabilityPage,SecurityPage}.tsx` và migration `20261129000100_rel_sec`.
+- Đơn đã xác nhận cần một kiểm chứng khớp đang hiệu lực trước khi logistics ghi mốc vận chuyển. Đơn đang vận chuyển tiếp tục theo luồng hiện tại. Yêu cầu điều chỉnh thay đổi dữ liệu thực hiện, giữ tổng tiền nguồn.
+- Chính sách thiết yếu phục vụ thao tác demo. Lựa chọn tùy chọn độc lập theo phiên bản, số liệu tổng hợp chỉ cho admin/manager. Sự cố hiển thị theo quyền người gửi hoặc quản lý.
+- Chạy `npm run db:generate -w backend` và `npm run db:migrate -w backend` trước khi build. Kịch bản demo trong [README](../../README.md). Kết quả kiểm thử và giới hạn trong [SESSION-004](sessions/SESSION-004.md).
+- Người dùng cho phép tự tạo commit local mỗi phiên. Xác minh Git log và đọc [COMMIT_HISTORY](COMMIT_HISTORY.md) trước khi thực hiện phiên sau.

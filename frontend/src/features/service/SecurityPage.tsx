@@ -1,0 +1,268 @@
+import { Empty, ErrorState, Loading } from "@/components/State";
+import { Input, Select } from "@/components/ui/controls";
+import { Card, Status } from "@/components/ui/surfaces";
+import { useAuth } from "@/features/auth/auth";
+import {
+  dateLabel,
+  OperationButton,
+  OperationForm,
+  useOperationQuery,
+} from "./operations";
+
+const purposes = {
+  SERVICE: "Vận hành dịch vụ",
+  ANALYTICS: "Đo lường chất lượng",
+  UPDATES: "Cập nhật dịch vụ",
+};
+const incidentLabels = {
+  REPORTED: "Đã tiếp nhận",
+  INVESTIGATING: "Đang xác minh",
+  VERIFIED: "Đã xác minh",
+  DISMISSED: "Không xác nhận",
+};
+type Policy = {
+  id: string;
+  purpose: keyof typeof purposes;
+  version: number;
+  title: string;
+  description: string;
+  optional: boolean;
+  allowed?: boolean | null;
+  consented?: number;
+  declined?: number;
+};
+type Incident = {
+  id: string;
+  subject: string;
+  description: string;
+  status: keyof typeof incidentLabels;
+  outcome: string | null;
+  createdAt: string;
+  reporter?: { name: string };
+};
+
+function PolicyCard({
+  policies,
+  customer,
+}: {
+  policies: Policy[];
+  customer: boolean;
+}) {
+  return (
+    <Card className="operation-card">
+      <h2>Chính sách quyền riêng tư</h2>
+      <ul className="operation-list">
+        {policies.map((policy) => (
+          <li key={policy.id}>
+            <strong>{policy.title}</strong>
+            <small>
+              {purposes[policy.purpose]} · Phiên bản {policy.version} ·{" "}
+              {policy.optional ? "Tùy chọn" : "Thiết yếu"}
+            </small>
+            <p>{policy.description}</p>
+            {policy.optional &&
+              (customer ? (
+                <>
+                  <p>
+                    {policy.allowed === true
+                      ? "Đang đồng ý"
+                      : policy.allowed === false
+                        ? "Đã từ chối"
+                        : "Chưa chọn"}
+                  </p>
+                  <div className="operation-actions">
+                    {policy.allowed !== true && (
+                      <OperationButton
+                        path={"/sec/policies/" + policy.id + "/consent"}
+                        data={{ allowed: true }}
+                      >
+                        Đồng ý
+                      </OperationButton>
+                    )}
+                    {policy.allowed !== false && (
+                      <OperationButton
+                        path={"/sec/policies/" + policy.id + "/consent"}
+                        data={{ allowed: false }}
+                      >
+                        {policy.allowed ? "Rút lại đồng ý" : "Từ chối"}
+                      </OperationButton>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <p>
+                  Đồng ý {policy.consented} · Từ chối {policy.declined}
+                </p>
+              ))}
+          </li>
+        ))}
+      </ul>
+      {!customer && (
+        <OperationForm
+          label="Công bố phiên bản mới"
+          submit={(form) => ({
+            path: "/sec/policies",
+            data: {
+              purpose: form.get("purpose"),
+              title: form.get("title"),
+              description: form.get("description"),
+            },
+          })}
+        >
+          <label>
+            Mục đích
+            <Select name="purpose">
+              {Object.entries(purposes).map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </Select>
+          </label>
+          <label>
+            Tiêu đề chính sách
+            <Input name="title" required maxLength={120} />
+          </label>
+          <label>
+            Nội dung chính sách
+            <textarea
+              className="control"
+              name="description"
+              required
+              maxLength={2000}
+              rows={3}
+            />
+          </label>
+        </OperationForm>
+      )}
+    </Card>
+  );
+}
+
+function IncidentCard({
+  incident,
+  customer,
+}: {
+  incident: Incident;
+  customer: boolean;
+}) {
+  const canUpdate =
+    !customer &&
+    (incident.status === "REPORTED" || incident.status === "INVESTIGATING");
+  return (
+    <Card className="operation-card">
+      <div className="operation-heading">
+        <h2>{incident.subject}</h2>
+        <Status tone={incident.status === "VERIFIED" ? "positive" : "neutral"}>
+          {incidentLabels[incident.status]}
+        </Status>
+      </div>
+      <small>
+        {dateLabel(incident.createdAt)}
+        {incident.reporter && " · " + incident.reporter.name}
+      </small>
+      <p>{incident.description}</p>
+      {incident.outcome && (
+        <p>
+          <strong>Cập nhật xử lý</strong> · {incident.outcome}
+        </p>
+      )}
+      {canUpdate && (
+        <OperationForm
+          key={incident.status}
+          label="Lưu cập nhật"
+          submit={(form) => ({
+            path: "/sec/incidents/" + incident.id + "/update",
+            data: { status: form.get("status"), outcome: form.get("outcome") },
+          })}
+        >
+          <label>
+            Trạng thái
+            <Select name="status">
+              {incident.status === "REPORTED" ? (
+                <option value="INVESTIGATING">Bắt đầu xác minh</option>
+              ) : (
+                <>
+                  <option value="VERIFIED">Xác nhận sự cố</option>
+                  <option value="DISMISSED">Không xác nhận sự cố</option>
+                </>
+              )}
+            </Select>
+          </label>
+          <label>
+            Cập nhật cho khách hàng
+            <Input name="outcome" required maxLength={1000} />
+          </label>
+        </OperationForm>
+      )}
+    </Card>
+  );
+}
+
+export function SecurityPage() {
+  const { user } = useAuth();
+  const customer = user?.role === "CUSTOMER";
+  const policies = useOperationQuery<Policy[]>("/sec/policies");
+  const incidents = useOperationQuery<Incident[]>("/sec/incidents");
+  if (policies.isPending || incidents.isPending) return <Loading />;
+  if (policies.isError || incidents.isError)
+    return (
+      <ErrorState
+        detail="Không thể tải thông tin an toàn và riêng tư."
+        retry={() => {
+          if (policies.isError) void policies.refetch();
+          if (incidents.isError) void incidents.refetch();
+        }}
+      />
+    );
+  return (
+    <>
+      <h1>An toàn và riêng tư</h1>
+      <PolicyCard policies={policies.data} customer={customer} />
+      {customer && (
+        <Card className="operation-card">
+          <h2>Báo cáo sự cố an toàn</h2>
+          <OperationForm
+            label="Gửi báo cáo"
+            submit={(form) => ({
+              path: "/sec/incidents",
+              data: {
+                subject: form.get("subject"),
+                description: form.get("description"),
+              },
+            })}
+          >
+            <label>
+              Tiêu đề sự cố
+              <Input name="subject" required maxLength={120} />
+            </label>
+            <label>
+              Mô tả sự cố
+              <textarea
+                className="control"
+                name="description"
+                required
+                maxLength={2000}
+                rows={3}
+              />
+            </label>
+          </OperationForm>
+        </Card>
+      )}
+      {incidents.data.length ? (
+        incidents.data.map((incident) => (
+          <IncidentCard
+            key={incident.id}
+            incident={incident}
+            customer={customer}
+          />
+        ))
+      ) : (
+        <Empty
+          title="Chưa có báo cáo sự cố"
+          detail="Các báo cáo trong phạm vi tài khoản sẽ xuất hiện tại đây."
+        />
+      )}
+    </>
+  );
+}

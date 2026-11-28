@@ -1,3 +1,8 @@
 # Commit History
 
-Chưa có checkpoint. Git báo nhánh `main` chưa có commit trong SESSION-001. Chỉ bổ sung hash, message, Phase, Session ID, nội dung và giới hạn sau khi xác minh commit thực sự tồn tại.
+Ghi các checkpoint triển khai xác minh bằng Git. Các commit tài liệu ghi nhận hash được tạo sau checkpoint tương ứng.
+
+| Commit hash                                | Message                                                          | Phase | Session                  | Nội dung                                                  | Giới hạn                                 |
+| ------------------------------------------ | ---------------------------------------------------------------- | ----- | ------------------------ | --------------------------------------------------------- | ---------------------------------------- |
+| `d4d2bbcc5f97c242d5a872cb41b672ff6943796d` | feat(foundation): initialize CrossCare portals and API           | 1     | SESSION-001              | Nền tảng, DB, auth, hai portal và Project Memory          | Module nghiệp vụ ở mức khung             |
+| `bae5360f71046f32f30871c30d577394a7baa8f8` | feat(service): add core data, delivery coordination and recovery | 2–3   | SESSION-002, SESSION-003 | Trạng thái tài khoản, TIM, RES, thông báo và quyền sở hữu | Chi phí giả lập, bằng chứng dạng văn bản |

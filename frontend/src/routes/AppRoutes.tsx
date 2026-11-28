@@ -5,6 +5,8 @@ import { Login } from "@/features/auth/Login";
 import { Dashboard } from "@/features/dashboard/Dashboard";
 import { Orders } from "@/features/orders/Orders";
 import { ShipmentPage } from "@/features/service/ShipmentPage";
+import { ReliabilityPage } from "@/features/service/ReliabilityPage";
+import { SecurityPage } from "@/features/service/SecurityPage";
 import { SupportPage } from "@/features/service/SupportPage";
 import { AuthLayout } from "@/layouts/auth/AuthLayout";
 import { BusinessLayout } from "@/layouts/business/BusinessLayout";
@@ -32,6 +34,8 @@ function ModulePage({ feature }: { feature: (typeof modules)[number] }) {
     );
   if (feature.path === "tim") return <ShipmentPage />;
   if (feature.path === "res") return <SupportPage />;
+  if (feature.path === "rel") return <ReliabilityPage />;
+  if (feature.path === "sec") return <SecurityPage />;
   return (
     <>
       <h1>{feature.title}</h1>

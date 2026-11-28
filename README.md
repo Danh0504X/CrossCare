@@ -49,3 +49,9 @@ Chạy lại `npm run db:generate -w backend` và `npm run db:migrate -w backend
 2. Trong Business Portal, Logistics hoặc Manager mở cùng đơn để duyệt yêu cầu, cập nhật ETA và ghi mốc vận chuyển. Customer có thể xem kết quả trong hành trình và hộp thông báo.
 3. Customer mở **Hỗ trợ khách hàng**, tạo yêu cầu cho đơn và nhập thông tin bằng chứng. Manager phân công hồ sơ nếu cần. Nhân viên phụ trách hoặc quản lý có thể trả lời và đề xuất phương án kèm chi phí.
 4. Manager duyệt phương án. Customer chọn hoặc từ chối. Nhân viên phụ trách hoặc quản lý đánh dấu hoàn tất sau khi có phương án được chọn. Các chi phí và kết quả thực hiện trong kịch bản đều là dữ liệu giả lập.
+
+## Kịch bản demo REL/SEC
+
+1. Customer mở **Độ tin cậy đơn hàng**, chọn đơn `CC-1003` và yêu cầu điều chỉnh biến thể, số lượng hoặc mã nhận hàng. Manager duyệt, rồi nhập thông tin kiện hàng thực tế để đối chiếu.
+2. Logistics có thể chuyển đơn sang vận chuyển khi kiểm chứng khớp và các yêu cầu điều chỉnh đã được xử lý. Với đơn đã giao như `CC-1002`, Customer xác nhận nhận đúng hoặc báo sai/thiếu. Manager xem số phản hồi, tỷ lệ sai/thiếu và mức rủi ro của nhà bán.
+3. Customer mở **An toàn và riêng tư** để xem mục đích sử dụng, thay đổi lựa chọn tùy chọn và gửi báo cáo sự cố. Manager có thể công bố phiên bản chính sách mới, bắt đầu xác minh và ghi kết quả. Customer theo dõi báo cáo của mình.

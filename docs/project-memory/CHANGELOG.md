@@ -1,5 +1,18 @@
 # Changelog
 
+## SESSION-004 · 2026-11-29
+
+### Added
+
+- Kiểm chứng đơn trước vận chuyển, duyệt điều chỉnh, kết quả nhận hàng và thống kê nhà bán.
+- Chính sách quyền riêng tư có phiên bản, lựa chọn theo tài khoản và quy trình báo cáo/xác minh sự cố.
+- Migration cộng thêm và kiểm thử HTTP cho REL/SEC.
+
+### Changed
+
+- TIM yêu cầu kiểm chứng hợp lệ và khớp trước khi đơn đã xác nhận chuyển sang vận chuyển.
+- Ghi quy ước tự commit local theo quyền người dùng cấp.
+
 ## SESSION-003 · 2026-11-28
 
 ### Added

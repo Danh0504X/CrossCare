@@ -110,6 +110,210 @@ function post(path, token, data = {}) {
   });
 }
 
+async function getJson(path, token) {
+  const response = await authenticated(path, token);
+  expect(response.status).toBe(200);
+  return response.json();
+}
+
+test("REL verifies actual packing, blocks discrepancies and records customer receiving results", async () => {
+  const [customer, manager, support, logistics] = await Promise.all(
+    ["customer", "manager", "support", "logistics"].map(tokenFor),
+  );
+  const order = "rel/orders/CC-1003";
+  const movement = () =>
+    post("tim/shipments/CC-1003/events", logistics, {
+      status: "IN_TRANSIT",
+      detail: "Đã bàn giao",
+    });
+  const initial = {
+    sku: "BOTTLE",
+    variant: "",
+    quantity: 1,
+    recipientRef: "REF-CC-1003",
+  };
+  const wrong = { ...initial, quantity: 2 };
+  expect((await movement()).status).toBe(409);
+  expect((await post(order + "/verify", customer, initial)).status).toBe(403);
+  expect((await post(order + "/verify", support, initial)).status).toBe(404);
+  const checked = await post(order + "/verify", manager, wrong);
+  expect(checked.status).toBe(201);
+  expect(await checked.json()).toEqual({ matches: false });
+  expect((await movement()).status).toBe(409);
+  const adjustment = {
+    variant: "Xanh",
+    quantity: 2,
+    recipientRef: "REF-CC-1003",
+  };
+  expect(
+    (await post("rel/orders/OTHER-ORDER/corrections", customer, adjustment))
+      .status,
+  ).toBe(404);
+  const request = await post(order + "/corrections", customer, adjustment);
+  expect(request.status).toBe(201);
+  expect(
+    (await post(order + "/corrections", customer, adjustment)).status,
+  ).toBe(409);
+  const review = "rel/corrections/" + (await request.json()).id + "/review";
+  expect((await post(review, support, { decision: "APPROVED" })).status).toBe(
+    404,
+  );
+  expect((await post(review, manager, { decision: "APPROVED" })).status).toBe(
+    201,
+  );
+  const updated = (await getJson("rel/orders", customer)).find(
+    (item) => item.id === "CC-1003",
+  );
+  expect(updated).toMatchObject({
+    ...adjustment,
+    verification: { valid: false },
+  });
+  expect((await movement()).status).toBe(409);
+  const matched = await post(order + "/verify", manager, {
+    ...adjustment,
+    sku: "BOTTLE",
+  });
+  expect(await matched.json()).toEqual({ matches: true });
+  expect((await movement()).status).toBe(201);
+  expect(
+    (
+      await post(order + "/receipt", customer, {
+        result: "CORRECT",
+        detail: "",
+      })
+    ).status,
+  ).toBe(404);
+  const receipt = "rel/orders/CC-1002/receipt";
+  expect(
+    (
+      await post(receipt, customer, {
+        result: "MISSING",
+        detail: "Thiếu phụ kiện",
+      })
+    ).status,
+  ).toBe(201);
+  expect(
+    (await post(receipt, customer, { result: "CORRECT", detail: "" })).status,
+  ).toBe(409);
+  expect((await authenticated("rel/sellers", customer)).status).toBe(403);
+  expect(await getJson("rel/sellers", manager)).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        reported: 1,
+        wrong: 0,
+        missing: 1,
+        errorRate: 1,
+        risk: "LOW_SAMPLE",
+      }),
+    ]),
+  );
+});
+
+test("SEC keeps choices versioned and incident details restricted to the owner and managers", async () => {
+  await db.user.update({
+    where: { id: "customer-other" },
+    data: { isActive: true },
+  });
+  const [customer, other, manager, support] = await Promise.all(
+    ["customer", "other", "manager", "support"].map(tokenFor),
+  );
+  const policies = await getJson("sec/policies", customer);
+  expect(policies).toHaveLength(3);
+  const analytics = policies.find((policy) => policy.purpose === "ANALYTICS");
+  const required = policies.find((policy) => policy.purpose === "SERVICE");
+  expect(analytics.allowed).toBeNull();
+  expect(
+    (
+      await post("sec/policies/" + required.id + "/consent", customer, {
+        allowed: false,
+      })
+    ).status,
+  ).toBe(404);
+  const choice = "sec/policies/" + analytics.id + "/consent";
+  expect((await post(choice, customer, { allowed: true })).status).toBe(201);
+  expect(
+    (await getJson("sec/policies", manager)).find(
+      (policy) => policy.id === analytics.id,
+    ).consented,
+  ).toBe(1);
+  expect(
+    (await getJson("sec/policies", other)).find(
+      (policy) => policy.id === analytics.id,
+    ).allowed,
+  ).toBeNull();
+  expect((await post(choice, customer, { allowed: false })).status).toBe(201);
+  expect(
+    (await getJson("sec/policies", customer)).find(
+      (policy) => policy.id === analytics.id,
+    ).allowed,
+  ).toBe(false);
+  const change = {
+    purpose: "ANALYTICS",
+    title: "Đo lường V2",
+    description: "Phạm vi demo cập nhật.",
+  };
+  expect((await post("sec/policies", customer, change)).status).toBe(403);
+  expect((await post("sec/policies", manager, change)).status).toBe(201);
+  expect((await post(choice, customer, { allowed: true })).status).toBe(409);
+  expect(
+    (await getJson("sec/policies", customer)).find(
+      (policy) => policy.purpose === "ANALYTICS",
+    ),
+  ).toMatchObject({ version: 2, allowed: null });
+
+  expect(
+    (
+      await post("sec/incidents", customer, {
+        subject: "   ",
+        description: "Chi tiết",
+      })
+    ).status,
+  ).toBe(400);
+  const report = await post("sec/incidents", customer, {
+    subject: "Thông tin hiển thị",
+    description: "Cần xác minh dữ liệu hiển thị.",
+  });
+  expect(report.status).toBe(201);
+  const { id } = await report.json();
+  expect(
+    (await getJson("sec/incidents", other)).find((item) => item.id === id),
+  ).toBeUndefined();
+  expect((await authenticated("sec/incidents", support)).status).toBe(403);
+  const path = "sec/incidents/" + id + "/update";
+  expect(
+    (
+      await post(path, customer, {
+        status: "INVESTIGATING",
+        outcome: "Đang rà soát",
+      })
+    ).status,
+  ).toBe(403);
+  expect(
+    (await post(path, manager, { status: "VERIFIED", outcome: "Đã xác minh" }))
+      .status,
+  ).toBe(409);
+  expect(
+    (
+      await post(path, manager, {
+        status: "INVESTIGATING",
+        outcome: "Đang rà soát",
+      })
+    ).status,
+  ).toBe(201);
+  expect(
+    (await post(path, manager, { status: "VERIFIED", outcome: "Đã xác minh" }))
+      .status,
+  ).toBe(201);
+  const incident = (await getJson("sec/incidents", customer)).find(
+    (item) => item.id === id,
+  );
+  expect(incident).toMatchObject({
+    status: "VERIFIED",
+    outcome: "Đã xác minh",
+  });
+  expect(incident).not.toHaveProperty("reporter");
+});
+
 test.each([
   ["customer", ["CC-1001", "CC-1002", "CC-1003"]],
   ["other", ["OTHER-ORDER"]],
