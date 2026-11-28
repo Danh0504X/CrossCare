@@ -29,6 +29,7 @@ export default tseslint.config(
         jest: "readonly",
         process: "readonly",
         fetch: "readonly",
+        FormData: "readonly",
       },
     },
   },

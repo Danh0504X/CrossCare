@@ -11,13 +11,14 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T>(
+async function request(
   path: string,
   options: RequestInit = {},
   token?: string,
-): Promise<T> {
+): Promise<Response> {
   const headers = new Headers(options.headers);
-  if (options.body) headers.set("Content-Type", "application/json");
+  if (options.body && !(options.body instanceof FormData))
+    headers.set("Content-Type", "application/json");
   if (token) headers.set("Authorization", "Bearer " + token);
   const response = await fetch(baseUrl + path, { ...options, headers });
   if (!response.ok) {
@@ -29,6 +30,24 @@ export async function api<T>(
         : "Yêu cầu không thành công",
     );
   }
+  return response;
+}
+
+export async function api<T>(
+  path: string,
+  options: RequestInit = {},
+  token?: string,
+): Promise<T> {
+  const response = await request(path, options, token);
   const body = await response.text();
   return (body ? JSON.parse(body) : undefined) as T;
+}
+
+export async function apiBlob(
+  path: string,
+  token: string,
+  signal: AbortSignal,
+) {
+  const response = await request(path, { signal }, token);
+  return response.blob();
 }

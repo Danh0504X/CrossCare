@@ -516,3 +516,47 @@ td small {
   max-height: 50vh;
   overflow-y: auto;
 }
+.product-content-image {
+  width: 100%;
+  max-width: 34rem;
+  max-height: 22rem;
+  object-fit: contain;
+  border-radius: 0.5rem;
+  background: var(--background);
+}
+.product-content-detail {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+.product-compact .product-content-detail {
+  grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
+}
+.product-specifications {
+  white-space: pre-wrap;
+}
+.survey-questions {
+  display: grid;
+  gap: 1rem;
+  width: 100%;
+}
+.survey-questions fieldset {
+  display: grid;
+  gap: 0.6rem;
+  border: 1px solid var(--border);
+  padding: 0.65rem 1rem 1rem;
+  border-radius: 0.5rem;
+  min-width: 0;
+}
+.survey-questions legend {
+  font-weight: 650;
+  padding: 0 0.4rem;
+}
+@media (max-width: 480px) {
+  .product-compact .product-content-detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .product-compact .product-content-image {
+    max-height: 10rem;
+  }
+}

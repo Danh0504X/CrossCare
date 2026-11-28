@@ -1,5 +1,14 @@
 # Changelog
 
+## SESSION-005 · 2026-11-29
+
+### Added
+
+- Tải ảnh, kiểm tra kỹ thuật, duyệt và công bố nội dung tiếng Việt.
+- Bố cục phiên bản hóa, phản hồi hình ảnh và số liệu theo phiên bản.
+- Khảo sát sau mua, sau hỗ trợ, 25 mục chất lượng và chỉ số tính từ SQLite.
+- Góp ý, phân loại, phản hồi và theo dõi nhiệm vụ cải thiện.
+
 ## SESSION-004 · 2026-11-29
 
 ### Added

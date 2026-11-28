@@ -55,3 +55,10 @@ Chạy lại `npm run db:generate -w backend` và `npm run db:migrate -w backend
 1. Customer mở **Độ tin cậy đơn hàng**, chọn đơn `CC-1003` và yêu cầu điều chỉnh biến thể, số lượng hoặc mã nhận hàng. Manager duyệt, rồi nhập thông tin kiện hàng thực tế để đối chiếu.
 2. Logistics có thể chuyển đơn sang vận chuyển khi kiểm chứng khớp và các yêu cầu điều chỉnh đã được xử lý. Với đơn đã giao như `CC-1002`, Customer xác nhận nhận đúng hoặc báo sai/thiếu. Manager xem số phản hồi, tỷ lệ sai/thiếu và mức rủi ro của nhà bán.
 3. Customer mở **An toàn và riêng tư** để xem mục đích sử dụng, thay đổi lựa chọn tùy chọn và gửi báo cáo sự cố. Manager có thể công bố phiên bản chính sách mới, bắt đầu xác minh và ghi kết quả. Customer theo dõi báo cáo của mình.
+
+## Kịch bản demo TA/CS
+
+1. Manager mở **Thông tin sản phẩm**, chọn sản phẩm và lưu bản tiếng Việt với ảnh PNG/JPEG tối đa 2 MiB. Kiểm tra ảnh và nội dung, nhập ghi chú, rồi công bố. Hai cạnh ảnh cần đạt tối thiểu 640 × 480 px theo chiều dài và chiều ngắn.
+2. Customer mở trang tương ứng, xem nội dung đã công bố và chấm điểm hình ảnh hoặc báo ảnh mờ/nội dung khó hiểu. Manager có thể áp dụng biến thể bố cục Gọn hoặc Chi tiết và xem phản hồi theo phiên bản.
+3. Customer vào **Đánh giá dịch vụ** để chấm điểm cho đơn đã giao, hồ sơ hỗ trợ đã hoàn tất hoặc trả lời 25 mục khảo sát chất lượng demo. Manager xem Mean, CSAT, CES và trung bình từng mục.
+4. Customer gửi góp ý. Manager phân loại, phản hồi, tạo nhiệm vụ cải thiện rồi ghi kết quả để Customer theo dõi.

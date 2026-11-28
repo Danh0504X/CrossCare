@@ -1,5 +1,11 @@
 # Architecture Decisions
 
+## Phase 5 · 2026-11-29
+
+- ADR-018 dùng multipart và SQLite BLOB cho ảnh demo giới hạn 2 MiB, phục vụ qua endpoint xác thực và giới hạn nội dung công bố. Bản địa hóa được nhập và duyệt thủ công.
+- ADR-019 giữ hai mẫu bố cục và một phiên bản hoạt động. Phản hồi được gắn với cả phiên bản và nội dung đã xem.
+- ADR-020 dùng 25 mục demo có mã ổn định, điểm 1–5, một phản hồi mỗi ngữ cảnh và công thức thống nhất trong CS. Phản hồi sau mua hoặc hỗ trợ yêu cầu cùng chủ sở hữu.
+
 ## Phase 4 · 2026-11-29
 
 - ADR-015 dùng bản đối chiếu mới nhất cho từng đơn và giữ lịch sử yêu cầu điều chỉnh. Sửa thông tin thực hiện đơn làm mất hiệu lực kết quả đối chiếu cũ. TIM chỉ cho đơn đã xác nhận rời trạng thái này khi kiểm chứng hợp lệ và không còn yêu cầu chờ xử lý.

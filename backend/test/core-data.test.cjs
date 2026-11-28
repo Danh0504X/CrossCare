@@ -1,8 +1,10 @@
 require("reflect-metadata");
+const { Buffer, Blob } = require("node:buffer");
 const { execFileSync } = require("node:child_process");
 const { mkdtempSync, readdirSync, unlinkSync, rmdirSync } = require("node:fs");
 const { tmpdir } = require("node:os");
 const { join } = require("node:path");
+const { crc32, deflateSync } = require("node:zlib");
 const { NestFactory } = require("@nestjs/core");
 const { ValidationPipe } = require("@nestjs/common");
 const { AppModule } = require("../dist/src/app.module.js");
@@ -115,6 +117,236 @@ async function getJson(path, token) {
   expect(response.status).toBe(200);
   return response.json();
 }
+
+function png(width, height) {
+  function chunk(kind, data) {
+    const payload = Buffer.concat([Buffer.from(kind), data]);
+    const header = Buffer.alloc(4);
+    header.writeUInt32BE(data.length);
+    const tail = Buffer.alloc(4);
+    tail.writeUInt32BE(crc32(payload));
+    return Buffer.concat([header, payload, tail]);
+  }
+  const imageHeader = Buffer.alloc(13);
+  imageHeader.writeUInt32BE(width, 0);
+  imageHeader.writeUInt32BE(height, 4);
+  imageHeader[8] = 8;
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    chunk("IHDR", imageHeader),
+    chunk("IDAT", deflateSync(Buffer.alloc(height * (width + 1)))),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
+}
+
+test("TA isolates drafts, enforces image resolution and retains feedback per visual version", async () => {
+  const [manager, customer, other] = await Promise.all(
+    ["manager", "customer", "other"].map(tokenFor),
+  );
+  const upload = (token, image) => {
+    const form = new FormData();
+    for (const [field, value] of Object.entries({
+      productId: "BAG",
+      title: "Túi đeo mẫu",
+      description: "Mô tả tiếng Việt",
+      specifications: "Rộng 24 cm",
+    }))
+      form.set(field, value);
+    form.set("image", new Blob([image], { type: "image/png" }), "sample.png");
+    return fetch(baseUrl + "/api/ta/contents", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + token },
+      body: form,
+    });
+  };
+  expect((await upload(customer, png(640, 480))).status).toBe(403);
+  expect((await upload(manager, Buffer.from("fake image"))).status).toBe(400);
+  const low = await upload(manager, png(100, 100));
+  expect(low.status).toBe(201);
+  const lowPath = "ta/contents/" + (await low.json()).id;
+  expect(
+    (
+      await post(lowPath + "/review", manager, {
+        decision: "PUBLISHED",
+        note: "Kiểm tra",
+      })
+    ).status,
+  ).toBe(409);
+  expect(
+    (
+      await post(lowPath + "/review", manager, {
+        decision: "REJECTED",
+        note: "Ảnh quá nhỏ",
+      })
+    ).status,
+  ).toBe(201);
+
+  const picture = png(640, 480);
+  const draft = await upload(manager, picture);
+  expect(draft.status).toBe(201);
+  const { id } = await draft.json();
+  const path = "ta/contents/" + id;
+  expect((await authenticated(path + "/image", customer)).status).toBe(404);
+  expect((await getJson("ta/catalog", customer)).contents).toEqual([]);
+  expect(
+    (
+      await post(path + "/review", manager, {
+        decision: "PUBLISHED",
+        note: "Nội dung đạt kiểm tra",
+      })
+    ).status,
+  ).toBe(201);
+  const served = await authenticated(path + "/image", customer);
+  expect(served.headers.get("content-type")).toMatch(/^image\/png/);
+  expect(Buffer.from(await served.arrayBuffer())).toEqual(picture);
+
+  const created = await post("ta/versions", manager, {
+    name: "Trang gọn",
+    layout: "COMPACT",
+  });
+  expect(created.status).toBe(201);
+  const versionId = (await created.json()).id;
+  const feedback = { versionId, issue: "BLURRY", score: 3, note: "Ảnh hơi mờ" };
+  expect((await post(path + "/feedback", customer, feedback)).status).toBe(404);
+  expect(
+    (await post("ta/versions/" + versionId + "/activate", manager)).status,
+  ).toBe(201);
+  expect((await post(path + "/feedback", customer, feedback)).status).toBe(201);
+  expect((await getJson("ta/catalog", other)).feedback).toEqual([]);
+  const report = await getJson("ta/catalog", manager);
+  expect(report.stats.find((item) => item.id === versionId)).toMatchObject({
+    count: 1,
+    mean: 3,
+    blurry: 1,
+  });
+  const replacement = await upload(manager, picture);
+  const latest = (await replacement.json()).id;
+  expect(
+    (
+      await post("ta/contents/" + latest + "/review", manager, {
+        decision: "PUBLISHED",
+        note: "Thay ảnh",
+      })
+    ).status,
+  ).toBe(201);
+  expect(
+    (await getJson("ta/catalog", customer)).contents.map(
+      (content) => content.id,
+    ),
+  ).toEqual([latest]);
+  expect((await authenticated(path + "/image", customer)).status).toBe(404);
+});
+
+test("CS scores valid survey contexts and keeps improvement feedback scoped", async () => {
+  const [manager, support, customer, other] = await Promise.all(
+    ["manager", "support", "customer", "other"].map(tokenFor),
+  );
+  const { id: ticketId } = await db.supportTicket.create({
+    data: { orderId: "CC-1002", subject: "Hồ sơ đánh giá", status: "RESOLVED" },
+    select: { id: true },
+  });
+  const empty = await getJson("cs/summary", manager);
+  expect(empty).toMatchObject({
+    responses: 0,
+    csat: null,
+    ces: null,
+    overall: null,
+  });
+  expect((await getJson("cs/surveys", customer)).questions).toHaveLength(25);
+  const purchase = { kind: "PURCHASE", contextId: "CC-1002", satisfaction: 5 };
+  expect((await post("cs/surveys", other, purchase)).status).toBe(404);
+  expect(
+    (await post("cs/settings/PURCHASE", manager, { active: false })).status,
+  ).toBe(201);
+  expect((await post("cs/surveys", customer, purchase)).status).toBe(409);
+  expect(
+    (await post("cs/settings/PURCHASE", manager, { active: true })).status,
+  ).toBe(201);
+  expect((await post("cs/surveys", customer, purchase)).status).toBe(201);
+  expect((await post("cs/surveys", customer, purchase)).status).toBe(409);
+  expect(
+    (
+      await post("cs/surveys", customer, {
+        kind: "SUPPORT",
+        contextId: ticketId,
+        satisfaction: 2,
+        effort: 4,
+      })
+    ).status,
+  ).toBe(201);
+  expect(
+    (
+      await post("cs/surveys", customer, {
+        kind: "QUALITY",
+        satisfaction: 3,
+        answers: [4],
+      })
+    ).status,
+  ).toBe(400);
+  expect(
+    (
+      await post("cs/surveys", customer, {
+        kind: "QUALITY",
+        satisfaction: 3,
+        answers: Array(25).fill(4),
+      })
+    ).status,
+  ).toBe(201);
+  expect((await authenticated("cs/summary", support)).status).toBe(403);
+  expect((await getJson("cs/surveys", other)).responses).toEqual([]);
+  const summary = await getJson("cs/summary", manager);
+  expect(summary).toMatchObject({
+    responses: 3,
+    csat: 0.5,
+    csatCount: 2,
+    ces: 4,
+    cesCount: 1,
+    overall: 3,
+  });
+  expect(summary.variables).toHaveLength(25);
+  expect(
+    summary.variables.every((item) => item.mean === 4 && item.count === 1),
+  ).toBe(true);
+  const feedback = await post("cs/feedback", customer, {
+    orderId: "CC-1002",
+    subject: "Góp ý bao bì",
+    detail: "Nên có chỉ dẫn.",
+  });
+  expect(feedback.status).toBe(201);
+  const { id } = await feedback.json();
+  const path = "cs/feedback/" + id;
+  expect(
+    (await getJson("cs/feedback", other)).find((item) => item.id === id),
+  ).toBeUndefined();
+  expect(
+    (await post(path + "/task", manager, { title: "Thêm chỉ dẫn" })).status,
+  ).toBe(409);
+  expect(
+    (
+      await post(path + "/classify", support, {
+        category: "TA",
+        reply: "Đã tiếp nhận",
+      })
+    ).status,
+  ).toBe(201);
+  expect(
+    (await post(path + "/task", support, { title: "Thêm chỉ dẫn" })).status,
+  ).toBe(201);
+  expect(
+    (
+      await post(path + "/complete", support, {
+        outcome: "Đã cập nhật hướng dẫn",
+      })
+    ).status,
+  ).toBe(201);
+  expect(
+    (await getJson("cs/feedback", customer)).find((item) => item.id === id),
+  ).toMatchObject({
+    category: "TA",
+    reply: "Đã tiếp nhận",
+    outcome: "Đã cập nhật hướng dẫn",
+  });
+});
 
 test("REL verifies actual packing, blocks discrepancies and records customer receiving results", async () => {
   const [customer, manager, support, logistics] = await Promise.all(

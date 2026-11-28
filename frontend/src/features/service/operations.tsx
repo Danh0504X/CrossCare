@@ -22,7 +22,10 @@ function useOperation() {
     mutationFn: ({ path, data }: { path: string; data: object }) =>
       api<unknown>(
         path,
-        { method: "POST", body: JSON.stringify(data) },
+        {
+          method: "POST",
+          body: data instanceof FormData ? data : JSON.stringify(data),
+        },
         token ?? undefined,
       ),
     onSuccess: () =>

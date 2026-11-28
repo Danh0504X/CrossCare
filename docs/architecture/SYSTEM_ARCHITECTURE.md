@@ -1,5 +1,13 @@
 # Kiến trúc hệ thống
 
+## Phase 5 · TA/CS
+
+- **TA.** `/api/ta/catalog` và ảnh phục vụ khách sau công bố. Manager/admin tải một ảnh qua multipart, lưu BLOB trong SQLite và duyệt nội dung tiếng Việt. Server kiểm tra header PNG/JPEG, giới hạn 2 MiB, tối đa 4096 px mỗi chiều và chuẩn công bố 640 × 480 px theo hai cạnh. Nhân viên xem ảnh và nội dung trước khi duyệt. Bản công bố mới lưu trữ bản trước của cùng sản phẩm.
+- **Trải nghiệm trực quan.** Phiên bản Gọn hoặc Chi tiết quyết định bố cục của Customer Portal. Chỉ một phiên bản hoạt động. Một khách có một đánh giá cập nhật được theo nội dung và phiên bản. Business xem trung bình và số báo cáo mờ/khó hiểu.
+- **CS.** `/api/cs/surveys` kiểm tra đơn đã giao, hỗ trợ đã hoàn tất và cùng chủ sở hữu. Mỗi ngữ cảnh có một phản hồi. Bộ 25 mục có mã ổn định và câu chữ demo; `/api/cs/settings/:kind` mở hoặc đóng từng khảo sát.
+- **Tính điểm.** CSAT là tỷ lệ điểm hài lòng 4–5 trên phản hồi sau mua và sau hỗ trợ. CES là trung bình điểm dễ xử lý từ 1 đến 5 sau hỗ trợ, điểm cao hơn là dễ hơn. Hài lòng tổng thể dùng câu riêng trong khảo sát chất lượng. Trung bình từng mục dùng các câu trả lời tương ứng. API trả `null` khi chưa có mẫu.
+- **Góp ý.** Khách theo dõi hồ sơ của mình; CSKH chỉ xử lý góp ý gắn với đơn được phân công; manager/admin xử lý toàn bộ. Mỗi góp ý được phân loại thủ công, có phản hồi và tối đa một nhiệm vụ cải thiện kèm kết quả.
+
 ## Phase 4 · REL/SEC
 
 - **REL.** `GET /api/rel/orders` lọc theo chủ sở hữu hoặc phân công. Business kiểm chứng SKU, biến thể, số lượng và mã nhận giả lập. Customer có thể gửi yêu cầu điều chỉnh trước vận chuyển. Duyệt điều chỉnh giữ số tiền nguồn, cập nhật thông tin thực hiện đơn và làm kết quả kiểm chứng cũ hết hiệu lực. TIM yêu cầu kiểm chứng khớp trước khi rời trạng thái đã xác nhận. Đơn đã vận chuyển giữ tiến trình hiện hữu.

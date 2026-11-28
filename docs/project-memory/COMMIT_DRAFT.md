@@ -1,14 +1,14 @@
-# Commit Draft · SESSION-004
+# Commit Draft · SESSION-005
 
 ```text
-feat(quality): add order verification and privacy workflows
+feat(experience): add product review and satisfaction workflows
 
-Verify order details before dispatch and review fulfillment corrections.
-Record customer delivery outcomes and derive seller quality indicators.
-Version privacy notices and restrict consent choices and incident reports.
-Verify scoped HTTP flows, Edge workflows, and data-preserving migration.
+Validate and review localized product images before publication.
+Track layout variants and customer visual feedback.
+Collect scoped survey responses and calculate satisfaction metrics.
+Classify customer feedback and follow improvement tasks to completion.
 
-Refs: PHASE-004, SESSION-004
+Refs: PHASE-005, SESSION-005
 ```
 
-Phạm vi gồm REL, SEC, điều kiện chuyển trạng thái TIM, migration, hai màn hình, test HTTP và Project Memory. [Session](sessions/SESSION-004.md) · [Known Issues](KNOWN_ISSUES.md) · [Commit History](COMMIT_HISTORY.md)
+Phạm vi gồm TA/CS, upload và đọc ảnh, migration, hai màn hình, test HTTP và Project Memory. [Session](sessions/SESSION-005.md) · [Known Issues](KNOWN_ISSUES.md) · [Commit History](COMMIT_HISTORY.md)

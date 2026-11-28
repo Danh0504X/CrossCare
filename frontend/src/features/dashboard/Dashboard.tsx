@@ -30,9 +30,6 @@ export function Dashboard() {
               <Card key={feature.path} className="module-card">
                 <span className="module-code">{feature.code}</span>
                 <Link to={feature.path}>{feature.title}</Link>
-                {(feature.path === "ta" || feature.path === "cs") && (
-                  <small>Chưa triển khai</small>
-                )}
               </Card>
             ))}
         </div>

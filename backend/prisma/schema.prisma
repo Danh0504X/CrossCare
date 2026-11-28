@@ -38,6 +38,9 @@ model User {
   notifications ServiceNotification[]
   consents PrivacyConsent[]
   securityIncidents SecurityIncident[]
+  visualFeedback VisualFeedback[]
+  surveys SurveyResponse[]
+  serviceFeedback ServiceFeedback[]
 }
 
 model Customer {
@@ -60,6 +63,7 @@ model Product {
   sellerId String
   seller Seller @relation(fields: [sellerId], references: [id])
   orders Order[]
+  contents ProductContent[]
 }
 
 model Order {
@@ -85,6 +89,8 @@ model Order {
   verification OrderVerification?
   corrections OrderCorrection[]
   receipt OrderReceipt?
+  surveys SurveyResponse[]
+  serviceFeedback ServiceFeedback[]
   shipmentEvents ShipmentEvent[]
   deliveryRequests DeliveryRequest[]
   tickets SupportTicket[]
@@ -160,6 +166,7 @@ model SupportTicket {
   createdAt DateTime @default(now())
   messages TicketMessage[]
   options RecoveryOption[]
+  surveys SurveyResponse[]
 
   @@index([orderId])
   @@index([assigneeId])
@@ -288,4 +295,120 @@ model SecurityIncident {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@index([reporterId, createdAt])
+}
+
+enum ContentStatus {
+  DRAFT
+  PUBLISHED
+  REJECTED
+  ARCHIVED
+}
+
+model ProductContent {
+  id String @id @default(cuid())
+  productId String
+  product Product @relation(fields: [productId], references: [id])
+  title String
+  description String
+  specifications String
+  image Bytes
+  mime String
+  width Int
+  height Int
+  byteLength Int
+  status ContentStatus @default(DRAFT)
+  reviewNote String?
+  createdAt DateTime @default(now())
+  feedback VisualFeedback[]
+  @@index([productId, status])
+}
+
+enum VisualLayout {
+  COMPACT
+  DETAIL
+}
+
+model VisualVersion {
+  id String @id @default(cuid())
+  name String
+  layout VisualLayout
+  active Boolean @default(false)
+  createdAt DateTime @default(now())
+  feedback VisualFeedback[]
+}
+
+enum VisualIssue {
+  NONE
+  BLURRY
+  UNCLEAR
+}
+
+model VisualFeedback {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields: [userId], references: [id])
+  contentId String
+  content ProductContent @relation(fields: [contentId], references: [id])
+  versionId String
+  version VisualVersion @relation(fields: [versionId], references: [id])
+  score Int
+  issue VisualIssue
+  note String
+  createdAt DateTime @default(now())
+  @@unique([userId, contentId, versionId])
+}
+
+enum SurveyKind {
+  PURCHASE
+  SUPPORT
+  QUALITY
+}
+
+model SurveySetting {
+  kind SurveyKind @id
+  active Boolean @default(true)
+}
+
+model SurveyResponse {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields: [userId], references: [id])
+  kind SurveyKind
+  contextKey String
+  orderId String?
+  order Order? @relation(fields: [orderId], references: [id])
+  ticketId String?
+  ticket SupportTicket? @relation(fields: [ticketId], references: [id])
+  satisfaction Int
+  effort Int?
+  answers Json?
+  createdAt DateTime @default(now())
+  @@unique([userId, kind, contextKey])
+  @@index([kind])
+}
+
+enum FeedbackCategory {
+  RES
+  REL
+  SEC
+  TIM
+  TA
+  OTHER
+}
+
+model ServiceFeedback {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields: [userId], references: [id])
+  orderId String?
+  order Order? @relation(fields: [orderId], references: [id])
+  subject String
+  detail String
+  category FeedbackCategory?
+  reply String?
+  taskTitle String?
+  outcome String?
+  createdAt DateTime @default(now())
+  @@index([userId, createdAt])
+  @@index([orderId])
 }

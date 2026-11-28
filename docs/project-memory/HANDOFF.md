@@ -1,9 +1,9 @@
-# Handoff · SESSION-004
+# Handoff · SESSION-005
 
-Phase 4 đã nối REL01–02 và SEC01–02 giữa hai portal. Chờ nghiệm thu trước khi bắt đầu Phase 5 · TA & CS.
+Phase 5 đã nối TA01–02 và CS01–02 ở hai portal. Chờ nghiệm thu trước khi làm Phase 6 · KPI & System Integration.
 
-- Xem `backend/src/modules/{rel,sec,tim}`, `frontend/src/features/service/{ReliabilityPage,SecurityPage}.tsx` và migration `20261129000100_rel_sec`.
-- Đơn đã xác nhận cần một kiểm chứng khớp đang hiệu lực trước khi logistics ghi mốc vận chuyển. Đơn đang vận chuyển tiếp tục theo luồng hiện tại. Yêu cầu điều chỉnh thay đổi dữ liệu thực hiện, giữ tổng tiền nguồn.
-- Chính sách thiết yếu phục vụ thao tác demo. Lựa chọn tùy chọn độc lập theo phiên bản, số liệu tổng hợp chỉ cho admin/manager. Sự cố hiển thị theo quyền người gửi hoặc quản lý.
-- Chạy `npm run db:generate -w backend` và `npm run db:migrate -w backend` trước khi build. Kịch bản demo trong [README](../../README.md). Kết quả kiểm thử và giới hạn trong [SESSION-004](sessions/SESSION-004.md).
-- Người dùng cho phép tự tạo commit local mỗi phiên. Xác minh Git log và đọc [COMMIT_HISTORY](COMMIT_HISTORY.md) trước khi thực hiện phiên sau.
+- Backend chính ở `backend/src/modules/{ta,cs}`, migration `20261129000200_ta_cs`. Frontend ở `frontend/src/features/service/{ProductQualityPage,SatisfactionPage}.tsx`.
+- Ảnh demo lưu bằng BLOB tối đa 2 MiB. Nội dung và bố cục xuất hiện theo phiên bản được công bố/áp dụng.
+- Khảo sát sử dụng 25 mục demo có mã cố định. Phản hồi sau mua/sau hỗ trợ gắn quyền sở hữu. Dùng lại kết quả tổng hợp từ CS khi nối KPI Phase 6.
+- Chạy `npm run db:generate -w backend`, `npm run db:migrate -w backend`, `npm run build`, `npm run lint`, `npm test`. [README](../../README.md) có kịch bản demo. [SESSION-005](sessions/SESSION-005.md) ghi giới hạn và kiểm tra.
+- Người dùng đã cấp quyền tự tạo commit local mỗi phiên. Đối chiếu [COMMIT_HISTORY](COMMIT_HISTORY.md) với Git trước khi bắt đầu.
