@@ -29,4 +29,4 @@ Ngày 2026-11-30, Asia/Saigon. Bắt đầu tại HEAD `0a3ec03`, working tree s
 
 ## Git
 
-Commit local theo xác nhận commit của người dùng ở phiên này (ADR-032); hash ghi vào COMMIT_HISTORY sau khi xác minh. Không push.
+Commit local theo xác nhận commit của người dùng ở phiên này (ADR-032); commit tại `50caebc`, đã xác minh bằng `git log` và ghi vào [COMMIT_HISTORY](../COMMIT_HISTORY.md). Không push.
