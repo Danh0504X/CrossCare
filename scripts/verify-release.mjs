@@ -1,22 +1,26 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { mkdtempSync, readdirSync, rmdirSync, unlinkSync } from "node:fs";
 import { createRequire } from "node:module";
 import { createServer } from "node:net";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
-import { copyDatabase } from "./database.mjs";
+import mongoose from "mongoose";
 
 const require = createRequire(import.meta.url);
 const backend = fileURLToPath(new URL("../backend/", import.meta.url));
 const frontend = fileURLToPath(new URL("../frontend/dist/", import.meta.url));
-const directory = mkdtempSync(join(tmpdir(), "crosscare-release-"));
-const source = join(directory, "source.db");
-const backup = join(directory, "snapshot.db");
-const restored = join(directory, "restored.db");
+const uri = new URL(
+  process.env.MONGO_TEST_URL ??
+    "mongodb://127.0.0.1:27018/?replicaSet=crosscareLocal",
+);
+if (
+  uri.protocol !== "mongodb:" ||
+  !["127.0.0.1", "localhost"].includes(uri.hostname)
+)
+  throw new Error("MONGO_TEST_URL must target local MongoDB");
+uri.pathname = "/crosscare_release_" + randomBytes(12).toString("hex");
+const source = uri.toString();
 const credentials = {
   DEMO_PASSWORD: randomBytes(24).toString("hex"),
   JWT_SECRET: randomBytes(32).toString("hex"),
@@ -41,16 +45,15 @@ function prepareDatabase() {
     env: {
       ...process.env,
       ...credentials,
-      DATABASE_URL: "file:" + source,
+      MONGO_URL: source,
       NODE_ENV: "test",
     },
     stdio: "inherit",
   };
   const tsx = require.resolve("tsx/cli");
-  execFileSync(process.execPath, ["scripts/migrate.mjs"], config);
-  execFileSync(process.execPath, [tsx, "prisma/seed.ts"], config);
-  execFileSync(process.execPath, [tsx, "prisma/demo.ts"], config);
-  execFileSync(process.execPath, [tsx, "prisma/demo.ts"], config);
+  execFileSync(process.execPath, [tsx, "seed/seed.ts"], config);
+  execFileSync(process.execPath, [tsx, "seed/demo.ts"], config);
+  execFileSync(process.execPath, [tsx, "seed/demo.ts"], config);
 }
 
 async function startApp(database) {
@@ -64,7 +67,7 @@ async function startApp(database) {
       HOST: "127.0.0.1",
       PORT: String(port),
       FRONTEND_ORIGIN: base,
-      DATABASE_URL: "file:" + database,
+      MONGO_URL: database,
       FRONTEND_DIST: frontend,
       SERVE_FRONTEND: "true",
       NODE_ENV: "production",
@@ -245,14 +248,10 @@ async function run() {
       report.metrics.filter((metric) => metric.value !== null).length,
       18,
     );
-    // Include the last write while the source app is still running in WAL mode.
-    copyDatabase(source, backup);
-    assert.throws(() => copyDatabase(source, backup), { code: "EEXIST" });
   } finally {
     await started.stop();
   }
-  copyDatabase(backup, restored);
-  const recovered = await startApp(restored);
+  const recovered = await startApp(source);
   try {
     const response = await fetch(recovered.base + "/api/kpi/report", {
       headers: { Authorization: "Bearer " + (await token(recovered.base)) },
@@ -263,17 +262,20 @@ async function run() {
     await recovered.stop();
   }
   console.log(
-    "Release verified: production assets, portal access, six modules, 18 KPIs and SQLite restore.",
+    "Release verified: production assets, portal access, six modules, 18 KPIs and MongoDB persistence across restart.",
   );
 }
 
 try {
   await run();
-  for (const entry of readdirSync(directory))
-    unlinkSync(join(directory, entry));
-  rmdirSync(directory);
+  const connection = await mongoose.createConnection(source).asPromise();
+  try {
+    await connection.dropDatabase();
+  } finally {
+    await connection.close();
+  }
 } catch (error) {
   console.error(error);
-  console.error("Release verification database files:", directory);
+  console.error("Release verification database:", uri.pathname.slice(1));
   process.exitCode = 1;
 }

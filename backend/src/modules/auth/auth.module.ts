@@ -17,7 +17,7 @@ import { Reflector } from "@nestjs/core";
 import { JwtModule, JwtService } from "@nestjs/jwt";
 import { ApiBearerAuth, ApiProperty, ApiTags } from "@nestjs/swagger";
 import { IsEmail, IsString, Length, MaxLength } from "class-validator";
-import { Role } from "../../../generated/prisma/client";
+import { Role } from "../../database/models";
 import type { AuthenticatedRequest } from "../../common/request-user";
 import { jwtSecret } from "../../config/environment";
 import { UsersModule, UsersService } from "../users/users.module";

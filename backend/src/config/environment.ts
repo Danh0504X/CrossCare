@@ -1,12 +1,12 @@
 import "dotenv/config";
-import { resolve, sep } from "node:path";
-
-export function databaseUrl(fallback?: string) {
-  const url = process.env.DATABASE_URL ?? fallback;
-  if (!url?.startsWith("file:") || !url.slice(5).endsWith(".db")) {
-    throw new Error("DATABASE_URL must point to a SQLite .db file");
+export function mongoUrl() {
+  const uri = process.env.MONGO_URL;
+  if (!uri || !/^mongodb(?:\+srv)?:\/\/[^/]+\/[^/?]+(?:\?|$)/.test(uri)) {
+    throw new Error(
+      "Set MONGO_URL to a MongoDB connection URI with a database name",
+    );
   }
-  return "file:" + resolve(url.slice(5)).split(sep).join("/");
+  return uri;
 }
 
 export function jwtSecret() {

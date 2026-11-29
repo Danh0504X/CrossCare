@@ -1,5 +1,10 @@
 # Architecture Decisions
 
+## MongoDB · 2026-11-29
+
+- Đổi persistence sang MongoDB/Mongoose theo yêu cầu vận hành Atlas. Giữ hợp đồng dữ liệu nghiệp vụ và các transaction. Local dùng replica set riêng, Atlas dùng URI ở biến môi trường.
+- Trình nhập legacy mở SQLite chỉ đọc, chuyển kiểu BSON và giữ ID, hash, ảnh, mốc thời gian. Chỉ nhập vào MongoDB CrossCare trống.
+
 ## Phase 8 · 2026-11-29
 
 - ADR-030 bảng hỏi được quản lý bằng registry phiên bản trong mã nguồn. Câu trả lời chất lượng lưu dạng đối tượng theo mã biến cùng `questionnaireVersion`. Thống kê và KPI chỉ đọc phiên bản đang dùng. Phiên bản đã thu thập không được sửa; bảng hỏi chính thức là phiên bản mới.

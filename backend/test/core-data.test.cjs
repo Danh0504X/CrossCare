@@ -1,9 +1,6 @@
 require("reflect-metadata");
 const { Buffer, Blob } = require("node:buffer");
 const { execFileSync } = require("node:child_process");
-const { mkdtempSync, readdirSync, unlinkSync, rmdirSync } = require("node:fs");
-const { tmpdir } = require("node:os");
-const { join } = require("node:path");
 const { crc32, deflateSync } = require("node:zlib");
 const { NestFactory } = require("@nestjs/core");
 const { ValidationPipe } = require("@nestjs/common");
@@ -12,23 +9,35 @@ const { Database } = require("../dist/src/database/database.module.js");
 
 jest.setTimeout(30_000);
 
-let directory;
+const { randomUUID } = require("node:crypto");
+const { URL } = require("node:url");
+const mongoose = require("mongoose");
+let testUri;
 let app;
 let db;
 let baseUrl;
 const password = "crosscare-fixture-password";
 
 beforeAll(async () => {
-  directory = mkdtempSync(join(tmpdir(), "crosscare-test-"));
-  process.env.DATABASE_URL = "file:" + join(directory, "integration.db");
+  const uri = new URL(
+    process.env.MONGO_TEST_URL ??
+      "mongodb://127.0.0.1:27018/?replicaSet=crosscareLocal",
+  );
+  if (
+    uri.protocol !== "mongodb:" ||
+    !["127.0.0.1", "localhost"].includes(uri.hostname)
+  )
+    throw new Error("MONGO_TEST_URL must target local MongoDB");
+  uri.pathname = "/crosscare_test_" + randomUUID().replaceAll("-", "");
+  testUri = uri.toString();
+  process.env.MONGO_URL = testUri;
   process.env.JWT_SECRET = "crosscare-test-signing-secret-only";
   process.env.DEMO_PASSWORD = password;
 
   const options = { env: { ...process.env, NODE_ENV: "test" } };
-  execFileSync(process.execPath, ["scripts/migrate.mjs"], options);
   const tsx = require.resolve("tsx/cli");
-  execFileSync(process.execPath, [tsx, "prisma/seed.ts"], options);
-  execFileSync(process.execPath, [tsx, "prisma/seed.ts"], options);
+  execFileSync(process.execPath, [tsx, "seed/seed.ts"], options);
+  execFileSync(process.execPath, [tsx, "seed/seed.ts"], options);
 
   app = await NestFactory.create(AppModule, {
     logger: false,
@@ -74,10 +83,15 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await app?.close();
-  if (directory) {
-    for (const entry of readdirSync(directory))
-      unlinkSync(join(directory, entry));
-    rmdirSync(directory);
+  if (testUri) {
+    const connection = await mongoose
+      .createConnection(testUri, { serverSelectionTimeoutMS: 3000 })
+      .asPromise();
+    try {
+      await connection.dropDatabase();
+    } finally {
+      await connection.close();
+    }
   }
 });
 
@@ -655,9 +669,12 @@ test("TIM connects customer delivery requests with scoped logistics review and m
   expect(
     (await post("tim/shipments/CC-1002/eta", logistics, { date })).status,
   ).toBe(404);
-  const response = await post(path + "/requests", customer, {
-    method: "EXPRESS",
-  });
+  const attempts = await Promise.all([
+    post(path + "/requests", customer, { method: "EXPRESS" }),
+    post(path + "/requests", customer, { method: "EXPRESS" }),
+  ]);
+  expect(attempts.map((item) => item.status).sort()).toEqual([201, 409]);
+  const response = attempts.find((item) => item.status === 201);
   expect(response.status).toBe(201);
   const request = "tim/requests/" + (await response.json()).id + "/review";
   expect(
@@ -872,7 +889,7 @@ test("KPI returns all 18 values with scoped access, inclusive dates, samples and
   const start = new Date("2031-05-01T00:00:00+07:00");
   const next = new Date("2031-05-02T00:00:00+07:00");
   const day = 86400000;
-  await db.$transaction(async (tx) => {
+  await db.transaction(async (tx) => {
     await tx.accessReview.updateMany({
       where: { id: { in: reviewIds } },
       data: { createdAt: start },

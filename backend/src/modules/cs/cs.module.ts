@@ -25,12 +25,7 @@ import {
   MaxLength,
   Min,
 } from "class-validator";
-import {
-  FeedbackCategory,
-  Prisma,
-  Role,
-  SurveyKind,
-} from "../../../generated/prisma/client";
+import { FeedbackCategory, Role, SurveyKind } from "../../database/models";
 import type {
   AuthenticatedRequest,
   CurrentUser,
@@ -81,7 +76,7 @@ class OutcomeDto {
   @IsString() @Matches(/\S/) @MaxLength(1000) outcome!: string;
 }
 
-function feedbackScope(user: CurrentUser): Prisma.ServiceFeedbackWhereInput {
+function feedbackScope(user: CurrentUser): Record<string, unknown> {
   if (user.role === Role.CUSTOMER) return { userId: user.id };
   if (user.role === Role.SUPPORT_STAFF) return { order: orderScope(user) };
   return {};
@@ -153,7 +148,7 @@ class CsService {
       if (invalid) throw new BadRequestException(invalid);
     }
     try {
-      return await this.db.$transaction(async (tx) => {
+      return await this.db.transaction(async (tx) => {
         const setting = await tx.surveySetting.findUnique({
           where: { kind },
           select: { active: true },
@@ -196,7 +191,7 @@ class CsService {
             contextKey: contextId ?? "GENERAL",
             satisfaction,
             effort: effort ?? null,
-            answers: (answers as Prisma.InputJsonObject) ?? Prisma.DbNull,
+            answers: answers ?? null,
             questionnaireVersion:
               kind === "QUALITY" ? activeQuestionnaire.id : null,
             orderId: kind === "PURCHASE" ? contextId : null,
@@ -207,8 +202,10 @@ class CsService {
       });
     } catch (error) {
       if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === "P2002"
+        typeof error === "object" &&
+        error !== null &&
+        "code" in error &&
+        error.code === 11000
       )
         throw new ConflictException("Bạn đã gửi khảo sát này");
       throw error;

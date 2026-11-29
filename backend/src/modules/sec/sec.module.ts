@@ -20,7 +20,7 @@ import {
   Matches,
   MaxLength,
 } from "class-validator";
-import { PrivacyPurpose, Role } from "../../../generated/prisma/client";
+import { PrivacyPurpose, Role } from "../../database/models";
 import type {
   AuthenticatedRequest,
   CurrentUser,
@@ -122,7 +122,7 @@ class SecService {
   }
 
   async publish(dto: PublishDto) {
-    return this.db.$transaction(async (tx) => {
+    return this.db.transaction(async (tx) => {
       const current = await tx.privacyPolicy.findFirst({
         where: { purpose: dto.purpose },
         orderBy: { version: "desc" },
@@ -147,7 +147,7 @@ class SecService {
   }
 
   async consent(user: CurrentUser, policyId: string, allowed: boolean) {
-    await this.db.$transaction(async (tx) => {
+    await this.db.transaction(async (tx) => {
       const policy = await tx.privacyPolicy.findUnique({
         where: { id: policyId },
         select: { purpose: true, version: true },

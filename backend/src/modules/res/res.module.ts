@@ -24,12 +24,16 @@ import {
   MaxLength,
   Min,
 } from "class-validator";
-import { Prisma, RecoveryKind, Role } from "../../../generated/prisma/client";
+import { RecoveryKind, Role } from "../../database/models";
 import type {
   AuthenticatedRequest,
   CurrentUser,
 } from "../../common/request-user";
-import { Database, DatabaseModule } from "../../database/database.module";
+import {
+  Database,
+  DatabaseModule,
+  type TransactionStore,
+} from "../../database/database.module";
 import { AuthModule, JwtGuard, RoleGuard, Roles } from "../auth/auth.module";
 import { orderScope } from "../orders/orders.module";
 
@@ -87,7 +91,7 @@ class SelectionDto {
   decision!: "ACCEPTED" | "DECLINED";
 }
 
-function ticketScope(user: CurrentUser): Prisma.SupportTicketWhereInput {
+function ticketScope(user: CurrentUser): Record<string, unknown> {
   if (user.role === Role.SUPPORT_STAFF) return { assigneeId: user.id };
   return { order: orderScope(user) };
 }
@@ -96,12 +100,10 @@ const customerOrder = {
   id: true,
   customer: { select: { userId: true } },
 } as const;
-type NotificationOrder = Prisma.OrderGetPayload<{
-  select: typeof customerOrder;
-}>;
+type NotificationOrder = { id: string; customer: { userId: string } };
 
 function notify(
-  tx: Prisma.TransactionClient,
+  tx: TransactionStore,
   order: NotificationOrder,
   text: string,
   proactive = false,
@@ -168,7 +170,7 @@ class ResService {
   }
 
   async open(user: CurrentUser, orderId: string, dto: TicketDto) {
-    return this.db.$transaction(async (tx) => {
+    return this.db.transaction(async (tx) => {
       const order = await tx.order.findFirst({
         where: { id: orderId, AND: [orderScope(user)] },
         select: { ...customerOrder, supportId: true },
@@ -208,7 +210,7 @@ class ResService {
   }
 
   async assign(user: CurrentUser, id: string, assigneeId: string) {
-    await this.db.$transaction(async (tx) => {
+    await this.db.transaction(async (tx) => {
       const agent = await tx.user.findFirst({
         where: { id: assigneeId, role: "SUPPORT_STAFF", isActive: true },
         select: { id: true },
@@ -225,7 +227,7 @@ class ResService {
   }
 
   async message(user: CurrentUser, id: string, dto: MessageDto) {
-    await this.db.$transaction(async (tx) => {
+    await this.db.transaction(async (tx) => {
       const ticket = await tx.supportTicket.findFirst({
         where: { id, AND: [ticketScope(user)], status: { not: "RESOLVED" } },
         select: { order: { select: customerOrder } },
@@ -245,7 +247,7 @@ class ResService {
   }
 
   async propose(user: CurrentUser, id: string, dto: ProposalDto) {
-    return this.db.$transaction(async (tx) => {
+    return this.db.transaction(async (tx) => {
       const ticket = await tx.supportTicket.findFirst({
         where: { id, AND: [ticketScope(user)], status: "OPEN" },
         select: { id: true },
@@ -264,7 +266,7 @@ class ResService {
   }
 
   async review(user: CurrentUser, id: string, decision: ReviewDto["decision"]) {
-    await this.db.$transaction(async (tx) => {
+    await this.db.transaction(async (tx) => {
       const option = await tx.recoveryOption.findFirst({
         where: {
           id,
@@ -295,7 +297,7 @@ class ResService {
     id: string,
     decision: SelectionDto["decision"],
   ) {
-    await this.db.$transaction(async (tx) => {
+    await this.db.transaction(async (tx) => {
       const option = await tx.recoveryOption.findFirst({
         where: {
           id,
@@ -325,7 +327,7 @@ class ResService {
   }
 
   async resolve(user: CurrentUser, id: string) {
-    await this.db.$transaction(async (tx) => {
+    await this.db.transaction(async (tx) => {
       const ticket = await tx.supportTicket.findFirst({
         where: { id, AND: [ticketScope(user)], status: "ACCEPTED" },
         select: { order: { select: customerOrder } },

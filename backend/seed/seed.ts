@@ -1,21 +1,73 @@
 import "dotenv/config";
-import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
-import { OrderStatus, PrismaClient, Role } from "../generated/prisma/client";
-import { databaseUrl } from "../src/config/environment";
+import { OrderStatus, Role } from "../src/database/models";
+import { Database } from "../src/database/database.module";
 import { hashPassword } from "../src/modules/auth/password";
 
 async function seed() {
-  if (process.env.NODE_ENV === "production")
-    throw new Error("Demo seed is disabled in production");
+  // A hosted demo (for example on Render) may opt in explicitly; real deployments must not.
+  if (
+    process.env.NODE_ENV === "production" &&
+    process.env.ALLOW_DEMO_SEED !== "true"
+  )
+    throw new Error(
+      "Demo seed is disabled in production. Set ALLOW_DEMO_SEED=true only for a demo database.",
+    );
   const password = process.env.DEMO_PASSWORD;
   if (!password || password.length < 12 || password.length > 128)
     throw new Error("DEMO_PASSWORD must contain 12–128 characters");
   const passwordHash = await hashPassword(password);
-  const db = new PrismaClient({
-    adapter: new PrismaBetterSqlite3({ url: databaseUrl(), timeout: 5000 }),
-  });
+  const db = new Database();
+  await db.onModuleInit();
   try {
-    await db.$transaction(async (tx) => {
+    await db.transaction(async (tx) => {
+      for (const kind of ["PURCHASE", "SUPPORT", "QUALITY"]) {
+        await tx.surveySetting.upsert({
+          where: { kind },
+          create: { kind, active: true },
+          update: {},
+        });
+      }
+      if (
+        !(await tx.visualVersion.findFirst({
+          where: { active: true },
+          select: { id: true },
+        }))
+      ) {
+        await tx.visualVersion.upsert({
+          where: { id: "visual-detail-v1" },
+          create: {
+            id: "visual-detail-v1",
+            name: "Chi tiết sản phẩm",
+            layout: "DETAIL",
+            active: true,
+          },
+          update: { active: true },
+        });
+      }
+      for (const [purpose, title, description] of [
+        [
+          "SERVICE",
+          "Xử lý đơn hàng và hỗ trợ",
+          "Dùng thông tin demo để theo dõi đơn và hỗ trợ khách hàng.",
+        ],
+        [
+          "ANALYTICS",
+          "Đo lường chất lượng dịch vụ",
+          "Dùng dữ liệu demo để tổng hợp chất lượng dịch vụ.",
+        ],
+        [
+          "UPDATES",
+          "Cập nhật cải tiến dịch vụ",
+          "Nhận thông tin cập nhật về cải tiến dịch vụ trong demo.",
+        ],
+      ]) {
+        const id = "privacy-" + purpose.toLowerCase() + "-v1";
+        await tx.privacyPolicy.upsert({
+          where: { id },
+          create: { id, purpose, title, description, version: 1 },
+          update: {},
+        });
+      }
       for (const [id, name, role] of [
         ["admin", "Quản trị viên", Role.ADMIN],
         ["manager", "Quản lý chất lượng", Role.MANAGER],
@@ -120,7 +172,7 @@ async function seed() {
       }
     });
   } finally {
-    await db.$disconnect();
+    await db.onModuleDestroy();
   }
 }
 void seed().catch((error: unknown) => {

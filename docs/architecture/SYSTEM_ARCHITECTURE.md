@@ -1,5 +1,11 @@
 # Kiến trúc hệ thống
 
+## Chuyển persistence sang MongoDB
+
+Backend hiện kết nối MongoDB bằng Mongoose qua `MONGO_URL`. Hai portal và hợp đồng HTTP giữ cùng cấu trúc. Model, unique index và ánh xạ quan hệ nằm trong `backend/src/database/models.ts` và `repository.ts`. Transaction nhiều tài liệu dùng replica set local hoặc Atlas. Các mục SQLite bên dưới ghi thiết kế và kết quả kiểm thử trước khi chuyển đổi.
+
+Local dùng replica set `crosscareLocal` trên 27018. MongoDB standalone ở 27017 vẫn phục vụ độc lập. Trình nhập một lần sao chép bản ghi SQLite sang MongoDB trống và giữ nguồn chỉ đọc. [Runbook hiện hành](../operations/DEPLOYMENT.md)
+
 ## Phase 8 · Bảng hỏi có phiên bản và mã KPI
 
 Bảng hỏi được khai báo trong registry `backend/src/modules/cs/questionnaire.ts`. Mỗi phiên bản có mã (hiện là `DEMO-2026-11`, nhãn "Bảng hỏi minh họa", `official: false`), thang đo và danh sách biến quan sát có mã ổn định (RES1…TA5). Khảo sát chất lượng lưu `answers` dạng `{ "SEC2": 4, … }` cùng cột `questionnaireVersion`. API từ chối bộ câu trả lời thiếu hoặc thừa mã biến (400) và phiên bản đã cũ (409). Thống kê biến và KPI chỉ đọc phản hồi của phiên bản đang dùng.

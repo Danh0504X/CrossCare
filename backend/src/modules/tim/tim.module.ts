@@ -20,11 +20,7 @@ import {
   Matches,
   MaxLength,
 } from "class-validator";
-import {
-  DeliveryMethod,
-  OrderStatus,
-  Role,
-} from "../../../generated/prisma/client";
+import { DeliveryMethod, OrderStatus, Role } from "../../database/models";
 import type {
   AuthenticatedRequest,
   CurrentUser,
@@ -137,7 +133,7 @@ class TimService {
   }
 
   async addEvent(user: CurrentUser, id: string, dto: EventDto) {
-    await this.db.$transaction(async (tx) => {
+    await this.db.transaction(async (tx) => {
       const allowed: OrderStatus[] =
         dto.status === OrderStatus.CONFIRMED
           ? [OrderStatus.CONFIRMED]
@@ -197,7 +193,7 @@ class TimService {
   }
 
   async requestMethod(user: CurrentUser, id: string, method: DeliveryMethod) {
-    return this.db.$transaction(async (tx) => {
+    return this.db.transaction(async (tx) => {
       const order = await tx.order.findFirst({
         where: {
           id,
@@ -215,6 +211,7 @@ class TimService {
       });
       if (!order)
         throw new NotFoundException("Đơn không khả dụng để đổi phương thức");
+      await tx.order.serializeWrite({ id });
       if (method === order.deliveryMethod || order.deliveryRequests.length)
         throw new ConflictException(
           "Phương thức hiện tại hoặc yêu cầu đang chờ xử lý",
@@ -231,7 +228,7 @@ class TimService {
     id: string,
     decision: ReviewDto["decision"],
   ) {
-    await this.db.$transaction(async (tx) => {
+    await this.db.transaction(async (tx) => {
       const request = await tx.deliveryRequest.findFirst({
         where: {
           id,

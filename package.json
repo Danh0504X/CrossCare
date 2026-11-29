@@ -15,8 +15,9 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "test": "npm test -w backend",
-    "test:release": "node --experimental-sqlite scripts/verify-release.mjs",
-    "db:copy": "node --experimental-sqlite scripts/copy-db.mjs"
+    "test:release": "node scripts/verify-release.mjs",
+    "mongo:local": "node scripts/start-local-mongo.mjs",
+    "demo:setup": "node scripts/setup-demo.mjs"
   },
   "devDependencies": {
     "eslint": "^9.39.0",
@@ -28,7 +29,6 @@
     "playwright": "1.65.1"
   },
   "overrides": {
-    "effect": "3.22.5",
     "glob": "14.0.6",
     "minimatch@>=7 <11.0.1": "11.0.9"
   }

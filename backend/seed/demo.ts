@@ -1,8 +1,6 @@
 import "dotenv/config";
 import { crc32, deflateSync } from "node:zlib";
-import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
-import { PrismaClient } from "../generated/prisma/client";
-import { databaseUrl } from "../src/config/environment";
+import { Database } from "../src/database/database.module";
 
 function demoImage() {
   const width = 640;
@@ -39,13 +37,18 @@ function demoImage() {
 }
 
 async function seedDemo() {
-  if (process.env.NODE_ENV === "production")
-    throw new Error("Demo seed is disabled in production");
-  const db = new PrismaClient({
-    adapter: new PrismaBetterSqlite3({ url: databaseUrl(), timeout: 5000 }),
-  });
+  // A hosted demo (for example on Render) may opt in explicitly; real deployments must not.
+  if (
+    process.env.NODE_ENV === "production" &&
+    process.env.ALLOW_DEMO_SEED !== "true"
+  )
+    throw new Error(
+      "Demo seed is disabled in production. Set ALLOW_DEMO_SEED=true only for a demo database.",
+    );
+  const db = new Database();
+  await db.onModuleInit();
   try {
-    const created = await db.$transaction(async (tx) => {
+    const created = await db.transaction(async (tx) => {
       if (
         await tx.order.findUnique({
           where: { id: "DEMO-701" },
@@ -287,7 +290,7 @@ async function seedDemo() {
         : "Demo showcase fixture already installed.",
     );
   } finally {
-    await db.$disconnect();
+    await db.onModuleDestroy();
   }
 }
 

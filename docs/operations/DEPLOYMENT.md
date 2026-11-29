@@ -1,57 +1,40 @@
-# Vận hành bản trình diễn CrossCare
+# Vận hành CrossCare với MongoDB
 
-CrossCare có thể chạy bằng một tiến trình NestJS phục vụ cả frontend đã build và API cùng origin. SQLite cần một thư mục bền vững, có quyền đọc/ghi cho tiến trình. Ví dụ dùng PowerShell từ thư mục gốc, Node 22.12+ trên nhánh 22 hoặc Node 24, npm 11.
+Mô hình hiện tại dùng Node/NestJS và Mongoose. MongoDB có thể là replica set local hoặc Atlas. Cả hai dùng `MONGO_URL` ở backend và cần tên database trong URI. Frontend chỉ nhận `VITE_API_URL`, không nhận URI database.
 
-## Chuẩn bị và chạy
+## Chạy local
 
-1. Chạy `npm ci` và `npm run db:generate -w backend`.
-2. Tạo thư mục dữ liệu hoặc dùng ổ lưu trữ bền vững do môi trường triển khai cấp. Đặt `DATABASE_URL` là đường dẫn tuyệt đối đến tệp `.db`, `JWT_SECRET` ngẫu nhiên tối thiểu 32 ký tự và `FRONTEND_ORIGIN` bằng origin trình duyệt sẽ truy cập. Giữ các giá trị này trong biến môi trường hoặc tệp backend/.env riêng.
-3. Chạy migration và build. Ví dụ bên dưới dùng một tệp demo mới trong workspace.
+Chạy từ repository root. `mongo:local` dùng bản mongod đã cài và tạo replica set riêng chỉ nhận kết nối loopback. Có thể đặt `MONGOD_PATH` khi binary không nằm trên PATH hay thư mục cài đặt Windows mặc định.
 
 ```powershell
-New-Item -ItemType Directory -Force backend/data | Out-Null
-$env:DATABASE_URL = 'file:' + (Join-Path (Resolve-Path backend/data).Path 'release-demo.db')
-npm run db:migrate -w backend
+npm ci
+npm run mongo:local
+npm run demo:setup
+npm run dev -w backend
 ```
 
-Với database dành riêng cho trình diễn, thiết lập `DEMO_PASSWORD` trước khi chạy hai lệnh seed. Các lệnh seed chỉ chạy trong môi trường chuẩn bị demo. Lệnh thứ hai thêm hai đơn mẫu, nội dung ảnh thử nghiệm, khảo sát, sự cố, rà soát và hồ sơ để cả 18 KPI có mẫu. Chạy lại giữ trạng thái đã thao tác.
+Ở terminal khác chạy `npm run dev -w frontend`. URI local mặc định đặt trong `backend/.env`:
 
-```powershell
-npm run db:seed -w backend
-npm run db:seed:demo -w backend
-$env:VITE_API_URL = '/api'
-npm run build
-$env:NODE_ENV = 'production'
-$env:SERVE_FRONTEND = 'true'
-$env:FRONTEND_ORIGIN = 'http://127.0.0.1:3000'
-npm run start -w backend
+```dotenv
+MONGO_URL=mongodb://127.0.0.1:27018/crosscare_demo?replicaSet=crosscareLocal
 ```
 
-Mở **http://127.0.0.1:3000**. `GET /api/health` kiểm tra kết nối SQLite. Kiểm tra sâu bằng cách đăng nhập Manager, mở `/business/kpi` và lọc từ ngày 24 đến 30/11/2026. Đăng nhập Customer để xem hai đơn `DEMO-701` và `DEMO-702`. Dùng `CC-1003` khi cần thực hiện điều chỉnh, kiểm chứng và vận chuyển mới.
+Kiểm tra `GET /api/health` ở cổng backend. Nếu dùng MongoDB local trên replica set khác, thay URI và bỏ qua `mongo:local`. Lệnh này giữ dữ liệu riêng ở `backend/data/mongo-demo`.
 
-Để chạy trên hạ tầng đã cấp, giữ **một** instance backend. Đặt TLS và tên miền ở reverse proxy của hạ tầng rồi chuyển yêu cầu đến cổng ứng dụng. Dùng loopback khi proxy cùng máy, hoặc đặt `HOST=0.0.0.0` trên mạng riêng nếu proxy khác máy. Đặt `FRONTEND_ORIGIN` bằng origin HTTPS thực tế. Bản build mặc định tìm frontend/dist cạnh workspace backend; có thể đặt `FRONTEND_DIST` nếu lưu bundle ở nơi khác. Lệnh seed chỉ dành cho database demo. Swagger có trong môi trường phát triển.
+## Chuyển sang Atlas và Render
 
-## Sao lưu và phục hồi
+1. Chọn database Atlas, tạo database user có quyền đọc/ghi database đã chọn và thêm nguồn kết nối của backend vào Atlas IP access list. Đặt `MONGO_URL=mongodb+srv://…/crosscare_demo` trong môi trường backend. Tên database phải có trong URI. [Kết nối Atlas](https://www.mongodb.com/docs/atlas/driver-connection/)
+2. Với Render, giữ Root Directory là repository root để dùng lockfile chung. Build `npm ci --include=dev && npm run build -w backend`, Start `npm run start -w backend`. Đặt `HOST=0.0.0.0`, `NODE_ENV=production`, `SERVE_FRONTEND=false`, `JWT_SECRET`, `MONGO_URL`, và `FRONTEND_ORIGIN` là origin frontend chính xác. Dùng `/api/health` để kiểm tra. [Render Web Services](https://render.com/docs/web-services) · [Render monorepo](https://render.com/docs/monorepo-support)
+3. Hosting frontend build Vite với `VITE_API_URL=https://<backend>.onrender.com/api`, publish `frontend/dist` và bật SPA fallback. Các lệnh seed chỉ chạy cho database demo. Nếu cần seed trên Render, opt in qua `ALLOW_DEMO_SEED=true` và `DEMO_PASSWORD` rồi chạy hai lệnh seed có chủ đích.
 
-`db:copy` dùng SQLite `VACUUM INTO` để chụp dữ liệu đã commit, kể cả dữ liệu còn trong WAL, rồi kiểm tra toàn vẹn và khóa ngoại. Đích phải là đường dẫn `.db` mới. Lưu bản sao trên vùng lưu trữ riêng phù hợp với dữ liệu của môi trường. [Tài liệu SQLite VACUUM](https://www.sqlite.org/lang_vacuum.html)
+Khi đổi URI sang Atlas, dữ liệu local vẫn nằm ở local. Nhập bộ demo SQLite cũ vào Atlas trống hoặc dùng cơ chế sao lưu/khôi phục MongoDB để đưa dữ liệu MongoDB local hiện tại lên đích.
 
-```powershell
-npm run db:copy -- backend/data/release-demo.db backend/data/release-demo-backup.db
-npm run db:copy -- backend/data/release-demo-backup.db backend/data/release-demo-restored.db
-```
+## Nhập một lần và khôi phục
 
-Để chuyển sang bản phục hồi, dừng backend đang dùng tệp cũ, trỏ `DATABASE_URL` đến tệp phục hồi, chạy migration nếu phiên bản ứng dụng yêu cầu, rồi khởi động lại. Xác minh health, đăng nhập và đối chiếu số liệu với bản ghi trước khi chuyển. Giữ tệp gốc và bản sao để có đường quay lại.
+`npm run db:import:sqlite -w backend -- prisma/dev.db` đọc tệp cũ ở chế độ chỉ đọc và nhập vào MongoDB CrossCare trống trong transaction. Khi dùng đường dẫn khác, tính từ thư mục backend hoặc cung cấp đường dẫn tuyệt đối. Giữ bản SQLite làm bản đối chiếu.
 
-## Kiểm tra bản phát hành
+Đối với MongoDB đang vận hành, dùng backup của môi trường đích hoặc MongoDB Database Tools. Phục hồi vào database riêng trước, kiểm tra health, đăng nhập, quyền và 18 KPI rồi mới đổi URI. Restart persistence đã được kiểm tra local. Backup/restore Atlas và truy cập từ Render chưa được kiểm nghiệm trong phiên này.
 
-```powershell
-npm run db:generate -w backend
-$env:VITE_API_URL = '/api'
-npm run build
-npm run typecheck
-npm run lint
-npm test
-npm run test:release
-```
+## Kiểm tra release
 
-Windows dùng Edge có sẵn. Môi trường khác cần Chromium của Playwright (`npx playwright install chromium`), hoặc đặt `CROSSCARE_BROWSER_CHANNEL` cho trình duyệt phù hợp. Bài kiểm tra tạo database tạm, chạy migration và seed, tải bundle production và diễn tập phục hồi. Kịch bản kết thúc bằng so sánh báo cáo KPI trước và sau khởi động từ bản phục hồi.
+Chạy `npm run build`, `npm run typecheck`, `npm run lint`, `npm test` và `npm run test:release`. Hai suite runtime mặc định dùng MongoDB local trên 27018. Có thể trỏ `MONGO_TEST_URL` vào một replica set loopback khác. Bài test tự tạo database có tên riêng và dọn database kiểm thử do chính nó tạo. Edge là mặc định trên Windows. Bản cùng origin có thể chạy bằng `SERVE_FRONTEND=true` và build frontend với `VITE_API_URL=/api`.

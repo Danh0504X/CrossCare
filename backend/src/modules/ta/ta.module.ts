@@ -30,12 +30,7 @@ import {
   MaxLength,
   Min,
 } from "class-validator";
-import {
-  Prisma,
-  Role,
-  VisualIssue,
-  VisualLayout,
-} from "../../../generated/prisma/client";
+import { Role, VisualIssue, VisualLayout } from "../../database/models";
 import type {
   AuthenticatedRequest,
   CurrentUser,
@@ -83,7 +78,7 @@ const contentFields = {
   byteLength: true,
   createdAt: true,
   product: { select: { id: true, sku: true, name: true } },
-} satisfies Prisma.ProductContentSelect;
+} satisfies Record<string, unknown>;
 
 @Injectable()
 class TaService {
@@ -190,13 +185,14 @@ class TaService {
   }
 
   async review(id: string, dto: ReviewDto) {
-    await this.db.$transaction(async (tx) => {
+    await this.db.transaction(async (tx) => {
       const draft = await tx.productContent.findFirst({
         where: { id, status: "DRAFT" },
         select: { productId: true, width: true, height: true },
       });
       if (!draft)
         throw new NotFoundException("Nội dung chờ duyệt không khả dụng");
+      await tx.product.serializeWrite({ id: draft.productId });
       const localizationPassed =
         dto.localizationPassed ?? (dto.decision === "PUBLISHED" ? true : null);
       if (dto.decision === "PUBLISHED" && !localizationPassed)
@@ -236,7 +232,7 @@ class TaService {
   }
 
   async activate(id: string) {
-    await this.db.$transaction(async (tx) => {
+    await this.db.transaction(async (tx) => {
       const version = await tx.visualVersion.updateMany({
         where: { id },
         data: { active: true },
@@ -251,7 +247,7 @@ class TaService {
   }
 
   async feedback(user: CurrentUser, id: string, dto: FeedbackDto) {
-    await this.db.$transaction(async (tx) => {
+    await this.db.transaction(async (tx) => {
       const [content, version] = await Promise.all([
         tx.productContent.findFirst({
           where: { id, status: "PUBLISHED" },

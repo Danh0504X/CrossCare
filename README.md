@@ -1,6 +1,6 @@
 # CrossCare
 
-CrossCare là nguyên mẫu quản trị chất lượng dịch vụ CBEC phục vụ trình diễn khóa luận. Dữ liệu đơn hàng được giả lập và lưu trong SQLite. Hai portal dùng chung API với xác thực và phân quyền theo dữ liệu.
+CrossCare là nguyên mẫu quản trị chất lượng dịch vụ CBEC phục vụ trình diễn khóa luận. Dữ liệu đơn hàng được giả lập và lưu trong MongoDB. Hai portal dùng chung API với xác thực và phân quyền theo dữ liệu.
 
 ## Chạy local
 
@@ -8,18 +8,14 @@ Yêu cầu Node.js 22.12+ trên nhánh 22 hoặc Node.js 24 và npm 11. Mở she
 
 ```powershell
 npm ci
-if (!(Test-Path backend/.env)) { Copy-Item backend/.env.example backend/.env }
-if (!(Test-Path frontend/.env)) { Copy-Item frontend/.env.example frontend/.env }
-```
-
-Mở `backend/.env`, điền `JWT_SECRET` ngẫu nhiên tối thiểu 32 ký tự và `DEMO_PASSWORD` từ 12 đến 128 ký tự. Có thể sinh giá trị ngẫu nhiên bằng `node -p "require('node:crypto').randomBytes(32).toString('hex')"`. Các tệp môi trường được Git bỏ qua.
-
-```powershell
-npm run db:generate -w backend
-npm run db:migrate -w backend
-npm run db:seed -w backend
+npm run mongo:local
+npm run demo:setup
 npm run dev -w backend
 ```
+
+MongoDB local cần replica set để chạy transaction. `npm run mongo:local` dùng MongoDB đã cài, mở replica set riêng ở `127.0.0.1:27018` và lưu dữ liệu ở `backend/data/mongo-demo`. Dịch vụ MongoDB khác trên `27017` vẫn dùng cấu hình và dữ liệu riêng. Nếu dùng replica set đã có, đặt `MONGO_URL` phù hợp và bỏ qua lệnh khởi động này.
+
+`demo:setup` ghi `backend/.env` nếu chưa có, tạo cấu hình demo và seed idempotent. Mật khẩu mới được lưu trong `backend/.env`. Với tệp môi trường đã có, thêm `MONGO_URL=mongodb://127.0.0.1:27018/crosscare_demo?replicaSet=crosscareLocal` và giữ các giá trị `JWT_SECRET` và `DEMO_PASSWORD` hiện tại.
 
 Trong terminal thứ hai, chạy `npm run dev -w frontend`. Mở [CrossCare local](http://127.0.0.1:5173), [Swagger](http://127.0.0.1:3000/docs) hoặc [Health API](http://127.0.0.1:3000/api/health). Nếu đổi cổng, cập nhật `FRONTEND_ORIGIN` hoặc `VITE_API_URL` tương ứng.
 
@@ -33,15 +29,41 @@ Trong terminal thứ hai, chạy `npm run dev -w frontend`. Mở [CrossCare loca
 | logistics@crosscare.test | LOGISTICS_PARTNER | Business |
 | customer@crosscare.test  | CUSTOMER          | Customer |
 
-Dùng giá trị `DEMO_PASSWORD` đã khai báo khi seed lần đầu. Seed có thể chạy lại và giữ dữ liệu hiện có, bao gồm hash mật khẩu. Đường dẫn SQLite mặc định là `backend/prisma/dev.db`.
+Dùng giá trị `DEMO_PASSWORD` đã khai báo khi seed lần đầu. Seed có thể chạy lại và giữ dữ liệu hiện có, bao gồm hash mật khẩu. Database MongoDB local mặc định là `crosscare_demo`.
 
 `npm run build` biên dịch hai workspace. `npm run typecheck`, `npm run lint` và `npm test` kiểm tra TypeScript, lint và kiểm thử backend. Chạy build trước Jest. Khi chỉnh backend, chạy lại `npm run dev -w backend` để biên dịch bản mới. Frontend có hot reload.
 
 [Kiến trúc](docs/architecture/SYSTEM_ARCHITECTURE.md) · [Phạm vi](docs/requirements/PRODUCT_SCOPE.md) · [Trạng thái](docs/project-memory/PROJECT_STATE.md) · [Bàn giao](docs/project-memory/HANDOFF.md)
 
-## Nâng cấp database Phase 1
+## Cấu trúc thư mục gốc
 
-Chạy lại `npm run db:generate -w backend` và `npm run db:migrate -w backend` trước khi build và khởi động. Migration giữ nguyên bản ghi hiện có. Ngày dự kiến và ngày giao thực tế chỉ được seed khi tạo đơn mới. Bộ kiểm thử HTTP dùng SQLite tạm và tài khoản thử riêng để kiểm tra cách ly đơn hàng.
+Dự án là monorepo dùng npm workspaces (ADR-006): một lần `npm ci` cài cho cả hai ứng dụng bằng một lockfile.
+
+| Mục                                                     | Vai trò                                                                        |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `backend/`, `frontend/`                                 | Hai ứng dụng NestJS và React                                                   |
+| `scripts/`                                              | Lệnh dùng chung: `demo:setup`, khởi động MongoDB local, kiểm thử bản phát hành |
+| `docs/`                                                 | Kiến trúc, phạm vi, vận hành, Phase 08 và Project Memory                       |
+| `package.json`, `package-lock.json`                     | Khai báo workspace, lệnh gốc và lockfile duy nhất                              |
+| `eslint.config.mjs`, `.prettierignore`, `.editorconfig` | Lint và định dạng chung cho cả hai ứng dụng                                    |
+| `AGENTS.md`, `README.md`                                | Hướng dẫn làm việc và hướng dẫn chạy                                           |
+| `node_modules/`, `.npm-cache/`, `.playwright/`          | Thư mục sinh ra khi cài đặt và kiểm thử, Git bỏ qua                            |
+
+## Tách backend trên Render và frontend trên hosting riêng
+
+- Render dùng repository root cho cả workspace và lockfile. Build `npm ci --include=dev && npm run build -w backend`. Start `npm run start -w backend`. Đặt `HOST=0.0.0.0`, `NODE_ENV=production`, `SERVE_FRONTEND=false`, `JWT_SECRET`, `FRONTEND_ORIGIN` (origin frontend HTTPS chính xác) và `MONGO_URL`. Health check là `/api/health`.
+- Frontend chạy build Vite với `VITE_API_URL=https://<backend>.onrender.com/api`. Publish `frontend/dist` và bật SPA fallback về `index.html` để đường dẫn như `/business/kpi` tải lại được.
+- Khi chuyển Atlas, dùng URI `mongodb+srv://…/crosscare_demo`, cấp quyền đọc/ghi database cho database user và cấu hình IP access list cho backend. Việc đổi URI đổi database đích, nên cần nhập dữ liệu hoặc seed trên Atlas trước buổi demo. Atlas và hosting chưa được chạy trong phiên local này.
+
+## Nhập dữ liệu từ SQLite
+
+Đặt `MONGO_URL` trỏ tới database MongoDB trống rồi chạy từ repository root:
+
+```powershell
+npm run db:import:sqlite -w backend -- prisma/dev.db
+```
+
+Đường dẫn tính từ workspace backend. Trình nhập đọc SQLite ở chế độ chỉ đọc, giữ ID, quan hệ, thời gian và ảnh, và từ chối database MongoDB đã có dữ liệu CrossCare. Chỉ lệnh nhập một lần dùng thư viện SQLite tích hợp sẵn của Node.
 
 ## Kịch bản demo TIM/RES
 
@@ -67,8 +89,8 @@ Chạy lại `npm run db:generate -w backend` và `npm run db:migrate -w backend
 
 Đăng nhập bằng Manager hoặc Admin, mở **Báo cáo KPI**, chọn khoảng ngày theo giờ Việt Nam và lọc module. Bảng hiển thị kết quả, cỡ mẫu, ngưỡng và công thức. Có thể tải CSV của phần đang lọc. Quản lý có thể chỉnh ngưỡng hoặc ghi lượt rà soát phạm vi để tính SEC1.
 
-Số liệu phản ánh dữ liệu vận hành giả lập. Seed mặc định giữ trải nghiệm đi từ dữ liệu nền. Với SQLite dành riêng cho buổi trình diễn, chạy thêm `npm run db:seed:demo -w backend` để có mẫu cho cả 18 KPI. Các thao tác sau đó được lưu bình thường.
+Số liệu phản ánh dữ liệu vận hành giả lập. Seed mặc định giữ trải nghiệm đi từ dữ liệu nền. Với database MongoDB dành riêng cho buổi trình diễn, chạy thêm `npm run db:seed:demo -w backend` để có mẫu cho cả 18 KPI. Các thao tác sau đó được lưu bình thường.
 
 ## Chạy bản build và phục hồi dữ liệu
 
-Xem [Runbook triển khai](docs/operations/DEPLOYMENT.md) để chạy frontend và backend cùng origin, diễn tập sao lưu/phục hồi SQLite và kiểm tra bản phát hành trên trình duyệt. [Báo cáo tổng kết](docs/operations/RELEASE_REPORT.md) ghi kết quả của cả bảy phase.
+Xem [Runbook triển khai](docs/operations/DEPLOYMENT.md) để chạy frontend và backend cùng origin, quản lý cấu hình lưu trữ MongoDB và kiểm tra bản phát hành trên trình duyệt. [Báo cáo tổng kết](docs/operations/RELEASE_REPORT.md) ghi kết quả của cả bảy phase.

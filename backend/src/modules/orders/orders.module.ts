@@ -7,8 +7,7 @@ import {
   UseGuards,
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
-import { Role } from "../../../generated/prisma/client";
-import type { Prisma } from "../../../generated/prisma/client";
+import { Role } from "../../database/models";
 import type {
   AuthenticatedRequest,
   CurrentUser,
@@ -16,7 +15,7 @@ import type {
 import { Database, DatabaseModule } from "../../database/database.module";
 import { AuthModule, JwtGuard, RoleGuard, Roles } from "../auth/auth.module";
 
-export function orderScope(user: CurrentUser): Prisma.OrderWhereInput {
+export function orderScope(user: CurrentUser): Record<string, unknown> {
   switch (user.role) {
     case Role.ADMIN:
     case Role.MANAGER:

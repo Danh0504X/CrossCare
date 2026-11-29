@@ -1,4 +1,4 @@
-import { Role } from "../../generated/prisma/client";
+import { Role } from "../database/models";
 
 export interface CurrentUser {
   id: string;

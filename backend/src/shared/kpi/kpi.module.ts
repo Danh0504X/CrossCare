@@ -24,7 +24,7 @@ import {
   MaxLength,
   Min,
 } from "class-validator";
-import { Prisma, Role } from "../../../generated/prisma/client";
+import { Role } from "../../database/models";
 import type { AuthenticatedRequest } from "../../common/request-user";
 import { Database, DatabaseModule } from "../../database/database.module";
 import {
@@ -68,7 +68,7 @@ const measurement = (value: number | null, sample: number): Measurement => ({
 const ratio = (value: number, sample: number) =>
   measurement(sample ? value / sample : null, sample);
 
-function periodFilter(period: PeriodDto): Prisma.DateTimeFilter | undefined {
+function periodFilter(period: PeriodDto): Record<string, unknown> | undefined {
   if (period.from && period.to && period.from > period.to)
     throw new BadRequestException(
       "Ngày bắt đầu phải trước hoặc trùng ngày kết thúc",
@@ -110,79 +110,81 @@ class KpiService {
       contents,
       responses,
       targets,
-    ] = await this.db.$transaction([
-      this.db.order.findMany({
-        where: { createdAt: date },
-        select: {
-          notifications: {
-            where: { proactive: true },
-            take: 1,
-            select: { id: true },
-          },
-        },
-      }),
-      this.db.supportTicket.findMany({
-        where: { createdAt: date },
-        select: {
-          options: {
-            where: { status: { in: ["APPROVED", "ACCEPTED", "DECLINED"] } },
-            take: 1,
-            select: { id: true },
-          },
-          _count: {
-            select: {
-              messages: { where: { author: { role: Role.CUSTOMER } } },
+    ] = await this.db.transaction((tx) =>
+      Promise.all([
+        tx.order.findMany({
+          where: { createdAt: date },
+          select: {
+            notifications: {
+              where: { proactive: true },
+              take: 1,
+              select: { id: true },
             },
           },
-        },
-      }),
-      this.db.orderReceipt.findMany({
-        where: { createdAt: date },
-        select: { result: true },
-      }),
-      this.db.recoveryOption.findMany({
-        where: {
-          status: "ACCEPTED",
-          ticket: {
-            status: "RESOLVED",
-            resolvedAt: date,
-            order: { receipt: { result: { in: ["WRONG", "MISSING"] } } },
+        }),
+        tx.supportTicket.findMany({
+          where: { createdAt: date },
+          select: {
+            options: {
+              where: { status: { in: ["APPROVED", "ACCEPTED", "DECLINED"] } },
+              take: 1,
+              select: { id: true },
+            },
+            _count: {
+              select: {
+                messages: { where: { author: { role: Role.CUSTOMER } } },
+              },
+            },
           },
-        },
-        select: { costVnd: true },
-      }),
-      this.db.accessReview.findMany({
-        where: { createdAt: date },
-        select: { compliant: true },
-      }),
-      this.db.securityIncident.findMany({
-        where: { updatedAt: date, status: { in: ["VERIFIED", "DISMISSED"] } },
-        select: { status: true },
-      }),
-      this.db.order.findMany({
-        where: { status: "DELIVERED", deliveredAt: { not: null, ...date } },
-        select: {
-          createdAt: true,
-          deliveredAt: true,
-          estimatedDeliveryAt: true,
-        },
-      }),
-      this.db.productContent.findMany({
-        where: { createdAt: date },
-        select: { width: true, height: true, localizationPassed: true },
-      }),
-      this.db.surveyResponse.findMany({
-        where: { createdAt: date },
-        select: {
-          kind: true,
-          satisfaction: true,
-          effort: true,
-          answers: true,
-          questionnaireVersion: true,
-        },
-      }),
-      this.db.kpiTarget.findMany({ select: { id: true, value: true } }),
-    ]);
+        }),
+        tx.orderReceipt.findMany({
+          where: { createdAt: date },
+          select: { result: true },
+        }),
+        tx.recoveryOption.findMany({
+          where: {
+            status: "ACCEPTED",
+            ticket: {
+              status: "RESOLVED",
+              resolvedAt: date,
+              order: { receipt: { result: { in: ["WRONG", "MISSING"] } } },
+            },
+          },
+          select: { costVnd: true },
+        }),
+        tx.accessReview.findMany({
+          where: { createdAt: date },
+          select: { compliant: true },
+        }),
+        tx.securityIncident.findMany({
+          where: { updatedAt: date, status: { in: ["VERIFIED", "DISMISSED"] } },
+          select: { status: true },
+        }),
+        tx.order.findMany({
+          where: { status: "DELIVERED", deliveredAt: { not: null, ...date } },
+          select: {
+            createdAt: true,
+            deliveredAt: true,
+            estimatedDeliveryAt: true,
+          },
+        }),
+        tx.productContent.findMany({
+          where: { createdAt: date },
+          select: { width: true, height: true, localizationPassed: true },
+        }),
+        tx.surveyResponse.findMany({
+          where: { createdAt: date },
+          select: {
+            kind: true,
+            satisfaction: true,
+            effort: true,
+            answers: true,
+            questionnaireVersion: true,
+          },
+        }),
+        tx.kpiTarget.findMany({ select: { id: true, value: true } }),
+      ]),
+    );
     const surveyed = summarizeSurveys(responses);
     // Survey-based KPIs read the variable codes declared in the catalog. A code
     // missing from the active questionnaire yields "insufficient data", never a
@@ -342,8 +344,10 @@ class KpiService {
       });
     } catch (error) {
       if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === "P2002"
+        typeof error === "object" &&
+        error !== null &&
+        "code" in error &&
+        error.code === 11000
       )
         throw new ConflictException("Mã tham chiếu đã được rà soát");
       throw error;

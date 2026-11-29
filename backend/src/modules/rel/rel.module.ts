@@ -22,7 +22,7 @@ import {
   MaxLength,
   Min,
 } from "class-validator";
-import { Prisma, ReceiptResult, Role } from "../../../generated/prisma/client";
+import { ReceiptResult, Role } from "../../database/models";
 import type {
   AuthenticatedRequest,
   CurrentUser,
@@ -91,7 +91,7 @@ const orderFields = {
       seller: { select: { id: true, name: true } },
     },
   },
-} satisfies Prisma.OrderSelect;
+} satisfies Record<string, unknown>;
 
 function expected(order: {
   id: string;
@@ -148,13 +148,14 @@ class RelService {
   }
 
   async verify(user: CurrentUser, orderId: string, dto: VerificationDto) {
-    return this.db.$transaction(async (tx) => {
+    return this.db.transaction(async (tx) => {
       const order = await tx.order.findFirst({
         where: { id: orderId, AND: [orderScope(user)], status: "CONFIRMED" },
         select: orderFields,
       });
       if (!order)
         throw new NotFoundException("Đơn không khả dụng để kiểm chứng");
+      await tx.order.serializeWrite({ id: orderId });
       const target = expected(order);
       const observed = { ...details(dto), sku: dto.sku.trim() };
       const result = {
@@ -191,7 +192,7 @@ class RelService {
   }
 
   async correct(user: CurrentUser, orderId: string, dto: OrderDetailsDto) {
-    return this.db.$transaction(async (tx) => {
+    return this.db.transaction(async (tx) => {
       const order = await tx.order.findFirst({
         where: { id: orderId, AND: [orderScope(user)], status: "CONFIRMED" },
         select: {
@@ -208,6 +209,7 @@ class RelService {
       });
       if (!order)
         throw new NotFoundException("Đơn không khả dụng để điều chỉnh");
+      await tx.order.serializeWrite({ id: orderId });
       if (order.corrections.length)
         throw new ConflictException("Đơn đã có yêu cầu đang chờ");
       const desired = details(dto);
@@ -227,7 +229,7 @@ class RelService {
   }
 
   async review(user: CurrentUser, id: string, decision: ReviewDto["decision"]) {
-    await this.db.$transaction(async (tx) => {
+    await this.db.transaction(async (tx) => {
       const request = await tx.orderCorrection.findFirst({
         where: {
           id,
@@ -289,8 +291,10 @@ class RelService {
       });
     } catch (error) {
       if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === "P2002"
+        typeof error === "object" &&
+        error !== null &&
+        "code" in error &&
+        error.code === 11000
       ) {
         throw new ConflictException("Bạn đã gửi kết quả nhận hàng");
       }

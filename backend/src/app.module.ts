@@ -27,7 +27,7 @@ class HealthController {
   @Get()
   async check() {
     try {
-      await this.db.$queryRaw`SELECT 1`;
+      await this.db.ping();
     } catch {
       throw new ServiceUnavailableException("Database unavailable");
     }
