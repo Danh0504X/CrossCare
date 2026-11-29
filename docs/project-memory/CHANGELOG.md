@@ -1,5 +1,34 @@
 # Changelog
 
+## SESSION-027 · 2026-11-29
+
+- Thêm màn hình và API quản lý tài khoản dành riêng cho Admin. Hỗ trợ tạo, xem, tìm và lọc, đổi vai trò khi dữ liệu cho phép, kích hoạt và vô hiệu hóa.
+
+## SESSION-026 · 2026-11-29
+
+- Ticket hỗ trợ nhận ảnh bằng chứng PNG/JPEG. Ảnh hiển thị trong hội thoại qua API xác thực và gửi thông báo cho người liên quan theo phạm vi ticket.
+
+## SESSION-025 · 2026-11-29
+
+- Bổ sung các sự kiện hồ sơ hỗ trợ, giao nhận và an toàn, điều hướng đúng hồ sơ và đếm tất cả thông báo chưa đọc trên hai portal.
+
+## SESSION-024 · 2026-11-29
+
+- CS đưa điểm khảo sát thấp và góp ý được khách đánh dấu vào danh sách cần xem xét, gửi thông báo theo phạm vi và mở đúng phản hồi từ thông báo.
+
+## SESSION-023 · 2026-11-29
+
+- Thông báo hoàn tất hỗ trợ mở khảo sát và chọn sẵn đúng hồ sơ khi khảo sát SUPPORT đang mở. Dùng điều kiện ticket và khóa duy nhất của CS để giữ một phản hồi hợp lệ trên mỗi hồ sơ.
+
+## SESSION-022 · 2026-11-29
+
+- Ghi kết luận xác minh phản ánh nhận hàng từ ticket liên kết. Lưu người xác minh, thời điểm và ghi chú nội bộ, cập nhật REL và thông báo kết quả theo quyền.
+
+## SESSION-021 · 2026-11-29
+
+- Lưu lịch sử kiểm chứng và cảnh báo sai lệch trước vận chuyển, điều hướng từ thông báo đến đúng đơn và cho phép tạo ticket nếu cần.
+- Báo cáo sai/thiếu tạo hoặc liên kết hồ sơ, chuyển nội dung sang RES và thông báo đúng người nhận. Báo cáo đang chờ xác minh nằm ngoài thống kê sai sót đã xác minh.
+
 ## SESSION-019 · 2026-11-29
 
 - TIM → RES tạo cảnh báo giao trễ, gửi thông báo theo vai trò và cho phép chuyển một cảnh báo thành một ticket. Thêm lượt kiểm tra định kỳ cho đơn đang vận chuyển.

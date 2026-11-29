@@ -1,3 +1,4 @@
+import { Link, useSearchParams } from "react-router-dom";
 import { Empty, ErrorState, Loading } from "@/components/State";
 import { Input, Select } from "@/components/ui/controls";
 import { Card, Status } from "@/components/ui/surfaces";
@@ -24,17 +25,29 @@ const riskLabels = {
 };
 
 type Details = { variant: string; quantity: number; recipientRef: string };
-type Receipt = { result: keyof typeof receiptLabels; detail: string };
+type Receipt = {
+  reviewedAt?: string | null;
+  result: keyof typeof receiptLabels;
+  detail: string;
+  reviewStatus?: "PENDING" | "VERIFIED" | "DISMISSED" | null;
+  ticketId?: string | null;
+};
+type VerificationCheck = Details & {
+  sku: string;
+  matches: boolean;
+  checkedAt: string;
+  differences?: string[];
+};
 type Order = Details & {
   id: string;
   status: "CONFIRMED" | "IN_TRANSIT" | "DELIVERED";
   product: { sku: string; name: string; seller: { id: string; name: string } };
   verification:
-    | (Details & {
-        sku: string;
+    | (VerificationCheck & {
         valid: boolean;
-        matches: boolean;
-        checkedAt: string;
+        alertActive?: boolean;
+        alertTicketId?: string | null;
+        history?: VerificationCheck[] | null;
       })
     | null;
   corrections: (Details & { id: string; status: keyof typeof reviewLabels })[];
@@ -146,6 +159,52 @@ function OrderCard({ order, customer }: { order: Order; customer: boolean }) {
         </p>
       )}
       {!verification && <p>Chưa kiểm chứng đơn hàng.</p>}
+      {!customer && verification?.history?.length && (
+        <details>
+          <summary>Lịch sử kiểm chứng</summary>
+          <ul className="operation-list">
+            {verification.history.map((check, index) => (
+              <li key={check.checkedAt + ":" + index}>
+                <strong>
+                  {dateLabel(check.checkedAt)} ·{" "}
+                  {check.matches ? "Đã khớp" : "Có sai lệch"}
+                </strong>
+                <p>
+                  SKU {check.sku} · Biến thể {check.variant || "Mặc định"} ·{" "}
+                  {check.quantity} sản phẩm · Mã nhận {check.recipientRef}
+                </p>
+                {!!check.differences?.length && (
+                  <p>Sai lệch ở {check.differences.join(", ")}</p>
+                )}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      {!customer && verification?.alertActive && (
+        <section className="operation-section">
+          <h3>Cảnh báo sai lệch trước vận chuyển</h3>
+          <p>
+            {verification.valid
+              ? "Kiểm chứng chưa đạt."
+              : "Đang chờ kiểm chứng lại."}
+          </p>
+          {verification.alertTicketId ? (
+            <Link
+              to={
+                "/business/res?ticket=" +
+                encodeURIComponent(verification.alertTicketId)
+              }
+            >
+              Mở hồ sơ hỗ trợ
+            </Link>
+          ) : (
+            <OperationButton path={path + "/verification-ticket"}>
+              Tạo hồ sơ hỗ trợ từ cảnh báo
+            </OperationButton>
+          )}
+        </section>
+      )}
       {canModify && !customer && (
         <OperationForm
           label="Đối chiếu hàng thực tế"
@@ -213,6 +272,28 @@ function OrderCard({ order, customer }: { order: Order; customer: boolean }) {
         <p>
           <strong>{receiptLabels[order.receipt.result]}</strong>
           {order.receipt.detail && " · " + order.receipt.detail}
+          {order.receipt.reviewStatus === "PENDING" && " · Chờ xác minh"}
+          {order.receipt.reviewStatus === "VERIFIED" &&
+            " · Đã xác minh sai sót"}
+          {order.receipt.reviewStatus === "DISMISSED" &&
+            " · Báo cáo không được xác nhận"}
+          {order.receipt.reviewedAt &&
+            " · " + dateLabel(order.receipt.reviewedAt)}
+          {order.receipt.ticketId && (
+            <>
+              {" "}
+              ·{" "}
+              <Link
+                to={
+                  (customer ? "/customer" : "/business") +
+                  "/res?ticket=" +
+                  encodeURIComponent(order.receipt.ticketId)
+                }
+              >
+                Mở hồ sơ hỗ trợ
+              </Link>
+            </>
+          )}
         </p>
       )}
       {customer && order.status === "DELIVERED" && !order.receipt && (
@@ -250,6 +331,8 @@ const percent = new Intl.NumberFormat("vi-VN", {
 
 export function ReliabilityPage() {
   const { user } = useAuth();
+  const [params] = useSearchParams();
+  const selected = params.get("order");
   const customer = user?.role === "CUSTOMER";
   const manager = user?.role === "ADMIN" || user?.role === "MANAGER";
   const orders = useOperationQuery<Order[]>("/rel/orders");
@@ -264,6 +347,9 @@ export function ReliabilityPage() {
         }}
       />
     );
+  const visibleOrders = orders.data.filter(
+    (order) => !selected || order.id === selected,
+  );
   return (
     <>
       <h1>Độ tin cậy đơn hàng</h1>
@@ -303,8 +389,13 @@ export function ReliabilityPage() {
           </ul>
         </Card>
       )}
-      {orders.data.length ? (
-        orders.data.map((order) => (
+      {selected && (
+        <Link to={customer ? "/customer/rel" : "/business/rel"}>
+          Xem tất cả đơn
+        </Link>
+      )}
+      {visibleOrders.length ? (
+        visibleOrders.map((order) => (
           <OrderCard key={order.id} order={order} customer={customer} />
         ))
       ) : (

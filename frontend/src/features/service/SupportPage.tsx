@@ -1,8 +1,9 @@
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Empty, ErrorState, Loading } from "@/components/State";
 import { Input, Select } from "@/components/ui/controls";
 import { Card, Status } from "@/components/ui/surfaces";
 import { useAuth } from "@/features/auth/auth";
+import { AuthenticatedImage } from "./AuthenticatedImage";
 import {
   dateLabel,
   moneyLabel,
@@ -43,10 +44,17 @@ type Ticket = {
   subject: string;
   status: keyof typeof ticketLabels;
   assignee: Assignee | null;
+  receiptReview: {
+    result: "WRONG" | "MISSING";
+    reviewStatus: "PENDING" | "VERIFIED" | "DISMISSED";
+    reviewedAt?: string | null;
+    reviewNote?: string | null;
+  } | null;
   messages: {
     id: string;
     text: string;
     evidence: boolean;
+    imageMime?: string | null;
     createdAt: string;
     author: { name: string };
   }[];
@@ -70,6 +78,7 @@ function TicketCard({
   const customer = user?.role === "CUSTOMER";
   const manager = user?.role === "ADMIN" || user?.role === "MANAGER";
   const path = "/res/tickets/" + ticket.id;
+  const receipt = ticket.receiptReview;
   return (
     <Card className="operation-card">
       <div className="operation-heading">
@@ -82,6 +91,50 @@ function TicketCard({
         Đơn {ticket.orderId} · Phụ trách{" "}
         {ticket.assignee?.name ?? "Chưa phân công"}
       </p>
+      {receipt && (
+        <section className="operation-section">
+          <h3>Xác minh phản ánh nhận hàng</h3>
+          <p>
+            {receipt.result === "WRONG" ? "Nhận sai hàng" : "Nhận thiếu hàng"} ·{" "}
+            {receipt.reviewStatus === "PENDING"
+              ? "Chờ xác minh"
+              : receipt.reviewStatus === "VERIFIED"
+                ? "Đã xác minh sai sót"
+                : "Báo cáo không được xác nhận"}
+          </p>
+          {receipt.reviewedAt && (
+            <p>Thời điểm kết luận {dateLabel(receipt.reviewedAt)}</p>
+          )}
+          {receipt.reviewNote && <p>{receipt.reviewNote}</p>}
+          {!customer && receipt.reviewStatus === "PENDING" && (
+            <OperationForm
+              label="Lưu kết luận xác minh"
+              submit={(form) => ({
+                path: path + "/receipt-review",
+                data: {
+                  decision: form.get("decision"),
+                  note: form.get("note"),
+                },
+              })}
+            >
+              <label>
+                Kết luận
+                <Select name="decision" defaultValue="" required>
+                  <option value="" disabled>
+                    Chọn kết luận
+                  </option>
+                  <option value="VERIFIED">Xác nhận sai sót</option>
+                  <option value="DISMISSED">Không xác nhận sai sót</option>
+                </Select>
+              </label>
+              <label>
+                Ghi chú xác minh nội bộ
+                <Input name="note" maxLength={1000} required />
+              </label>
+            </OperationForm>
+          )}
+        </section>
+      )}
       {manager && ticket.status !== "RESOLVED" && assignees.length > 0 && (
         <OperationForm
           label="Phân công"
@@ -120,6 +173,12 @@ function TicketCard({
                 {message.evidence && " · Bằng chứng"}
               </small>
               <p>{message.text}</p>
+              {message.imageMime && (
+                <AuthenticatedImage
+                  path={path + "/messages/" + message.id + "/image"}
+                  alt="Ảnh bằng chứng"
+                />
+              )}
             </li>
           ))}
         </ol>
@@ -143,6 +202,26 @@ function TicketCard({
             </label>
             <label className="operation-check">
               <input name="evidence" type="checkbox" /> Đánh dấu là bằng chứng
+            </label>
+          </OperationForm>
+        )}
+        {ticket.status !== "RESOLVED" && (
+          <OperationForm
+            label="Gửi ảnh bằng chứng"
+            submit={(form) => ({ path: path + "/evidence", data: form })}
+          >
+            <label>
+              Ảnh bằng chứng (PNG/JPEG tối đa 2 MiB)
+              <Input
+                type="file"
+                name="image"
+                accept="image/png,image/jpeg"
+                required
+              />
+            </label>
+            <label>
+              Ghi chú ảnh
+              <Input name="text" maxLength={2000} />
             </label>
           </OperationForm>
         )}
@@ -253,6 +332,7 @@ export function SupportPage() {
   const { user } = useAuth();
   const [params] = useSearchParams();
   const selectedAlert = params.get("alert");
+  const selectedTicket = params.get("ticket");
   const customer = user?.role === "CUSTOMER";
   const manager = user?.role === "ADMIN" || user?.role === "MANAGER";
   const tickets = useOperationQuery<Ticket[]>("/res/tickets");
@@ -276,6 +356,9 @@ export function SupportPage() {
       />
     );
   const orders = shipments.data?.orders ?? [];
+  const visibleTickets = tickets.data?.filter(
+    (ticket) => !selectedTicket || ticket.id === selectedTicket,
+  );
   const selectOrder = (
     <label>
       Đơn hàng
@@ -393,8 +476,13 @@ export function SupportPage() {
           )}
         </Card>
       )}
-      {tickets.data?.length ? (
-        tickets.data.map((ticket) => (
+      {selectedTicket && (
+        <Link to={customer ? "/customer/res" : "/business/res"}>
+          Xem tất cả hồ sơ
+        </Link>
+      )}
+      {visibleTickets?.length ? (
+        visibleTickets.map((ticket) => (
           <TicketCard
             key={ticket.id}
             ticket={ticket}
@@ -403,7 +491,9 @@ export function SupportPage() {
         ))
       ) : (
         <Empty
-          title="Chưa có yêu cầu hỗ trợ"
+          title={
+            selectedTicket ? "Hồ sơ không khả dụng" : "Chưa có yêu cầu hỗ trợ"
+          }
           detail="Hồ sơ thuộc phạm vi tài khoản sẽ xuất hiện tại đây."
         />
       )}

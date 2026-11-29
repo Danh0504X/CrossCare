@@ -2,6 +2,18 @@
 
 ## Phase 08-C · 2026-11-29
 
+- ADMIN-01 triển khai từng nhóm dữ liệu. Quản lý tài khoản dùng guard Admin ở API và route UI. Giữ tài khoản có lịch sử, chặn đổi vai trò nếu còn liên kết theo vai trò cũ, và khóa các bản ghi quản trị theo thứ tự ổn định để giữ quyền Admin đang dùng.
+
+- RES-02 lưu một ảnh tối đa 2 MiB trực tiếp trên tin nhắn bằng chứng trong MongoDB. Danh sách ticket chỉ lấy loại ảnh. API tải ảnh riêng dùng quyền ticket và header riêng tư. Cách này giữ ảnh cùng tin nhắn mà không cần collection mới.
+
+- NOTI-02 duy trì danh sách 50 thông báo gần nhất và đếm riêng toàn bộ chưa đọc theo người nhận. Thông báo nghiệp vụ ưu tiên Manager và nhân viên có phạm vi. Admin không nhận broadcast nghiệp vụ. Ảnh bằng chứng và quản trị có sự kiện riêng khi triển khai RES-02 và ADMIN-01.
+
+- CS → cải thiện dùng điểm hài lòng hoặc mức dễ xử lý 1–2/5 và dấu chọn do khách chủ động đặt. Đây là ngưỡng vận hành demo. Thông báo góp ý chung cho phép không gắn đơn. Người phụ trách tiếp tục phân loại và quyết định nhiệm vụ.
+
+- RES → REL lưu một kết luận rõ ràng trên báo cáo gắn đúng ticket. Khóa ghi ticket bảo vệ phạm vi phân công và các lần gửi trùng. Đóng ticket, đổi trả hoặc hoàn tiền theo quy trình RES không thay cho xác minh. Ghi chú xác minh chỉ hiển thị cho người nội bộ có quyền.
+
+- REL → RES khóa ghi theo đơn trong MongoDB transaction. Cảnh báo kiểm chứng và phản ánh nhận hàng có liên kết riêng. Một đơn giữ một kết quả nhận hàng theo hợp đồng REL hiện tại. Gửi lại nguyên nội dung trả cùng liên kết, kết quả khác bị từ chối. Chỉ dùng lại ticket mở khi khớp duy nhất đơn, loại phản ánh, tác giả và nội dung.
+
 - Phiên tiếp theo đã duyệt thứ tự TIM → RES, REL → RES, RES → REL, RES → CS, CS → cải thiện rồi hoàn thiện NOTI-02. Thông báo được triển khai cùng từng luồng. TIM kiểm tra quá hạn mỗi phút qua timer NestJS và ghi sự cố theo thứ tự transaction trên từng đơn. KPI-02 tách kiểm chứng công thức kỹ thuật khỏi nghiệm thu định nghĩa và học thuật. [Phê duyệt bổ sung](../requirements/PHASE_08C_APPROVAL.md)
 
 - Người dùng xác nhận phạm vi nguyên mẫu học thuật và duyệt LINK-07, NOTI-02, RES-02 và ADMIN-01. Giữ kiến trúc và MongoDB hiện tại. Liên thông dùng service và transaction tại backend. Khảo sát sau mua dùng trạng thái giao và khóa duy nhất hiện có. [Kế hoạch](../phase-008/IMPLEMENTATION_PLAN_08C.md)

@@ -1,5 +1,84 @@
 # Ma trận truy vết yêu cầu · Phase 08
 
+## Tổng hợp hiện hành trên MongoDB · SESSION-027
+
+| Yêu cầu | Kiểm chứng kỹ thuật | Kiểm chứng nghiệp vụ | Đối chiếu học thuật |
+| --- | --- | --- | --- |
+| ADMIN-01 · Users | VERIFIED. Jest kiểm tra guard, tạo Customer có hồ sơ, email trùng, đổi vai trò, vô hiệu hóa, token cũ, liên kết nghiệp vụ và cạnh tranh giữa hai Admin. Edge kiểm tra tạo, tìm, vô hiệu hóa, Manager bị điều hướng và dữ liệu sau restart. | VERIFIED cho quản lý tài khoản. Các nhóm dữ liệu nền khác và rà quyền nghiệp vụ vẫn OPEN. | Không áp dụng. |
+| LINK-07, NOTI-02, RES-02 | Hồi quy Jest và release Edge trên MongoDB đạt. | VERIFIED theo phạm vi các phiên trước. | Giữ bảng hỏi hiện hành. |
+| KPI-02 | Release vẫn có đủ 18 KPI. | OPEN. | ACAD-01 PARTIAL. |
+
+[Nhật ký SESSION-027](../project-memory/sessions/SESSION-027.md)
+
+## Tổng hợp hiện hành trên MongoDB · SESSION-026
+
+| Yêu cầu | Kiểm chứng kỹ thuật | Kiểm chứng nghiệp vụ | Đối chiếu học thuật |
+| --- | --- | --- | --- |
+| RES-02 | VERIFIED. Jest kiểm tra giới hạn 2 MiB, HTTP 413, tệp giả ảnh, token, ghép sai ticket, người không được phân công, header riêng tư và API không trả binary trong danh sách. Edge tải lên và hiển thị PNG/JPEG, đọc dữ liệu sau restart. | VERIFIED cho khách và nhân viên có quyền trong hội thoại, kèm thông báo theo hồ sơ. | Không áp dụng. |
+| NOTI-02, LINK-07 | Hồi quy Jest và Edge trên MongoDB đạt. | VERIFIED. Có thông báo khi thêm ảnh bằng chứng. | Giữ bảng hỏi hiện hành. |
+| ADMIN-01 | Chưa thực hiện phần bổ sung. | OPEN, tiếp theo. | Không áp dụng. |
+| KPI-02 | Release xác nhận đủ 18 KPI. | OPEN. | ACAD-01 PARTIAL. |
+
+[Nhật ký SESSION-026](../project-memory/sessions/SESSION-026.md)
+
+## Tổng hợp hiện hành trên MongoDB · SESSION-025
+
+| Yêu cầu | Kiểm chứng kỹ thuật | Kiểm chứng nghiệp vụ | Đối chiếu học thuật |
+| --- | --- | --- | --- |
+| NOTI-02 | VERIFIED. Jest kiểm tra người nhận, lặp, đánh dấu theo quyền và đếm 55 mục khi danh sách chỉ trả 50. Edge mở báo cáo SEC từ thông báo và kiểm tra tổng sau đánh dấu tất cả. | VERIFIED cho các sự kiện nghiệp vụ hiện hành. Ảnh và quản trị bổ sung trong RES-02, ADMIN-01. | Không áp dụng. |
+| LINK-07 | Hồi quy Jest và Edge trên MongoDB đạt. | VERIFIED cho sáu luồng trong phạm vi Phase 08-C. | Giữ bảng hỏi hiện hành. |
+| RES-02, ADMIN-01 | Chưa triển khai phần bổ sung. | OPEN. Tiếp theo RES-02. | Không áp dụng. |
+| KPI-02 | Release xác nhận 18 KPI và MongoDB sau restart. | OPEN cho định nghĩa đã duyệt. | ACAD-01 PARTIAL. |
+
+[Nhật ký SESSION-025](../project-memory/sessions/SESSION-025.md)
+
+## Tổng hợp hiện hành trên MongoDB · SESSION-024
+
+| Yêu cầu | Kiểm chứng kỹ thuật | Kiểm chứng nghiệp vụ | Đối chiếu học thuật |
+| --- | --- | --- | --- |
+| LINK-07 · CS → cải thiện | VERIFIED. Jest kiểm tra điểm thấp, góp ý đánh dấu, gửi đồng thời và người nhận theo phạm vi. Edge mở đúng phản hồi từ thông báo, phân loại, tạo nhiệm vụ, lưu kết quả và đọc lại sau restart. | VERIFIED cho việc tiếp nhận vào danh sách xem xét và xử lý nhiệm vụ bởi nhân viên. | Ngưỡng 1–2/5 là quy tắc quản trị demo. |
+| LINK-07 · Năm luồng còn lại | Hồi quy Jest và release Edge đạt. | VERIFIED theo bằng chứng các phiên trước. LINK-07 còn mở theo dependency NOTI-02. | Giữ bảng hỏi hiện hành. |
+| NOTI-02 | Xác minh nhận thông báo có đơn và góp ý chung không có đơn. | PARTIAL, còn các sự kiện khác và tổng số chưa đọc. | Không áp dụng. |
+| KPI-02 | Release có đủ 18 KPI và dữ liệu sau restart. | OPEN. | ACAD-01 PARTIAL. |
+
+[Nhật ký SESSION-024](../project-memory/sessions/SESSION-024.md)
+
+## Tổng hợp hiện hành trên MongoDB · SESSION-023
+
+| Yêu cầu | Kiểm chứng kỹ thuật | Kiểm chứng nghiệp vụ | Đối chiếu học thuật |
+| --- | --- | --- | --- |
+| LINK-07 · RES → CS | VERIFIED. Jest kiểm tra quyền, trạng thái ticket, cấu hình mở/đóng, lời mời và phản hồi trùng. Edge mở lời mời, chọn đúng hồ sơ, gửi khảo sát và đọc lại sau restart. | VERIFIED cho lời mời và một phản hồi sau hỗ trợ trên mỗi hồ sơ hợp lệ. | Dùng câu hỏi sau tương tác hiện hành. |
+| LINK-07 · TIM → CS, TIM → RES, REL → RES, RES → REL | Hồi quy Jest và release Edge đạt. | VERIFIED theo bằng chứng các phiên trước. | Giữ bảng hỏi hiện hành. |
+| LINK-07 · CS → cải thiện | Phần tự động chưa kiểm thử. | OPEN. | ACAD-01 PARTIAL. |
+| NOTI-02 | Đã kiểm tra lời mời khảo sát dành cho khách của đơn. | PARTIAL cho toàn bộ nhóm. | Không áp dụng. |
+| KPI-02 | Release vẫn có đủ 18 KPI và so sánh kết quả qua restart. | OPEN cho đối chiếu hoàn chỉnh. | Chờ bảng hỏi chính thức. |
+
+[Nhật ký SESSION-023](../project-memory/sessions/SESSION-023.md)
+
+## Tổng hợp hiện hành trên MongoDB · SESSION-022
+
+| Yêu cầu | Kiểm chứng kỹ thuật | Kiểm chứng nghiệp vụ | Đối chiếu học thuật |
+| --- | --- | --- | --- |
+| LINK-07 · RES → REL | VERIFIED. Jest kiểm tra sai quyền, đúng liên kết, hai kết luận, gửi đồng thời, ghi chú nội bộ, một thông báo kết quả và chi phí từ đúng ticket. Edge kiểm tra lưu qua UI, khách xem trên REL và kết luận tồn tại sau restart. | VERIFIED cho xác minh rõ ràng và cập nhật nguồn sai sót/chi phí theo điều kiện hiện hành. Việc đóng ticket không làm thay đổi kết luận. | Không áp dụng. |
+| LINK-07 · TIM → CS, TIM → RES, REL → RES | Hồi quy Jest và release Edge đạt. | VERIFIED theo bằng chứng các phiên trước. | Giữ khảo sát hiện hành. |
+| LINK-07 · RES → CS, CS → cải thiện | Chưa kiểm chứng phần tự động. | OPEN. | ACAD-01 vẫn PARTIAL. |
+| NOTI-02 | Kết luận phản ánh có thông báo theo quyền và liên kết hồ sơ. | PARTIAL cho toàn bộ nhóm. | Không áp dụng. |
+| KPI-02 | Đủ 18 KPI trên release. Case thử nghiệm chỉ tăng một mẫu xác minh và cộng chi phí của ticket liên kết. | OPEN cho đối chiếu hoàn chỉnh. | Chờ bảng hỏi chính thức. |
+
+[Nhật ký SESSION-022](../project-memory/sessions/SESSION-022.md)
+
+## Tổng hợp hiện hành trên MongoDB · SESSION-021
+
+| Yêu cầu | Kiểm chứng kỹ thuật | Kiểm chứng nghiệp vụ | Đối chiếu học thuật |
+| --- | --- | --- | --- |
+| LINK-07 · REL → RES | VERIFIED. Jest kiểm tra chặn TIM, duyệt điều chỉnh và lưu lịch sử, sai quyền, yêu cầu song song, dùng lại hồ sơ đúng sự cố, loại báo cáo pending khỏi số sai sót. Edge mở đúng đơn/ticket từ thông báo và xác minh lịch sử cùng liên kết sau restart. | VERIFIED cho cảnh báo trước giao và chuyển phản ánh sai/thiếu sang RES. Kết luận xác minh thuộc RES → REL. | Không áp dụng. |
+| LINK-07 · TIM → RES và TIM → CS | Release Edge kiểm thử hồi quy trên MongoDB. | VERIFIED theo SESSION-018 và SESSION-019. | Giữ phiên bản khảo sát hiện tại. |
+| LINK-07 · RES → REL, RES → CS, CS → cải thiện | Chưa kiểm thử phần tự động được duyệt. | OPEN. | ACAD-01 PARTIAL khi có liên quan. |
+| NOTI-02 | Kiểm thử thông báo theo vai trò của TIM → RES và REL → RES. | PARTIAL. Còn các sự kiện nội bộ khác. | Không áp dụng. |
+| KPI-02 | Release có đủ 18 KPI. Bộ lọc chỉ ghi nhận sai/thiếu đã xác minh và dùng ticket liên kết cho chi phí. | OPEN. Các định nghĩa nghiệp vụ cần đổi vẫn ở backlog. | ACAD-01 PARTIAL. |
+
+[Nhật ký SESSION-021](../project-memory/sessions/SESSION-021.md) · [Nguồn dữ liệu KPI](../requirements/KPI_DEFINITION_ALIGNMENT.md)
+
 ## Tổng hợp hiện hành trên MongoDB · SESSION-019
 
 | Yêu cầu | Kiểm chứng kỹ thuật | Kiểm chứng nghiệp vụ | Đối chiếu học thuật |

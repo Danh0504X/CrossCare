@@ -1,3 +1,4 @@
+import { Link, useSearchParams } from "react-router-dom";
 import { Empty, ErrorState, Loading } from "@/components/State";
 import { Input, Select } from "@/components/ui/controls";
 import { Card, Status } from "@/components/ui/surfaces";
@@ -183,6 +184,8 @@ function ShipmentCard({
 }
 
 export function ShipmentPage() {
+  const [params] = useSearchParams();
+  const orderId = params.get("order");
   const query = useOperationQuery<Shipments>("/tim/shipments");
   if (query.isPending) return <Loading />;
   if (query.isError)
@@ -194,6 +197,9 @@ export function ShipmentPage() {
         }}
       />
     );
+  const orders = query.data.orders.filter(
+    (order) => !orderId || order.id === orderId,
+  );
   return (
     <>
       <h1>Vận chuyển và giao nhận</h1>
@@ -211,8 +217,9 @@ export function ShipmentPage() {
           )}
         </div>
       </Card>
-      {query.data.orders.length ? (
-        query.data.orders.map((order) => (
+      {orderId && <Link to="?">Xem tất cả đơn vận chuyển</Link>}
+      {orders.length ? (
+        orders.map((order) => (
           <ShipmentCard
             key={order.id}
             order={order}

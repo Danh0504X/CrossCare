@@ -2,6 +2,10 @@
 
 KPI-02 · P0 · OPEN. Mốc hoàn thành trước nghiệm thu Phase 08-D. Bảng ghi công thức hiện hành theo mã nguồn và yêu cầu trong [phê duyệt Phase 08-C](PHASE_08C_APPROVAL.md). Kiểm thử công thức hiện tại xác nhận hành vi kỹ thuật. Định nghĩa nghiệp vụ và ánh xạ nghiên cứu có tiêu chí nghiệm thu riêng.
 
+SESSION-022 lưu `reviewedAt` và `reviewedById` từ kết luận rõ ràng của RES. Báo cáo REL02 dùng kết luận theo đơn, và chi phí REL03 chỉ lấy từ ticket liên kết. Việc chuyển kỳ đo sang mốc xác minh hoặc đổi tổng chi phí sang chi phí trung bình vẫn thuộc KPI-02.
+
+SESSION-021 bổ sung `OrderReceipt.reviewStatus` và `ticketId`. REL01 vẫn cần xác nhận nguồn lịch sử lần giao đầu và quy tắc kiểm chứng. REL02 cần actor và mốc xác minh từ RES → REL để chốt kỳ đo. REL03 cần đơn vị sự cố, mốc hoàn tất và chi phí từ phương án đã chấp nhận của ticket liên kết. Báo cáo `PENDING`, `DISMISSED` và sai/thiếu cũ chưa có trạng thái xác minh ở ngoài số sai sót và chi phí. Phương án của ticket khác trên cùng đơn không được tính vào cùng báo cáo. Công thức tổng chi phí hiện hành giữ nguyên trong phiên này.
+
 | KPI | Hiện hành và nguồn | Định nghĩa được duyệt | Ảnh hưởng đến dữ liệu demo |
 | --- | --- | --- | --- |
 | RES01 | Đơn có thông báo chủ động / mọi đơn tạo trong kỳ, từ Orders và Notifications | Đơn được cập nhật chủ động / đơn cần cập nhật chủ động, tỷ lệ | Cần lưu điều kiện đủ chuẩn gồm sự kiện cần báo và thời điểm. TIM → RES hiện ghi một thông báo chủ động khi phát hiện sự cố, mẫu số công thức cũ giữ nguyên. |

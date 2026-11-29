@@ -143,7 +143,7 @@ function answersOf(score, overrides = {}) {
   };
 }
 
-function png(width, height) {
+function png(width, height, targetSize) {
   function chunk(kind, data) {
     const payload = Buffer.concat([Buffer.from(kind), data]);
     const header = Buffer.alloc(4);
@@ -156,12 +156,21 @@ function png(width, height) {
   imageHeader.writeUInt32BE(width, 0);
   imageHeader.writeUInt32BE(height, 4);
   imageHeader[8] = 8;
-  return Buffer.concat([
+  const chunks = [
     Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
     chunk("IHDR", imageHeader),
     chunk("IDAT", deflateSync(Buffer.alloc(height * (width + 1)))),
-    chunk("IEND", Buffer.alloc(0)),
-  ]);
+  ];
+  const end = chunk("IEND", Buffer.alloc(0));
+  if (targetSize) {
+    const padding = Buffer.alloc(
+      targetSize - Buffer.concat(chunks).length - end.length - 12,
+      "x",
+    );
+    padding.write("padding\0");
+    chunks.push(chunk("tEXt", padding));
+  }
+  return Buffer.concat([...chunks, end]);
 }
 
 test("TA isolates drafts, enforces image resolution and retains feedback per visual version", async () => {
@@ -377,13 +386,52 @@ test("CS scores valid survey contexts and keeps improvement feedback scoped", as
   expect(
     summary.variables.every((item) => item.mean === 4 && item.count === 1),
   ).toBe(true);
-  const feedback = await post("cs/feedback", customer, {
+  const priority = (await getJson("cs/feedback", support)).find(
+    (item) => item.surveyResponseId && item.orderId === "CC-1002",
+  );
+  expect(priority).toMatchObject({ needsReview: true, taskTitle: null });
+  expect(
+    (await getJson("notifications", support)).filter(
+      (item) => item.feedbackId === priority.id,
+    ),
+  ).toHaveLength(1);
+  const flagged = {
     orderId: "CC-1002",
     subject: "Góp ý bao bì",
     detail: "Nên có chỉ dẫn.",
-  });
+    needsReview: true,
+  };
+  const [feedback, replay] = await Promise.all([
+    post("cs/feedback", customer, flagged),
+    post("cs/feedback", customer, flagged),
+  ]);
   expect(feedback.status).toBe(201);
   const { id } = await feedback.json();
+  expect(await replay.json()).toEqual({ id });
+  for (const recipient of [manager, support]) {
+    expect(
+      (await getJson("notifications", recipient)).filter(
+        (item) => item.feedbackId === id,
+      ),
+    ).toHaveLength(1);
+  }
+  const general = await post("cs/feedback", customer, {
+    ...flagged,
+    orderId: undefined,
+    subject: "Góp ý chung cần xem xét",
+  });
+  expect(general.status).toBe(201);
+  const generalId = (await general.json()).id;
+  expect(
+    (await getJson("notifications", manager)).filter(
+      (item) => item.feedbackId === generalId,
+    ),
+  ).toEqual([expect.objectContaining({ orderId: null })]);
+  expect(
+    (await getJson("notifications", support)).some(
+      (item) => item.feedbackId === generalId,
+    ),
+  ).toBe(false);
   const path = "cs/feedback/" + id;
   expect(
     (await getJson("cs/feedback", other)).find((item) => item.id === id),
@@ -442,6 +490,32 @@ test("REL verifies actual packing, blocks discrepancies and records customer rec
   expect(checked.status).toBe(201);
   expect(await checked.json()).toEqual({ matches: false });
   expect((await movement()).status).toBe(409);
+  expect((await post(order + "/verify", manager, wrong)).status).toBe(201);
+  const verificationNotices = (await getJson("notifications", manager)).filter(
+    (row) => row.orderId === "CC-1003" && row.relDestination === "VERIFICATION",
+  );
+  expect(verificationNotices).toHaveLength(1);
+  const handoffNotices = (await getJson("notifications", logistics)).filter(
+    (row) => row.orderId === "CC-1003",
+  );
+  expect(handoffNotices).toEqual([
+    expect.objectContaining({ relDestination: "HANDOFF", ticketId: null }),
+  ]);
+  expect((await post(order + "/verification-ticket", logistics)).status).toBe(
+    403,
+  );
+  expect((await post(order + "/verification-ticket", support)).status).toBe(
+    404,
+  );
+  const conversions = await Promise.all([
+    post(order + "/verification-ticket", manager),
+    post(order + "/verification-ticket", manager),
+  ]);
+  expect(conversions.map(({ status }) => status)).toEqual([201, 201]);
+  const [converted, sameTicket] = await Promise.all(
+    conversions.map((response) => response.json()),
+  );
+  expect(sameTicket).toEqual(converted);
   const adjustment = {
     variant: "Xanh",
     quantity: 2,
@@ -476,6 +550,17 @@ test("REL verifies actual packing, blocks discrepancies and records customer rec
     sku: "BOTTLE",
   });
   expect(await matched.json()).toEqual({ matches: true });
+  const rechecked = (await getJson("rel/orders", manager)).find(
+    (item) => item.id === "CC-1003",
+  );
+  expect(rechecked.verification).toMatchObject({
+    alertActive: false,
+    history: [
+      expect.objectContaining({ matches: false, differences: ["Số lượng"] }),
+      expect.objectContaining({ matches: false }),
+      expect.objectContaining({ matches: true }),
+    ],
+  });
   expect((await movement()).status).toBe(201);
   expect(
     (
@@ -486,29 +571,57 @@ test("REL verifies actual packing, blocks discrepancies and records customer rec
     ).status,
   ).toBe(404);
   const receipt = "rel/orders/CC-1002/receipt";
+  const sellersBefore = await getJson("rel/sellers", manager);
+  const kpiBefore = (await getJson("kpi/report", manager)).metrics.filter(
+    (metric) => metric.id.startsWith("KPI_REL"),
+  );
+  const body = { result: "MISSING", detail: "Thiếu phụ kiện" };
+  const reports = await Promise.all([
+    post(receipt, customer, body),
+    post(receipt, customer, body),
+  ]);
+  expect(reports.map(({ status }) => status)).toEqual([201, 201]);
+  const [reported, replayed] = await Promise.all(
+    reports.map((response) => response.json()),
+  );
+  expect(reported).toEqual({
+    reviewStatus: "PENDING",
+    ticketId: expect.any(String),
+  });
+  expect(replayed).toEqual(reported);
   expect(
-    (
-      await post(receipt, customer, {
-        result: "MISSING",
-        detail: "Thiếu phụ kiện",
-      })
-    ).status,
-  ).toBe(201);
+    (await getJson("res/tickets", support)).find(
+      (ticket) => ticket.id === reported.ticketId,
+    ),
+  ).toMatchObject({
+    orderId: "CC-1002",
+    status: "OPEN",
+    messages: [expect.objectContaining({ text: body.detail })],
+    options: [],
+  });
+  for (const recipient of [customer, support, manager]) {
+    expect(
+      (await getJson("notifications", recipient)).filter(
+        (notice) => notice.ticketId === reported.ticketId,
+      ),
+    ).toHaveLength(1);
+  }
+  expect(
+    (await getJson("notifications", logistics)).some(
+      (notice) => notice.ticketId === reported.ticketId,
+    ),
+  ).toBe(false);
+  expect((await post(receipt, await tokenFor("other"), body)).status).toBe(404);
   expect(
     (await post(receipt, customer, { result: "CORRECT", detail: "" })).status,
   ).toBe(409);
   expect((await authenticated("rel/sellers", customer)).status).toBe(403);
-  expect(await getJson("rel/sellers", manager)).toEqual(
-    expect.arrayContaining([
-      expect.objectContaining({
-        reported: 1,
-        wrong: 0,
-        missing: 1,
-        errorRate: 1,
-        risk: "LOW_SAMPLE",
-      }),
-    ]),
-  );
+  expect(await getJson("rel/sellers", manager)).toEqual(sellersBefore);
+  expect(
+    (await getJson("kpi/report", manager)).metrics.filter((metric) =>
+      metric.id.startsWith("KPI_REL"),
+    ),
+  ).toEqual(kpiBefore);
 });
 
 test("SEC keeps choices versioned and incident details restricted to the owner and managers", async () => {
@@ -577,6 +690,21 @@ test("SEC keeps choices versioned and incident details restricted to the owner a
   });
   expect(report.status).toBe(201);
   const { id } = await report.json();
+  const duplicate = await post("sec/incidents", customer, {
+    subject: "Thông tin hiển thị",
+    description: "Cần xác minh dữ liệu hiển thị.",
+  });
+  expect(duplicate.status).toBe(201);
+  expect(await duplicate.json()).toEqual({ id });
+  const incidentNotices = async (token) =>
+    (await getJson("notifications", token)).filter(
+      (item) => item.incidentId === id,
+    );
+  expect(await incidentNotices(manager)).toEqual([
+    expect.objectContaining({ orderId: null }),
+  ]);
+  expect(await incidentNotices(support)).toEqual([]);
+  expect(await incidentNotices(other)).toEqual([]);
   expect(
     (await getJson("sec/incidents", other)).find((item) => item.id === id),
   ).toBeUndefined();
@@ -614,6 +742,7 @@ test("SEC keeps choices versioned and incident details restricted to the owner a
     outcome: "Đã xác minh",
   });
   expect(incident).not.toHaveProperty("reporter");
+  expect(await incidentNotices(customer)).toHaveLength(3);
 });
 
 test.each([
@@ -733,7 +862,13 @@ test("TIM connects customer delivery requests with scoped logistics review and m
   expect(invites).toEqual([
     expect.objectContaining({ orderId: "CC-1001", readAt: null }),
   ]);
-  expect(await getJson("notifications", logistics)).toEqual([]);
+  expect(
+    (await getJson("notifications", logistics)).filter(
+      (notice) => notice.orderId === "CC-1001",
+    ),
+  ).toEqual([
+    expect.objectContaining({ shipmentLink: true, surveyKind: null }),
+  ]);
   expect((await post("notifications/read-all", logistics)).status).toBe(201);
   expect(
     (await getJson("notifications", customer)).find(
@@ -761,6 +896,13 @@ test("RES keeps support private and connects evidence, review, choice and comple
   expect(created.status).toBe(201);
   const id = (await created.json()).id;
   const path = "res/tickets/" + id;
+  const ticketNotices = async (token) =>
+    (await getJson("notifications", token))
+      .filter((notice) => notice.ticketId === id)
+      .map(({ text }) => text);
+  expect(await ticketNotices(manager)).toEqual([
+    "Hồ sơ hỗ trợ mới có bằng chứng.",
+  ]);
   expect(
     (await post(path + "/messages", staff, { text: "Chưa được phân công" }))
       .status,
@@ -768,6 +910,17 @@ test("RES keeps support private and connects evidence, review, choice and comple
   expect((await authenticated("res/tickets", logistics)).status).toBe(403);
   expect(
     (await post(path + "/assignee", manager, { assigneeId: "support" })).status,
+  ).toBe(201);
+  expect(
+    (await post(path + "/assignee", manager, { assigneeId: "support" })).status,
+  ).toBe(201);
+  expect(
+    (
+      await post(path + "/messages", customer, {
+        text: "Bổ sung mô tả",
+        evidence: true,
+      })
+    ).status,
   ).toBe(201);
   expect(
     (await post(path + "/messages", staff, { text: "Đã xác minh" })).status,
@@ -814,6 +967,24 @@ test("RES keeps support private and connects evidence, review, choice and comple
     (await post(reship + "/choose", customer, { decision: "ACCEPTED" })).status,
   ).toBe(404);
   expect((await post(path + "/resolve", staff)).status).toBe(201);
+  expect(await ticketNotices(staff)).toEqual(
+    expect.arrayContaining([
+      "Có bằng chứng mới trong hồ sơ hỗ trợ.",
+      "Khách đã chọn phương án phục hồi.",
+      "Khách đã từ chối phương án phục hồi.",
+    ]),
+  );
+  expect(
+    (await ticketNotices(staff)).filter(
+      (text) => text === "Bạn được phân công một hồ sơ hỗ trợ.",
+    ),
+  ).toHaveLength(1);
+  expect(
+    (await ticketNotices(manager)).filter(
+      (text) => text === "Có phương án phục hồi chờ phê duyệt.",
+    ),
+  ).toHaveLength(2);
+  expect(await ticketNotices(logistics)).toEqual([]);
   const ticket = await readTicket();
   expect(ticket.status).toBe("RESOLVED");
   expect(ticket.messages).toEqual(
@@ -972,6 +1143,8 @@ test("KPI returns all 18 values with scoped access, inclusive dates, samples and
         {
           orderId: "KPI-B",
           result: "WRONG",
+          reviewStatus: "VERIFIED",
+          ticketId: "kpi-verified-ticket",
           detail: "Sai hàng",
           createdAt: start,
         },
@@ -979,6 +1152,7 @@ test("KPI returns all 18 values with scoped access, inclusive dates, samples and
     });
     const support = await tx.supportTicket.create({
       data: {
+        id: "kpi-verified-ticket",
         orderId: "KPI-B",
         subject: "Khắc phục lỗi",
         status: "RESOLVED",
@@ -1248,4 +1422,467 @@ test("TIM delay checks notify scoped recipients and convert concurrently to one 
     ).status,
   ).toBe(201);
   expect(await alerts(manager)).toEqual([]);
+});
+
+test("REL reuses an exactly matching open support ticket without merging a different issue", async () => {
+  const customer = await tokenFor("customer");
+  const id = "REL-EXISTING-TICKET";
+  await db.order.create({
+    data: {
+      id,
+      status: "DELIVERED",
+      deliveredAt: new Date(),
+      customerId: "customer-demo",
+      productId: "BAG",
+      supportId: "support",
+      totalVnd: 1,
+    },
+  });
+  const detail = "Nhận nhầm phiên bản sản phẩm";
+  const open = async (text) => {
+    const result = await post(`res/orders/${id}/tickets`, customer, {
+      subject: "Khách báo nhận sai hàng",
+      text,
+    });
+    expect(result.status).toBe(201);
+    return (await result.json()).id;
+  };
+  const correctTicket = await open(detail);
+  const unrelated = await open("Nhận nhầm màu sản phẩm khác trong đơn");
+  const report = await post(`rel/orders/${id}/receipt`, customer, {
+    result: "WRONG",
+    detail,
+  });
+  expect(report.status).toBe(201);
+  expect(await report.json()).toEqual({
+    ticketId: correctTicket,
+    reviewStatus: "PENDING",
+  });
+  expect(
+    (await getJson("res/tickets", customer))
+      .filter((ticket) => ticket.orderId === id)
+      .map((ticket) => ticket.id)
+      .sort(),
+  ).toEqual([correctTicket, unrelated].sort());
+});
+
+test("RES records one explicit receipt verdict on the linked REL report and counts only linked recovery", async () => {
+  const [customer, support, manager, logistics] = await Promise.all(
+    ["customer", "support", "manager", "logistics"].map(tokenFor),
+  );
+  const id = "RES-REL-REVIEW";
+  const otherId = id + "-DISMISSED";
+  for (const orderId of [id, otherId]) {
+    await db.order.create({
+      data: {
+        id: orderId,
+        status: "DELIVERED",
+        deliveredAt: new Date(),
+        customerId: "customer-demo",
+        productId: "BAG",
+        supportId: "support",
+        totalVnd: 1,
+      },
+    });
+  }
+  const report = async (orderId) => {
+    const result = await post(`rel/orders/${orderId}/receipt`, customer, {
+      result: "MISSING",
+      detail: "Thiếu sản phẩm",
+    });
+    expect(result.status).toBe(201);
+    return (await result.json()).ticketId;
+  };
+  const ticketId = await report(id);
+  const dismissed = await report(otherId);
+  const unrelated = await db.supportTicket.create({
+    data: { orderId: id, subject: "Sự cố khác", assigneeId: "support" },
+  });
+  const review = (ticket) => `res/tickets/${ticket}/receipt-review`;
+  const confirm = {
+    decision: "VERIFIED",
+    note: "Đối chiếu danh sách đóng gói với nội dung phản ánh",
+  };
+  expect((await post(review(ticketId), customer, confirm)).status).toBe(403);
+  expect((await post(review(ticketId), logistics, confirm)).status).toBe(403);
+  expect((await post(review(unrelated.id), support, confirm)).status).toBe(404);
+  expect(
+    (await post(review(ticketId), support, { ...confirm, note: " " })).status,
+  ).toBe(400);
+
+  for (const [ticket, costVnd] of [
+    [ticketId, 23000],
+    [unrelated.id, 90000],
+  ]) {
+    await db.supportTicket.update({
+      where: { id: ticket },
+      data: { status: "RESOLVED", resolvedAt: new Date() },
+    });
+    await db.recoveryOption.create({
+      data: {
+        ticketId: ticket,
+        kind: "RESHIP",
+        status: "ACCEPTED",
+        costVnd,
+        description: "Phương án đã được xử lý",
+      },
+    });
+  }
+  const metrics = async () => (await getJson("kpi/report", manager)).metrics;
+  const metric = (rows, suffix) =>
+    rows.find((row) => row.id === "KPI_REL" + suffix);
+  const before = await metrics();
+  expect(
+    (await getJson("rel/orders", customer)).find((row) => row.id === id).receipt
+      .reviewStatus,
+  ).toBe("PENDING");
+  const calls = await Promise.all([
+    post(review(ticketId), support, confirm),
+    post(review(ticketId), support, confirm),
+  ]);
+  expect(calls.map(({ status }) => status)).toEqual([201, 201]);
+  expect(
+    (
+      await post(review(ticketId), manager, {
+        decision: "DISMISSED",
+        note: "Kết luận khác",
+      })
+    ).status,
+  ).toBe(409);
+  expect(
+    (
+      await post(review(dismissed), manager, {
+        decision: "DISMISSED",
+        note: "Đối chiếu không xác nhận sai sót",
+      })
+    ).status,
+  ).toBe(201);
+  const rows = await getJson("rel/orders", customer);
+  expect(rows.find((row) => row.id === id).receipt).toMatchObject({
+    reviewStatus: "VERIFIED",
+    reviewedAt: expect.any(String),
+  });
+  expect(rows.find((row) => row.id === otherId).receipt.reviewStatus).toBe(
+    "DISMISSED",
+  );
+  expect(
+    await db.orderReceipt.findUnique({ where: { orderId: id } }),
+  ).toMatchObject({ reviewedById: "support", reviewNote: confirm.note });
+  const customerTicket = (await getJson("res/tickets", customer)).find(
+    (row) => row.id === ticketId,
+  );
+  expect(customerTicket.receiptReview).not.toHaveProperty("reviewNote");
+  expect(
+    (await getJson("res/tickets", support)).find((row) => row.id === ticketId)
+      .receiptReview.reviewNote,
+  ).toBe(confirm.note);
+  for (const recipient of [customer, manager]) {
+    expect(
+      (await getJson("notifications", recipient)).filter(
+        (notice) =>
+          notice.ticketId === ticketId && notice.text.startsWith("Đã xác minh"),
+      ),
+    ).toHaveLength(1);
+  }
+  const after = await metrics();
+  expect(metric(after, "02").sample).toBe(metric(before, "02").sample + 1);
+  expect(metric(after, "03").value).toBe(
+    (metric(before, "03").value ?? 0) + 23000,
+  );
+});
+
+test("RES invites the owner to one support survey after completing an eligible ticket", async () => {
+  const [customer, other, manager, logistics] = await Promise.all(
+    ["customer", "other", "manager", "logistics"].map(tokenFor),
+  );
+  const orderId = "RES-CS-SURVEY";
+  await db.order.create({
+    data: {
+      id: orderId,
+      customerId: "customer-demo",
+      productId: "BAG",
+      status: "DELIVERED",
+      totalVnd: 1,
+    },
+  });
+  const makeTicket = (subject, status) =>
+    db.supportTicket.create({
+      data: { orderId, subject, status, assigneeId: "support" },
+    });
+  const open = await makeTicket("Chưa có phương án", "OPEN");
+  const eligible = await makeTicket("Có phương án", "ACCEPTED");
+  const closedSurvey = await makeTicket("Khảo sát tắt", "ACCEPTED");
+  const resolve = (ticket, token) =>
+    post(`res/tickets/${ticket.id}/resolve`, token);
+  const survey = (ticket, token) =>
+    post("cs/surveys", token, {
+      kind: "SUPPORT",
+      contextId: ticket.id,
+      satisfaction: 5,
+      effort: 4,
+    });
+  const notices = async (token, ticket) =>
+    (await getJson("notifications", token)).filter(
+      (notice) => notice.ticketId === ticket.id,
+    );
+
+  expect((await resolve(open, manager)).status).toBe(404);
+  expect((await resolve(eligible, customer)).status).toBe(403);
+  expect((await resolve(eligible, logistics)).status).toBe(403);
+  expect((await survey(eligible, customer)).status).toBe(404);
+  const completions = await Promise.all([
+    resolve(eligible, manager),
+    resolve(eligible, manager),
+  ]);
+  const statuses = completions.map(({ status }) => status).sort();
+  expect(statuses[0]).toBe(201);
+  expect([404, 409]).toContain(statuses[1]);
+  expect(await notices(customer, eligible)).toEqual([
+    expect.objectContaining({ surveyKind: "SUPPORT", orderId }),
+  ]);
+  expect(await notices(other, eligible)).toEqual([]);
+  expect(await notices(manager, eligible)).toEqual([]);
+  expect((await survey(eligible, other)).status).toBe(404);
+  const submissions = await Promise.all([
+    survey(eligible, customer),
+    survey(eligible, customer),
+  ]);
+  expect(submissions.map(({ status }) => status).sort()).toEqual([201, 409]);
+
+  expect(
+    (await post("cs/settings/SUPPORT", manager, { active: false })).status,
+  ).toBe(201);
+  try {
+    expect((await resolve(closedSurvey, manager)).status).toBe(201);
+    expect(await notices(customer, closedSurvey)).toEqual([
+      expect.objectContaining({ surveyKind: null }),
+    ]);
+    expect((await survey(closedSurvey, customer)).status).toBe(409);
+  } finally {
+    await post("cs/settings/SUPPORT", manager, { active: true });
+  }
+});
+
+test("notification unread count includes entries beyond the latest 50 and read-all stays scoped", async () => {
+  const [other, manager] = await Promise.all([
+    tokenFor("other"),
+    tokenFor("manager"),
+  ]);
+  const count = (token) => getJson("notifications/unread-count", token);
+  const baseline = await count(manager);
+  expect((await post("notifications/read-all", other)).status).toBe(201);
+  await db.serviceNotification.createMany({
+    data: Array.from({ length: 55 }, (_, index) => ({
+      recipientId: "customer-other",
+      text: "Unread test " + index,
+    })),
+  });
+  expect(await count(other)).toEqual({ count: 55 });
+  const recent = await getJson("notifications", other);
+  expect(recent).toHaveLength(50);
+  expect(
+    (await post(`notifications/${recent[0].id}/read`, manager)).status,
+  ).toBe(201);
+  expect(await count(other)).toEqual({ count: 55 });
+  expect((await post(`notifications/${recent[0].id}/read`, other)).status).toBe(
+    201,
+  );
+  expect(await count(other)).toEqual({ count: 54 });
+  expect((await post("notifications/read-all", other)).status).toBe(201);
+  expect(await count(other)).toEqual({ count: 0 });
+  expect(await count(manager)).toEqual(baseline);
+});
+
+test("RES accepts scoped evidence, rejects invalid files and keeps image data out of the ticket list", async () => {
+  const [customer, other, staff, manager, logistics] = await Promise.all(
+    ["customer", "other", "support", "manager", "logistics"].map(tokenFor),
+  );
+  const ticket = await db.supportTicket.create({
+    data: {
+      orderId: "CC-1002",
+      subject: "Kiểm tra hình ảnh",
+      assigneeId: "support",
+    },
+  });
+  const wrongTicket = await db.supportTicket.create({
+    data: { orderId: "CC-1002", subject: "Hồ sơ khác" },
+  });
+  const path = `res/tickets/${ticket.id}`;
+  const upload = (token, content, target = path) => {
+    const body = new FormData();
+    body.set("text", "Ảnh kiện hàng nhận được");
+    if (content)
+      body.set(
+        "image",
+        new Blob([content], { type: "image/png" }),
+        "evidence.png",
+      );
+    return fetch(baseUrl + "/api/" + target + "/evidence", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + token },
+      body,
+    });
+  };
+  const picture = png(32, 24);
+  expect((await upload(customer)).status).toBe(400);
+  expect((await upload(customer, Buffer.from("not an image"))).status).toBe(
+    400,
+  );
+  expect(
+    (await upload(customer, Buffer.alloc(2 * 1024 * 1024 + 1))).status,
+  ).toBe(413);
+  expect((await upload(other, picture)).status).toBe(404);
+  expect(
+    (await upload(staff, picture, `res/tickets/${wrongTicket.id}`)).status,
+  ).toBe(404);
+  expect((await upload(logistics, picture)).status).toBe(403);
+  expect((await upload(customer, picture)).status).toBe(201);
+  const stored = (await getJson("res/tickets", customer)).find(
+    (row) => row.id === ticket.id,
+  );
+  expect(stored.messages).toEqual([
+    expect.objectContaining({
+      imageMime: "image/png",
+      evidence: true,
+      text: "Ảnh kiện hàng nhận được",
+    }),
+  ]);
+  const [message] = stored.messages;
+  expect(message).not.toHaveProperty("image");
+  const imagePath = `${path}/messages/${message.id}/image`;
+  for (const viewer of [customer, staff, manager]) {
+    const response = await authenticated(imagePath, viewer);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("image/png");
+    expect(response.headers.get("cache-control")).toContain("no-store");
+    expect(response.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(Buffer.from(await response.arrayBuffer())).toEqual(picture);
+  }
+  expect((await authenticated(imagePath, other)).status).toBe(404);
+  expect((await authenticated(imagePath, logistics)).status).toBe(403);
+  expect((await fetch(baseUrl + "/api/" + imagePath)).status).toBe(401);
+  expect(
+    (
+      await authenticated(
+        `res/tickets/${wrongTicket.id}/messages/${message.id}/image`,
+        customer,
+      )
+    ).status,
+  ).toBe(404);
+  for (const recipient of [staff, manager]) {
+    expect(
+      (await getJson("notifications", recipient)).filter(
+        (row) =>
+          row.ticketId === ticket.id &&
+          row.text.startsWith("Có ảnh bằng chứng"),
+      ),
+    ).toHaveLength(1);
+  }
+  expect((await upload(customer, png(32, 24, 2 * 1024 * 1024))).status).toBe(
+    201,
+  );
+  await db.supportTicket.update({
+    where: { id: ticket.id },
+    data: { status: "RESOLVED" },
+  });
+  expect((await upload(customer, picture)).status).toBe(404);
+  expect((await authenticated(imagePath, customer)).status).toBe(200);
+});
+
+test("only Admin can manage accounts and existing tokens follow status and role changes", async () => {
+  const [admin, manager, staff, customer] = await Promise.all(
+    ["admin", "manager", "support", "customer"].map(tokenFor),
+  );
+  const path = "admin/users";
+  const account = {
+    email: "New-Account@crosscare.test",
+    name: "Tài khoản quản trị thử",
+    role: "CUSTOMER",
+    password,
+  };
+  expect((await authenticated(path, manager)).status).toBe(403);
+  for (const token of [manager, staff, customer])
+    expect((await post(path, token, account)).status).toBe(403);
+  const created = await post(path, admin, account);
+  expect(created.status).toBe(201);
+  const row = await created.json();
+  expect(row).toEqual({
+    id: expect.any(String),
+    name: account.name,
+    role: "CUSTOMER",
+    email: account.email.toLowerCase(),
+    isActive: true,
+  });
+  expect(
+    await db.customer.findUnique({ where: { userId: row.id } }),
+  ).toMatchObject({ userId: row.id });
+  expect(
+    (await post(path, admin, { ...account, email: row.email })).status,
+  ).toBe(409);
+  expect(
+    (await getJson(path, admin)).find((item) => item.id === row.id),
+  ).toEqual(row);
+  const userToken = await tokenFor("new-account");
+  const edit = {
+    email: row.email,
+    name: "Tên đã sửa",
+    role: "MANAGER",
+    isActive: true,
+  };
+  expect((await post(path + "/" + row.id, manager, edit)).status).toBe(403);
+  expect((await post(path + "/" + row.id, admin, edit)).status).toBe(201);
+  expect(await getJson("auth/me", userToken)).toMatchObject({
+    role: "MANAGER",
+    name: edit.name,
+  });
+  expect(
+    (await post(path + "/" + row.id, admin, { ...edit, isActive: false }))
+      .status,
+  ).toBe(201);
+  expect((await authenticated("auth/me", userToken)).status).toBe(401);
+  expect((await login(row.email)).status).toBe(401);
+  expect((await post(path + "/" + row.id, admin, edit)).status).toBe(201);
+  expect((await login(row.email)).status).toBe(200);
+  expect(
+    (
+      await post(path + "/admin", admin, {
+        ...edit,
+        email: "admin@crosscare.test",
+      })
+    ).status,
+  ).toBe(409);
+  expect(
+    (
+      await post(path + "/support", admin, {
+        ...edit,
+        email: "support@crosscare.test",
+      })
+    ).status,
+  ).toBe(409);
+  expect(
+    (
+      await post(path + "/customer", admin, {
+        ...edit,
+        email: "customer@crosscare.test",
+      })
+    ).status,
+  ).toBe(409);
+  expect(
+    (await post(path + "/" + row.id, admin, { ...edit, role: "ADMIN" })).status,
+  ).toBe(201);
+  const competing = await Promise.all([
+    post(path + "/" + row.id, admin, edit),
+    post(path + "/admin", userToken, {
+      ...edit,
+      email: "admin@crosscare.test",
+      name: "Quản trị viên",
+    }),
+  ]);
+  expect(competing.map(({ status }) => status).sort()).toEqual([201, 403]);
+  expect(
+    await db.user.findMany({
+      where: { role: "ADMIN", isActive: true },
+      select: { id: true },
+    }),
+  ).toHaveLength(1);
 });

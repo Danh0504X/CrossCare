@@ -1,17 +1,24 @@
 import {
   Body,
+  BadRequestException,
   ConflictException,
   Controller,
   Get,
+  Header,
   Injectable,
   Module,
   NotFoundException,
   Param,
+  PayloadTooLargeException,
   Post,
   Req,
+  StreamableFile,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from "@nestjs/common";
-import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
+import { ApiBearerAuth, ApiConsumes, ApiTags } from "@nestjs/swagger";
+import { FileInterceptor } from "@nestjs/platform-express";
 import {
   IsBoolean,
   IsEnum,
@@ -37,6 +44,8 @@ import {
 import { AuthModule, JwtGuard, RoleGuard, Roles } from "../auth/auth.module";
 import { orderScope } from "../orders/orders.module";
 import { hasDeliveryRisk } from "./delivery-delay";
+import { notifyStaff } from "../../shared/notifications/notify";
+import { imageLimit, inspectImage } from "../ta/image";
 
 const managers = [Role.ADMIN, Role.MANAGER] as const;
 const staff = [...managers, Role.SUPPORT_STAFF] as const;
@@ -51,6 +60,13 @@ class MessageDto {
   @IsOptional()
   @IsBoolean()
   evidence?: boolean;
+}
+
+class EvidencePhotoDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  text?: string;
 }
 
 class TicketDto extends MessageDto {
@@ -90,6 +106,16 @@ class ReviewDto {
 class SelectionDto {
   @IsIn(["ACCEPTED", "DECLINED"])
   decision!: "ACCEPTED" | "DECLINED";
+}
+
+class ReceiptReviewDto {
+  @IsIn(["VERIFIED", "DISMISSED"])
+  decision!: "VERIFIED" | "DISMISSED";
+
+  @IsString()
+  @Matches(/\S/)
+  @MaxLength(1000)
+  note!: string;
 }
 
 function ticketScope(user: CurrentUser): Record<string, unknown> {
@@ -180,8 +206,8 @@ class ResService {
     });
   }
 
-  list(user: CurrentUser) {
-    return this.db.supportTicket.findMany({
+  async list(user: CurrentUser) {
+    const tickets = await this.db.supportTicket.findMany({
       where: ticketScope(user),
       orderBy: [{ createdAt: "desc" }, { id: "asc" }],
       select: {
@@ -190,6 +216,19 @@ class ResService {
         subject: true,
         status: true,
         createdAt: true,
+        order: {
+          select: {
+            receipt: {
+              select: {
+                ticketId: true,
+                result: true,
+                reviewStatus: true,
+                reviewedAt: true,
+                ...(user.role !== Role.CUSTOMER ? { reviewNote: true } : {}),
+              },
+            },
+          },
+        },
         assignee: { select: { id: true, name: true } },
         messages: {
           orderBy: [{ createdAt: "asc" }, { id: "asc" }],
@@ -197,6 +236,7 @@ class ResService {
             id: true,
             text: true,
             evidence: true,
+            imageMime: true,
             createdAt: true,
             author: { select: { name: true } },
           },
@@ -216,6 +256,94 @@ class ResService {
           },
         },
       },
+    });
+    return tickets.map(({ order, ...ticket }) => ({
+      ...ticket,
+      receiptReview:
+        order.receipt?.ticketId === ticket.id && order.receipt.reviewStatus
+          ? order.receipt
+          : null,
+    }));
+  }
+
+  async reviewReceipt(user: CurrentUser, id: string, dto: ReceiptReviewDto) {
+    return this.db.transaction(async (tx) => {
+      const ticket = await tx.supportTicket.findFirst({
+        where: { id, AND: [ticketScope(user)] },
+        select: {
+          assigneeId: true,
+          order: {
+            select: {
+              ...customerOrder,
+              receipt: {
+                select: {
+                  ticketId: true,
+                  result: true,
+                  reviewStatus: true,
+                  reviewNote: true,
+                },
+              },
+            },
+          },
+        },
+      });
+      const receipt = ticket?.order.receipt;
+      if (
+        !ticket ||
+        !receipt ||
+        receipt.ticketId !== id ||
+        !receipt.reviewStatus ||
+        receipt.result === "CORRECT"
+      )
+        throw new NotFoundException(
+          "Không có phản ánh nhận sai hoặc thiếu liên kết với hồ sơ này",
+        );
+      await tx.supportTicket.serializeWrite({ id });
+      const note = dto.note.trim();
+      if (receipt.reviewStatus !== "PENDING") {
+        if (
+          receipt.reviewStatus === dto.decision &&
+          receipt.reviewNote === note
+        )
+          return { reviewStatus: receipt.reviewStatus };
+        throw new ConflictException("Phản ánh đã có kết luận xác minh");
+      }
+      await tx.orderReceipt.update({
+        where: { orderId: ticket.order.id },
+        data: {
+          reviewStatus: dto.decision,
+          reviewNote: note,
+          reviewedAt: new Date(),
+          reviewedById: user.id,
+        },
+      });
+      const recipients = await tx.user.findMany({
+        where: {
+          id: { not: user.id },
+          isActive: true,
+          OR: [
+            { role: Role.MANAGER },
+            { role: Role.SUPPORT_STAFF, AND: [{ id: ticket.assigneeId }] },
+          ],
+        },
+        select: { id: true },
+      });
+      const text =
+        dto.decision === "VERIFIED"
+          ? "Đã xác minh sai sót trong phản ánh nhận hàng."
+          : "Kết quả kiểm tra chưa xác nhận sai sót trong phản ánh nhận hàng.";
+      await tx.serviceNotification.createMany({
+        data: [
+          ...recipients.map(({ id }) => id),
+          ticket.order.customer.userId,
+        ].map((recipientId) => ({
+          orderId: ticket.order.id,
+          recipientId,
+          ticketId: id,
+          text,
+        })),
+      });
+      return { reviewStatus: dto.decision };
     });
   }
 
@@ -249,11 +377,26 @@ class ResService {
         },
         select: { id: true },
       });
-      await notify(
-        tx,
-        order,
-        "Yêu cầu hỗ trợ đã được ghi nhận: " + dto.subject.trim(),
-      );
+      await tx.serviceNotification.create({
+        data: {
+          orderId,
+          ticketId: ticket.id,
+          recipientId: order.customer.userId,
+          text: "Yêu cầu hỗ trợ đã được ghi nhận: " + dto.subject.trim(),
+        },
+      });
+      await notifyStaff(tx, {
+        actorId: user.id,
+        managers: true,
+        supportId: order.supportId,
+        notice: {
+          orderId,
+          ticketId: ticket.id,
+          text: dto.evidence
+            ? "Hồ sơ hỗ trợ mới có bằng chứng."
+            : "Có hồ sơ hỗ trợ mới.",
+        },
+      });
       return ticket;
     });
   }
@@ -275,32 +418,108 @@ class ResService {
       });
       if (!agent)
         throw new NotFoundException("Nhân viên hỗ trợ không khả dụng");
-      const updated = await tx.supportTicket.updateMany({
+      await tx.user.serializeWrite({ id: assigneeId });
+      const ticket = await tx.supportTicket.findFirst({
         where: { id, AND: [ticketScope(user)], status: { not: "RESOLVED" } },
-        data: { assigneeId },
+        select: { orderId: true, assigneeId: true },
       });
-      if (!updated.count)
+      if (!ticket)
         throw new NotFoundException("Không tìm thấy yêu cầu hỗ trợ đang xử lý");
+      if (ticket.assigneeId === assigneeId) return;
+      await tx.supportTicket.serializeWrite({ id });
+      await tx.supportTicket.update({ where: { id }, data: { assigneeId } });
+      await notifyStaff(tx, {
+        actorId: user.id,
+        supportId: assigneeId,
+        notice: {
+          orderId: ticket.orderId,
+          ticketId: id,
+          text: "Bạn được phân công một hồ sơ hỗ trợ.",
+        },
+      });
     });
   }
 
-  async message(user: CurrentUser, id: string, dto: MessageDto) {
+  uploadEvidence(
+    user: CurrentUser,
+    id: string,
+    dto: EvidencePhotoDto,
+    file?: { buffer: Buffer },
+  ) {
+    if (!file) throw new BadRequestException("Hãy chọn ảnh bằng chứng");
+    if (file.buffer.length > imageLimit)
+      throw new PayloadTooLargeException("Ảnh bằng chứng tối đa 2 MiB");
+    const { mime } = inspectImage(file.buffer);
+    return this.message(
+      user,
+      id,
+      { text: dto.text?.trim() || "Ảnh bằng chứng", evidence: true },
+      {
+        image: Uint8Array.from(file.buffer),
+        imageMime: mime,
+      },
+    );
+  }
+
+  async evidenceImage(user: CurrentUser, ticketId: string, messageId: string) {
+    const message = await this.db.ticketMessage.findFirst({
+      where: {
+        id: messageId,
+        ticketId,
+        ticket: ticketScope(user),
+        imageMime: { not: null },
+      },
+      select: { image: true, imageMime: true },
+    });
+    if (!message?.image || !message.imageMime)
+      throw new NotFoundException("Không tìm thấy ảnh bằng chứng");
+    return new StreamableFile(message.image, {
+      type: message.imageMime,
+      disposition: "inline",
+    });
+  }
+
+  async message(
+    user: CurrentUser,
+    id: string,
+    dto: MessageDto,
+    photo?: { image: Uint8Array; imageMime: string },
+  ) {
     await this.db.transaction(async (tx) => {
       const ticket = await tx.supportTicket.findFirst({
         where: { id, AND: [ticketScope(user)], status: { not: "RESOLVED" } },
-        select: { order: { select: customerOrder } },
+        select: { assigneeId: true, order: { select: customerOrder } },
       });
       if (!ticket) throw new NotFoundException("Yêu cầu hỗ trợ không khả dụng");
+      await tx.supportTicket.serializeWrite({ id });
       await tx.ticketMessage.create({
         data: {
           ticketId: id,
           authorId: user.id,
           text: dto.text.trim(),
           evidence: dto.evidence,
+          ...photo,
         },
       });
+      const notice = {
+        orderId: ticket.order.id,
+        ticketId: id,
+        text: photo
+          ? "Có ảnh bằng chứng mới trong hồ sơ hỗ trợ."
+          : dto.evidence
+            ? "Có bằng chứng mới trong hồ sơ hỗ trợ."
+            : "Có phản hồi mới cho yêu cầu hỗ trợ.",
+      };
       if (user.role !== Role.CUSTOMER)
-        await notify(tx, ticket.order, "Có phản hồi mới cho yêu cầu hỗ trợ.");
+        await tx.serviceNotification.create({
+          data: { ...notice, recipientId: ticket.order.customer.userId },
+        });
+      await notifyStaff(tx, {
+        actorId: user.id,
+        managers: true,
+        supportId: ticket.assigneeId,
+        notice,
+      });
     });
   }
 
@@ -308,18 +527,35 @@ class ResService {
     return this.db.transaction(async (tx) => {
       const ticket = await tx.supportTicket.findFirst({
         where: { id, AND: [ticketScope(user)], status: "OPEN" },
-        select: { id: true },
+        select: { orderId: true },
       });
       if (!ticket) throw new NotFoundException("Yêu cầu hỗ trợ không còn mở");
-      return tx.recoveryOption.create({
-        data: {
-          ticketId: id,
-          kind: dto.kind,
-          description: dto.description.trim(),
-          costVnd: dto.costVnd,
-        },
+      await tx.supportTicket.serializeWrite({ id });
+      const data = {
+        ticketId: id,
+        kind: dto.kind,
+        description: dto.description.trim(),
+        costVnd: dto.costVnd,
+      };
+      const pending = await tx.recoveryOption.findFirst({
+        where: { ...data, status: "PROPOSED" },
         select: { id: true },
       });
+      if (pending) return pending;
+      const option = await tx.recoveryOption.create({
+        data,
+        select: { id: true },
+      });
+      await notifyStaff(tx, {
+        actorId: user.id,
+        managers: true,
+        notice: {
+          orderId: ticket.orderId,
+          ticketId: id,
+          text: "Có phương án phục hồi chờ phê duyệt.",
+        },
+      });
+      return option;
     });
   }
 
@@ -331,7 +567,10 @@ class ResService {
           status: "PROPOSED",
           ticket: { AND: [ticketScope(user)], status: "OPEN" },
         },
-        select: { ticket: { select: { order: { select: customerOrder } } } },
+        select: {
+          ticketId: true,
+          ticket: { select: { order: { select: customerOrder } } },
+        },
       });
       if (!option)
         throw new NotFoundException("Phương án không khả dụng để duyệt");
@@ -342,11 +581,14 @@ class ResService {
       if (!updated.count)
         throw new ConflictException("Phương án đã được xử lý");
       if (decision === "APPROVED")
-        await notify(
-          tx,
-          option.ticket.order,
-          "Có phương án phục hồi dịch vụ để bạn lựa chọn.",
-        );
+        await tx.serviceNotification.create({
+          data: {
+            orderId: option.ticket.order.id,
+            ticketId: option.ticketId,
+            recipientId: option.ticket.order.customer.userId,
+            text: "Có phương án phục hồi dịch vụ để bạn lựa chọn.",
+          },
+        });
     });
   }
 
@@ -362,7 +604,10 @@ class ResService {
           status: "APPROVED",
           ticket: { AND: [ticketScope(user)], status: "OPEN" },
         },
-        select: { ticketId: true },
+        select: {
+          ticketId: true,
+          ticket: { select: { orderId: true, assigneeId: true } },
+        },
       });
       if (!option) throw new NotFoundException("Phương án không khả dụng");
       if (decision === "ACCEPTED") {
@@ -381,6 +626,19 @@ class ResService {
       });
       if (!updated.count)
         throw new ConflictException("Phương án đã được xử lý");
+      await notifyStaff(tx, {
+        actorId: user.id,
+        managers: true,
+        supportId: option.ticket.assigneeId,
+        notice: {
+          orderId: option.ticket.orderId,
+          ticketId: option.ticketId,
+          text:
+            decision === "ACCEPTED"
+              ? "Khách đã chọn phương án phục hồi."
+              : "Khách đã từ chối phương án phục hồi.",
+        },
+      });
     });
   }
 
@@ -398,11 +656,21 @@ class ResService {
       });
       if (!updated.count)
         throw new ConflictException("Yêu cầu hỗ trợ đã hoàn tất");
-      await notify(
-        tx,
-        ticket.order,
-        "Phương án phục hồi đã hoàn tất trong môi trường giả lập.",
-      );
+      const survey = await tx.surveySetting.findUnique({
+        where: { kind: "SUPPORT" },
+        select: { active: true },
+      });
+      await tx.serviceNotification.create({
+        data: {
+          orderId: ticket.order.id,
+          recipientId: ticket.order.customer.userId,
+          ticketId: id,
+          surveyKind: survey?.active ? "SUPPORT" : null,
+          text: survey?.active
+            ? "Phương án phục hồi đã hoàn tất. Mời bạn đánh giá trải nghiệm sau hỗ trợ."
+            : "Phương án phục hồi đã hoàn tất trong môi trường giả lập.",
+        },
+      });
     });
   }
 }
@@ -476,6 +744,40 @@ class ResController {
     return this.res.message(req.user, id, body);
   }
 
+  @ApiConsumes("multipart/form-data")
+  @UseInterceptors(
+    FileInterceptor("image", {
+      limits: {
+        // Leave room for the service's inclusive 2 MiB check.
+        fileSize: imageLimit + 1,
+        files: 1,
+        fields: 1,
+        fieldSize: 8000,
+        parts: 3,
+      },
+    }),
+  )
+  @Post("tickets/:id/evidence")
+  uploadEvidence(
+    @Req() req: AuthenticatedRequest,
+    @Param("id") id: string,
+    @Body() body: EvidencePhotoDto,
+    @UploadedFile() file?: { buffer: Buffer },
+  ) {
+    return this.res.uploadEvidence(req.user, id, body, file);
+  }
+
+  @Header("Cache-Control", "private, no-store")
+  @Header("X-Content-Type-Options", "nosniff")
+  @Get("tickets/:id/messages/:messageId/image")
+  evidenceImage(
+    @Req() req: AuthenticatedRequest,
+    @Param("id") id: string,
+    @Param("messageId") messageId: string,
+  ) {
+    return this.res.evidenceImage(req.user, id, messageId);
+  }
+
   @Roles(...staff)
   @Post("tickets/:id/options")
   propose(
@@ -510,6 +812,16 @@ class ResController {
   @Post("tickets/:id/resolve")
   resolve(@Req() req: AuthenticatedRequest, @Param("id") id: string) {
     return this.res.resolve(req.user, id);
+  }
+
+  @Roles(...staff)
+  @Post("tickets/:id/receipt-review")
+  reviewReceipt(
+    @Req() req: AuthenticatedRequest,
+    @Param("id") id: string,
+    @Body() body: ReceiptReviewDto,
+  ) {
+    return this.res.reviewReceipt(req.user, id, body);
   }
 }
 

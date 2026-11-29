@@ -1,5 +1,19 @@
 # Known Issues
 
+SESSION-027: Quản lý tài khoản đã tách riêng cho Admin. Các quyền nghiệp vụ Admin kế thừa hiện tại và CRUD độc lập cho Customers, Orders, Products, Sellers, Logistics Partners, Shipping Options và KPI Targets còn thuộc ADMIN-01. Bộ lọc danh sách tài khoản chạy trên dữ liệu demo đã tải.
+
+SESSION-026: Ảnh bằng chứng dùng kiểm tra loại tệp và kích thước theo header của bộ kiểm tra TA. Mỗi tin nhắn ảnh nhận một tệp. Ticket đã hoàn tất vẫn xem được ảnh trong quyền hiện hành, nhưng không nhận ảnh mới.
+
+SESSION-025: Tổng số chưa đọc đã bao gồm cả các mục vượt ngoài 50 thông báo gần nhất. Danh sách chưa có phân trang lịch sử. Bằng chứng dạng ảnh sẽ phát sinh thông báo khi thực hiện RES-02. Sự kiện quản trị Admin thuộc ADMIN-01.
+
+SESSION-024: Ưu tiên xem xét áp dụng cho phản hồi mới theo ngưỡng 1–2/5 hoặc dấu chọn do khách đặt. Góp ý lịch sử giữ trạng thái cũ. Số chưa đọc vượt giới hạn 50 mục trong danh sách vẫn thuộc NOTI-02.
+
+SESSION-023: Hồ sơ hoàn tất khi khảo sát SUPPORT đang đóng vẫn có thông báo hoàn tất. Bật lại khảo sát cho phép trả lời qua trang CS theo điều kiện hiện có. Hệ thống không gửi lại lời mời cho hồ sơ đã hoàn tất.
+
+SESSION-022: Kết luận đã lưu không sửa qua luồng RES → REL. Phản ánh còn chờ có thể được xác minh sau khi hoàn tất ticket. Chưa có quy trình mở lại kết luận. Dữ liệu lịch sử thiếu nguồn xác minh giữ nguyên, và KPI-02 tiếp tục theo dõi kỳ đo và công thức chính thức.
+
+SESSION-021: Báo cáo sai/thiếu lưu `PENDING` và liên kết ticket. Chuyển sang `VERIFIED`/`DISMISSED` thuộc RES → REL. Dữ liệu sai/thiếu cũ thiếu trạng thái xác minh giữ nguyên và nằm ngoài thống kê sai sót. Thống kê khắc phục chỉ nhận phương án từ ticket liên kết với báo cáo đã xác minh.
+
 SESSION-019: Manager và Support phụ trách đã nhận thông báo giao trễ. Các sự kiện nội bộ khác và số chưa đọc đầy đủ tiếp tục ở NOTI-02. KPI-02 theo dõi khác biệt định nghĩa, bao gồm TIM01 còn dùng ETA thay vì cam kết ban đầu.
 
 SESSION-018: TIM → CS gửi lời mời khi mốc giao thành công được ghi trong lúc khảo sát mở. Đơn giao từ trước vẫn dùng điều kiện đủ chuẩn hiện hành để đánh giá. Thông báo nội bộ và tổng số chưa đọc vượt giới hạn danh sách 50 mục còn thuộc NOTI-02.
@@ -15,7 +29,7 @@ SESSION-018: TIM → CS gửi lời mời khi mốc giao thành công được g
 | KI-007 | Thấp               | MITIGATED  | Bảng hỏi hiện là phiên bản minh họa `DEMO-2026-11`, được gắn nhãn trên giao diện. Câu trả lời lưu theo mã biến và phiên bản; KPI đọc theo mã. Khi có bảng hỏi khóa luận, thêm phiên bản mới thay vì sửa phiên bản đã dùng (ACADEMIC_ALIGNMENT).                                                                   |
 | KI-008 | Thấp               | OPEN       | Báo cáo KPI dùng trạng thái hiện hành, ETA đang lưu và sự kiện demo. Thông báo chủ động, ngày hoàn tất và kết quả bản địa hóa thiếu nhãn lịch sử không được suy đoán.                                                                                                                                             |
 | KI-009 | Thấp               | OPEN       | npm ls đánh dấu effect 3.22.5, glob 14.0.6 và minimatch 11.0.9 ngoài dải khai báo của một số package cha. npm ci, audit và kiểm thử phát hành dùng đúng lockfile đã vá. Rà lại override với dependency hiện hành khi cập nhật.                                                                         |
-| KI-010 | Trung bình         | OPEN       | Thông báo chỉ gửi tới khách hàng của đơn. Admin, Manager, Support và Logistics không nhận thông báo; người vận hành phải tự kiểm tra trang. Xem ISS-02 và BACKLOG NOTI-02.                                                                                                                                        |
+| KI-010 | Trung bình | FIXED | Thông báo nghiệp vụ có người nhận theo quyền và tổng số chưa đọc. Ảnh bằng chứng và quản trị tích hợp ở RES-02 và ADMIN-01. Xem SESSION-025. |
 | KI-011 | Thấp               | OPEN       | Build frontend trong Git Bash khiến MSYS đổi `VITE_API_URL=/api` thành đường dẫn ổ đĩa và giao diện không gọi được API. Build bằng PowerShell hoặc đặt `MSYS_NO_PATHCONV=1`. Backend giữ trang chính trong bộ nhớ nên cần khởi động lại sau khi build lại.                                                        |
 | KI-012 | Thấp               | OPEN       | Chưa có Reset Demo trong ứng dụng. Chuẩn bị bản phục hồi MongoDB riêng theo docs/operations/DEPLOYMENT.md. Xem BACKLOG DEMO-03.                                                                                                                                                                   |
 | KI-013 | Thấp               | OPEN       | Tách backend (Render) và frontend (Vercel) chưa được kiểm chứng. Cần `frontend/vercel.json` cho định tuyến SPA, MongoDB Atlas và cấu hình kết nối, `npm ci --include=dev` khi build, `FRONTEND_ORIGIN` khớp đúng origin Vercel. Kiểm tra giới hạn hosting theo cấu hình đích. Xem README. |

@@ -30,11 +30,26 @@ class NotificationsController {
         orderId: true,
         surveyKind: true,
         delayAlertId: true,
+        relDestination: true,
+        ticketId: true,
+        feedbackId: true,
+        incidentId: true,
+        shipmentLink: true,
         text: true,
         createdAt: true,
         readAt: true,
       },
     });
+  }
+
+  @Get("unread-count")
+  async unreadCount(@Req() req: AuthenticatedRequest) {
+    const [total] = await this.db.serviceNotification.groupBy({
+      by: ["recipientId"],
+      where: { recipientId: req.user.id, readAt: null },
+      _count: { _all: true },
+    });
+    return { count: total?._count._all ?? 0 };
   }
 
   @Post("read-all")

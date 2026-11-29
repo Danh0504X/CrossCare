@@ -138,7 +138,10 @@ class KpiService {
           },
         }),
         tx.orderReceipt.findMany({
-          where: { createdAt: date },
+          where: {
+            createdAt: date,
+            OR: [{ result: "CORRECT" }, { reviewStatus: "VERIFIED" }],
+          },
           select: { result: true },
         }),
         tx.recoveryOption.findMany({
@@ -147,10 +150,23 @@ class KpiService {
             ticket: {
               status: "RESOLVED",
               resolvedAt: date,
-              order: { receipt: { result: { in: ["WRONG", "MISSING"] } } },
+              order: {
+                receipt: {
+                  result: { in: ["WRONG", "MISSING"] },
+                  reviewStatus: "VERIFIED",
+                },
+              },
             },
           },
-          select: { costVnd: true },
+          select: {
+            costVnd: true,
+            ticketId: true,
+            ticket: {
+              select: {
+                order: { select: { receipt: { select: { ticketId: true } } } },
+              },
+            },
+          },
         }),
         tx.accessReview.findMany({
           where: { createdAt: date },
@@ -210,6 +226,9 @@ class KpiService {
         : [],
     );
     const localized = contents.filter((row) => row.localizationPassed !== null);
+    const linkedRecoveries = recoveries.filter(
+      (row) => row.ticketId === row.ticket.order.receipt?.ticketId,
+    );
     const measurements: Record<KpiId, Measurement> = {
       KPI_RES01: ratio(
         orders.filter((row) => row.notifications.length).length,
@@ -226,10 +245,10 @@ class KpiService {
       KPI_REL01: ratio(correct, receipts.length),
       KPI_REL02: ratio(receipts.length - correct, receipts.length),
       KPI_REL03: measurement(
-        recoveries.length
-          ? recoveries.reduce((sum, row) => sum + row.costVnd, 0)
+        linkedRecoveries.length
+          ? linkedRecoveries.reduce((sum, row) => sum + row.costVnd, 0)
           : null,
-        recoveries.length,
+        linkedRecoveries.length,
       ),
       KPI_SEC01: ratio(
         access.filter((row) => row.compliant).length,

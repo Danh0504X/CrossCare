@@ -1,3 +1,4 @@
+import { Link, useSearchParams } from "react-router-dom";
 import { Empty, ErrorState, Loading } from "@/components/State";
 import { Input, Select } from "@/components/ui/controls";
 import { Card, Status } from "@/components/ui/surfaces";
@@ -200,6 +201,8 @@ function IncidentCard({
 }
 
 export function SecurityPage() {
+  const [params] = useSearchParams();
+  const incidentId = params.get("incident");
   const { user } = useAuth();
   const customer = user?.role === "CUSTOMER";
   const policies = useOperationQuery<Policy[]>("/sec/policies");
@@ -215,6 +218,9 @@ export function SecurityPage() {
         }}
       />
     );
+  const visibleIncidents = incidents.data.filter(
+    (incident) => !incidentId || incident.id === incidentId,
+  );
   return (
     <>
       <h1>An toàn và riêng tư</h1>
@@ -249,8 +255,9 @@ export function SecurityPage() {
           </OperationForm>
         </Card>
       )}
-      {incidents.data.length ? (
-        incidents.data.map((incident) => (
+      {incidentId && <Link to="?">Xem tất cả báo cáo sự cố</Link>}
+      {visibleIncidents.length ? (
+        visibleIncidents.map((incident) => (
           <IncidentCard
             key={incident.id}
             incident={incident}

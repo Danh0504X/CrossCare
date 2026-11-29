@@ -94,6 +94,16 @@ export const FeedbackCategory = {
 } as const;
 export type FeedbackCategory = keyof typeof FeedbackCategory;
 
+export type VerificationSnapshot = {
+  sku: string;
+  variant: string;
+  quantity: number;
+  recipientRef: string;
+  matches: boolean;
+  checkedAt: Date;
+  differences?: string[];
+};
+
 export interface Models {
   user: {
     id: string;
@@ -206,6 +216,8 @@ export interface Models {
     author: Models["user"];
     text: string;
     evidence: boolean;
+    image: Buffer | null;
+    imageMime: string | null;
     createdAt: Date;
   };
   recoveryOption: {
@@ -222,10 +234,15 @@ export interface Models {
     id: string;
     surveyKind: string | null;
     delayAlertId: string | null;
+    relDestination: "VERIFICATION" | "HANDOFF" | null;
+    ticketId: string | null;
+    feedbackId: string | null;
+    incidentId: string | null;
+    shipmentLink: boolean;
     recipientId: string;
     recipient: Models["user"];
-    orderId: string;
-    order: Models["order"];
+    orderId: string | null;
+    order: Models["order"] | null;
     text: string;
     proactive: boolean;
     createdAt: Date;
@@ -241,6 +258,9 @@ export interface Models {
     matches: boolean;
     valid: boolean;
     checkedAt: Date;
+    alertActive: boolean;
+    alertTicketId: string | null;
+    history: VerificationSnapshot[] | null;
   };
   orderCorrection: {
     id: string;
@@ -257,6 +277,11 @@ export interface Models {
     order: Models["order"];
     result: ReceiptResult;
     detail: string;
+    reviewStatus: "PENDING" | "VERIFIED" | "DISMISSED" | null;
+    reviewedAt: Date | null;
+    reviewedById: string | null;
+    reviewNote: string | null;
+    ticketId: string | null;
     createdAt: Date;
   };
   privacyPolicy: {
@@ -354,6 +379,8 @@ export interface Models {
     order: Models["order"] | null;
     subject: string;
     detail: string;
+    needsReview: boolean;
+    surveyResponseId: string | null;
     category: FeedbackCategory | null;
     reply: string | null;
     taskTitle: string | null;
@@ -776,6 +803,12 @@ export const modelDefinitions = {
       authorId: { type: "String" },
       text: { type: "String" },
       evidence: { type: "Boolean", default: "false" },
+      image: { type: "Buffer", nullable: true },
+      imageMime: {
+        type: "String",
+        nullable: true,
+        enum: ["image/png", "image/jpeg"],
+      },
       createdAt: { type: "Date", default: "now()" },
     },
     relations: {
@@ -825,7 +858,16 @@ export const modelDefinitions = {
       surveyKind: { type: "String", nullable: true },
       delayAlertId: { type: "String", nullable: true },
       recipientId: { type: "String" },
-      orderId: { type: "String" },
+      relDestination: {
+        type: "String",
+        nullable: true,
+        enum: ["VERIFICATION", "HANDOFF"],
+      },
+      ticketId: { type: "String", nullable: true },
+      feedbackId: { type: "String", nullable: true },
+      incidentId: { type: "String", nullable: true },
+      shipmentLink: { type: "Boolean", default: "false" },
+      orderId: { type: "String", nullable: true },
       text: { type: "String" },
       proactive: { type: "Boolean", default: "false" },
       createdAt: { type: "Date", default: "now()" },
@@ -842,12 +884,16 @@ export const modelDefinitions = {
     },
     indexes: [
       { fields: ["recipientId", "createdAt"], unique: false },
+      { fields: ["recipientId", "readAt"], unique: false },
       { fields: ["id"], unique: true },
     ],
   },
   orderVerification: {
     fields: {
       orderId: { type: "String" },
+      alertActive: { type: "Boolean", default: "false" },
+      alertTicketId: { type: "String", nullable: true },
+      history: { type: "Json", nullable: true },
       sku: { type: "String" },
       variant: { type: "String" },
       quantity: { type: "Number" },
@@ -886,6 +932,15 @@ export const modelDefinitions = {
   orderReceipt: {
     fields: {
       orderId: { type: "String" },
+      reviewedAt: { type: "Date", nullable: true },
+      reviewedById: { type: "String", nullable: true },
+      reviewNote: { type: "String", nullable: true },
+      reviewStatus: {
+        type: "String",
+        nullable: true,
+        enum: ["PENDING", "VERIFIED", "DISMISSED"],
+      },
+      ticketId: { type: "String", nullable: true },
       result: { type: "String", enum: ["CORRECT", "WRONG", "MISSING"] },
       detail: { type: "String" },
       createdAt: { type: "Date", default: "now()" },
@@ -1103,6 +1158,8 @@ export const modelDefinitions = {
       orderId: { type: "String", nullable: true },
       subject: { type: "String" },
       detail: { type: "String" },
+      needsReview: { type: "Boolean", default: "false" },
+      surveyResponseId: { type: "String", nullable: true },
       category: {
         type: "String",
         enum: ["RES", "REL", "SEC", "TIM", "TA", "OTHER"],

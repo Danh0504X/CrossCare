@@ -115,6 +115,8 @@ async function seedDemo() {
           {
             orderId: "DEMO-702",
             result: "MISSING",
+            reviewStatus: "VERIFIED",
+            ticketId: "demo-ticket-702",
             detail: "Thiếu phụ kiện mẫu",
             createdAt: date(28),
           },

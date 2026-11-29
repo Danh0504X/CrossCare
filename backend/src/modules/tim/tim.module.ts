@@ -32,6 +32,7 @@ import { Database, DatabaseModule } from "../../database/database.module";
 import { AuthModule, JwtGuard, RoleGuard, Roles } from "../auth/auth.module";
 import { orderScope } from "../orders/orders.module";
 import { hasDeliveryRisk, updateDeliveryAlert } from "../res/delivery-delay";
+import { notifyStaff } from "../../shared/notifications/notify";
 
 const deliveryOptions: Record<
   DeliveryMethod,
@@ -275,6 +276,7 @@ export class TimService implements OnApplicationBootstrap, OnModuleDestroy {
         },
         select: {
           deliveryMethod: true,
+          logisticsId: true,
           deliveryRequests: {
             where: { status: "PENDING" },
             select: { id: true },
@@ -289,10 +291,21 @@ export class TimService implements OnApplicationBootstrap, OnModuleDestroy {
         throw new ConflictException(
           "Phương thức hiện tại hoặc yêu cầu đang chờ xử lý",
         );
-      return tx.deliveryRequest.create({
+      const request = await tx.deliveryRequest.create({
         data: { orderId: id, method },
         select: { id: true },
       });
+      await notifyStaff(tx, {
+        actorId: user.id,
+        managers: true,
+        logisticsId: order.logisticsId,
+        notice: {
+          orderId: id,
+          shipmentLink: true,
+          text: "Có yêu cầu đổi phương thức giao nhận.",
+        },
+      });
+      return request;
     });
   }
 
@@ -338,6 +351,7 @@ export class TimService implements OnApplicationBootstrap, OnModuleDestroy {
       await tx.serviceNotification.create({
         data: {
           orderId: request.orderId,
+          shipmentLink: true,
           recipientId: order.customer.userId,
           text:
             decision === "APPROVED"

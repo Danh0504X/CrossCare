@@ -1,4 +1,4 @@
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Empty, ErrorState, Loading } from "@/components/State";
 import { Input, Select } from "@/components/ui/controls";
 import { Card, Table } from "@/components/ui/surfaces";
@@ -68,6 +68,7 @@ type Feedback = {
   orderId: string | null;
   subject: string;
   detail: string;
+  needsReview?: boolean;
   category: Category | null;
   reply: string | null;
   taskTitle: string | null;
@@ -200,6 +201,7 @@ function CustomerSurveys({ data }: { data: SurveyData }) {
           {enabled("SUPPORT") ? (
             <InteractionSurvey
               kind="SUPPORT"
+              preferredContext={searchParams.get("ticket")}
               contexts={data.tickets
                 .filter((ticket) => !answered("SUPPORT", ticket.id))
                 .map((ticket) => ({ id: ticket.id, label: ticket.subject }))}
@@ -407,7 +409,9 @@ function FeedbackCard({
               ? "Đang cải thiện"
               : feedback.category
                 ? "Đã phân loại"
-                : "Đã tiếp nhận"}
+                : feedback.needsReview
+                  ? "Cần xem xét"
+                  : "Đã tiếp nhận"}
         </small>
       </div>
       <small>
@@ -499,7 +503,10 @@ function FeedbackCard({
 
 export function SatisfactionPage() {
   const { user } = useAuth();
+  const [params] = useSearchParams();
+  const selectedFeedback = params.get("feedback");
   const customer = user?.role === "CUSTOMER";
+  const reviewOnly = !customer && params.get("review") === "1";
   const manager = user?.role === "ADMIN" || user?.role === "MANAGER";
   const surveys = useOperationQuery<SurveyData>("/cs/surveys", customer);
   const summary = useOperationQuery<Summary>("/cs/summary", manager);
@@ -518,6 +525,13 @@ export function SatisfactionPage() {
         }}
       />
     );
+  const queue =
+    feedback.data?.filter((item) => item.needsReview && !item.outcome) ?? [];
+  const shownFeedback = selectedFeedback
+    ? feedback.data?.filter((item) => item.id === selectedFeedback)
+    : reviewOnly
+      ? queue
+      : feedback.data;
   return (
     <>
       <h1>Đánh giá dịch vụ</h1>
@@ -534,6 +548,7 @@ export function SatisfactionPage() {
                 orderId: form.get("order") || undefined,
                 subject: form.get("subject"),
                 detail: form.get("detail"),
+                needsReview: form.has("needsReview"),
               },
             })}
           >
@@ -547,6 +562,10 @@ export function SatisfactionPage() {
                   </option>
                 ))}
               </Select>
+            </label>
+            <label className="operation-check">
+              <input type="checkbox" name="needsReview" /> Tôi muốn nhân viên
+              xem xét vấn đề này
             </label>
             <label>
               Tiêu đề góp ý<Input name="subject" maxLength={120} required />
@@ -564,13 +583,28 @@ export function SatisfactionPage() {
           </OperationForm>
         </Card>
       )}
-      {feedback.data?.length ? (
-        feedback.data.map((item) => (
+      {!customer && (
+        <p>
+          {reviewOnly || selectedFeedback ? (
+            <Link to="/business/cs">Xem tất cả góp ý</Link>
+          ) : (
+            <Link to="/business/cs?review=1">Cần xem xét ({queue.length})</Link>
+          )}
+        </p>
+      )}
+      {shownFeedback?.length ? (
+        shownFeedback.map((item) => (
           <FeedbackCard key={item.id} feedback={item} customer={customer} />
         ))
       ) : (
         <Empty
-          title="Chưa có góp ý"
+          title={
+            selectedFeedback
+              ? "Phản hồi không khả dụng"
+              : reviewOnly
+                ? "Chưa có phản hồi cần xem xét"
+                : "Chưa có góp ý"
+          }
           detail="Góp ý thuộc phạm vi tài khoản sẽ xuất hiện ở đây."
         />
       )}

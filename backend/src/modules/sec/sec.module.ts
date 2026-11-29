@@ -27,6 +27,7 @@ import type {
 } from "../../common/request-user";
 import { Database, DatabaseModule } from "../../database/database.module";
 import { AuthModule, JwtGuard, RoleGuard, Roles } from "../auth/auth.module";
+import { notifyStaff } from "../../shared/notifications/notify";
 
 const managers = [Role.ADMIN, Role.MANAGER] as const;
 
@@ -192,25 +193,65 @@ class SecService {
   }
 
   report(user: CurrentUser, dto: IncidentDto) {
-    return this.db.securityIncident.create({
-      data: {
+    return this.db.transaction(async (tx) => {
+      await tx.user.serializeWrite({ id: user.id });
+      const data = {
         reporterId: user.id,
         subject: dto.subject.trim(),
         description: dto.description.trim(),
-      },
-      select: { id: true },
+      };
+      const existing = await tx.securityIncident.findFirst({
+        where: { ...data, status: { in: ["REPORTED", "INVESTIGATING"] } },
+        select: { id: true },
+      });
+      if (existing) return existing;
+      const incident = await tx.securityIncident.create({
+        data,
+        select: { id: true },
+      });
+      await notifyStaff(tx, {
+        actorId: user.id,
+        managers: true,
+        notice: {
+          incidentId: incident.id,
+          text: "Có báo cáo sự cố an toàn cần xem xét.",
+        },
+      });
+      await tx.serviceNotification.create({
+        data: {
+          incidentId: incident.id,
+          recipientId: user.id,
+          text: "Đã tiếp nhận báo cáo sự cố an toàn của bạn.",
+        },
+      });
+      return incident;
     });
   }
 
   async updateIncident(id: string, dto: IncidentUpdateDto) {
     const expected =
       dto.status === "INVESTIGATING" ? "REPORTED" : "INVESTIGATING";
-    const result = await this.db.securityIncident.updateMany({
-      where: { id, status: expected },
-      data: { status: dto.status, outcome: dto.outcome.trim() },
+    await this.db.transaction(async (tx) => {
+      const result = await tx.securityIncident.updateMany({
+        where: { id, status: expected },
+        data: { status: dto.status, outcome: dto.outcome.trim() },
+      });
+      if (!result.count)
+        throw new ConflictException(
+          "Báo cáo không khả dụng cho bước xử lý này",
+        );
+      const incident = await tx.securityIncident.findUniqueOrThrow({
+        where: { id },
+        select: { reporterId: true },
+      });
+      await tx.serviceNotification.create({
+        data: {
+          incidentId: id,
+          recipientId: incident.reporterId,
+          text: "Báo cáo sự cố an toàn đã được cập nhật.",
+        },
+      });
     });
-    if (!result.count)
-      throw new ConflictException("Báo cáo không khả dụng cho bước xử lý này");
   }
 }
 

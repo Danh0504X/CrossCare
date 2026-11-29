@@ -7,6 +7,7 @@ import {
 import { ApiTags } from "@nestjs/swagger";
 import { Database, DatabaseModule } from "./database/database.module";
 import { AuthModule } from "./modules/auth/auth.module";
+import { AdminUsersModule } from "./modules/users/admin-users.module";
 import { OrdersModule } from "./modules/orders/orders.module";
 import { RESModule } from "./modules/res/res.module";
 import { RELModule } from "./modules/rel/rel.module";
@@ -39,6 +40,7 @@ class HealthController {
   imports: [
     DatabaseModule,
     AuthModule,
+    AdminUsersModule,
     OrdersModule,
     RESModule,
     RELModule,

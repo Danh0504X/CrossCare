@@ -30,7 +30,11 @@ import type {
   AuthenticatedRequest,
   CurrentUser,
 } from "../../common/request-user";
-import { Database, DatabaseModule } from "../../database/database.module";
+import {
+  Database,
+  DatabaseModule,
+  type TransactionStore,
+} from "../../database/database.module";
 import { AuthModule, JwtGuard, RoleGuard, Roles } from "../auth/auth.module";
 import { orderScope } from "../orders/orders.module";
 import {
@@ -61,6 +65,7 @@ class FeedbackDto {
   @IsOptional() @IsString() @Matches(/\S/) @MaxLength(80) orderId?: string;
   @IsString() @Matches(/\S/) @MaxLength(120) subject!: string;
   @IsString() @Matches(/\S/) @MaxLength(2000) detail!: string;
+  @IsOptional() @IsBoolean() needsReview?: boolean;
 }
 
 class ClassifyDto {
@@ -80,6 +85,30 @@ function feedbackScope(user: CurrentUser): Record<string, unknown> {
   if (user.role === Role.CUSTOMER) return { userId: user.id };
   if (user.role === Role.SUPPORT_STAFF) return { order: orderScope(user) };
   return {};
+}
+
+async function notifyFeedbackReview(
+  tx: TransactionStore,
+  feedbackId: string,
+  orderId: string | null,
+  supportId: string | null,
+) {
+  const recipients = await tx.user.findMany({
+    where: {
+      isActive: true,
+      OR: [{ role: Role.MANAGER }, { id: supportId, role: Role.SUPPORT_STAFF }],
+    },
+    select: { id: true },
+  });
+  if (recipients.length)
+    await tx.serviceNotification.createMany({
+      data: recipients.map(({ id: recipientId }) => ({
+        recipientId,
+        orderId,
+        feedbackId,
+        text: "Có phản hồi dịch vụ cần xem xét.",
+      })),
+    });
 }
 
 @Injectable()
@@ -154,37 +183,38 @@ class CsService {
           select: { active: true },
         });
         if (!setting?.active) throw new ConflictException("Khảo sát đang đóng");
-        if (
-          kind === "PURCHASE" &&
-          !(await tx.order.findFirst({
+        let contextOrder: { id: string; supportId: string | null } | null =
+          null;
+        if (kind === "PURCHASE") {
+          contextOrder = await tx.order.findFirst({
             where: {
               id: contextId!,
               status: "DELIVERED",
               customer: { userId: user.id },
             },
-            select: { id: true },
-          }))
-        ) {
-          throw new NotFoundException(
-            "Không tìm thấy đơn đã giao trong phạm vi",
-          );
+            select: { id: true, supportId: true },
+          });
+          if (!contextOrder)
+            throw new NotFoundException(
+              "Không tìm thấy đơn đã giao trong phạm vi",
+            );
         }
-        if (
-          kind === "SUPPORT" &&
-          !(await tx.supportTicket.findFirst({
+        if (kind === "SUPPORT") {
+          const ticket = await tx.supportTicket.findFirst({
             where: {
               id: contextId!,
               status: "RESOLVED",
               order: { customer: { userId: user.id } },
             },
-            select: { id: true },
-          }))
-        ) {
-          throw new NotFoundException(
-            "Không tìm thấy hồ sơ hỗ trợ đã hoàn tất trong phạm vi",
-          );
+            select: { order: { select: { id: true, supportId: true } } },
+          });
+          if (!ticket)
+            throw new NotFoundException(
+              "Không tìm thấy hồ sơ hỗ trợ đã hoàn tất trong phạm vi",
+            );
+          contextOrder = ticket.order;
         }
-        return tx.surveyResponse.create({
+        const response = await tx.surveyResponse.create({
           data: {
             userId: user.id,
             kind,
@@ -199,6 +229,34 @@ class CsService {
           },
           select: { id: true },
         });
+        if (satisfaction <= 2 || (kind === "SUPPORT" && effort! <= 2)) {
+          const subject =
+            kind === "SUPPORT"
+              ? "Khảo sát sau hỗ trợ cần xem xét"
+              : kind === "PURCHASE"
+                ? "Khảo sát sau mua cần xem xét"
+                : "Khảo sát chất lượng cần xem xét";
+          const detail = `Hài lòng ${satisfaction}/5${effort == null ? "" : ` · Mức độ dễ xử lý ${effort}/5`}.`;
+          const orderId = contextOrder?.id ?? null;
+          const feedback = await tx.serviceFeedback.create({
+            data: {
+              orderId,
+              userId: user.id,
+              subject,
+              detail,
+              needsReview: true,
+              surveyResponseId: response.id,
+            },
+            select: { id: true },
+          });
+          await notifyFeedbackReview(
+            tx,
+            feedback.id,
+            orderId,
+            contextOrder?.supportId ?? null,
+          );
+        }
+        return response;
       });
     } catch (error) {
       if (
@@ -257,6 +315,8 @@ class CsService {
         orderId: true,
         subject: true,
         detail: true,
+        needsReview: true,
+        surveyResponseId: true,
         category: true,
         reply: true,
         taskTitle: true,
@@ -267,23 +327,42 @@ class CsService {
   }
 
   async sendFeedback(user: CurrentUser, dto: FeedbackDto) {
-    if (
-      dto.orderId &&
-      !(await this.db.order.findFirst({
-        where: { id: dto.orderId, ...orderScope(user) },
-        select: { id: true },
-      }))
-    ) {
-      throw new NotFoundException("Không tìm thấy đơn trong phạm vi");
-    }
-    return this.db.serviceFeedback.create({
-      data: {
+    return this.db.transaction(async (tx) => {
+      const order = dto.orderId
+        ? await tx.order.findFirst({
+            where: { id: dto.orderId, ...orderScope(user) },
+            select: { supportId: true },
+          })
+        : null;
+      if (dto.orderId && !order)
+        throw new NotFoundException("Không tìm thấy đơn trong phạm vi");
+      const data = {
         userId: user.id,
         orderId: dto.orderId ?? null,
         subject: dto.subject.trim(),
         detail: dto.detail.trim(),
-      },
-      select: { id: true },
+        needsReview: dto.needsReview ?? false,
+      };
+      if (data.needsReview) {
+        await tx.user.serializeWrite({ id: user.id });
+        const existing = await tx.serviceFeedback.findFirst({
+          where: { ...data, surveyResponseId: null, outcome: null },
+          select: { id: true },
+        });
+        if (existing) return existing;
+      }
+      const feedback = await tx.serviceFeedback.create({
+        data,
+        select: { id: true },
+      });
+      if (data.needsReview)
+        await notifyFeedbackReview(
+          tx,
+          feedback.id,
+          data.orderId,
+          order?.supportId ?? null,
+        );
+      return feedback;
     });
   }
 

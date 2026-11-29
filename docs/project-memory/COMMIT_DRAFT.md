@@ -70,3 +70,45 @@ TIM reevaluates risk on updates and scheduled scans. Notify eligible recipients 
 `feat(workflows): connect delivery with support and surveys`
 
 Gom thay đổi hiện có gồm dọn công cụ SQLite cũ, TIM đến RES và CS, thông báo, KPI-02, tài liệu và ảnh demo. Build, typecheck, lint, Jest 16/16 và release Edge đạt.
+
+## SESSION-021 · Liên thông REL đến RES
+
+`feat(workflows): route order discrepancies and receipt reports to support`
+
+Lưu lịch sử kiểm chứng và cảnh báo, tạo hoặc liên kết ticket nhận sai/thiếu và thông báo đúng phạm vi. Loại báo cáo chưa xác minh khỏi thống kê sai sót. Người dùng tự stage và commit.
+
+## SESSION-022 · Kết luận xác minh RES đến REL
+
+`feat(workflows): record receipt review outcomes from support tickets`
+
+Lưu kết luận theo ticket liên kết, gửi thông báo và kiểm tra phạm vi, chống trùng, KPI và dữ liệu sau restart. Build, lint, typecheck, Jest 18/18 và Edge đạt. SESSION-021 và SESSION-022 cùng đang ở working tree.
+
+## SESSION-023 · Lời mời khảo sát RES đến CS
+
+`feat(workflows): invite customers to surveys after support completion`
+
+Ghi lời mời cùng transaction hoàn tất, mở đúng ticket trong CS, giữ điều kiện và khóa phản hồi. Build, lint, typecheck, Jest 19/19 và Edge đạt. SESSION-021 đến SESSION-023 đang ở working tree.
+
+## SESSION-024 · Đưa phản hồi CS vào diện xem xét
+
+`feat(workflows): route priority service feedback to improvement`
+
+Gắn phản hồi điểm thấp hoặc góp ý đánh dấu với danh sách xem xét và gửi thông báo đúng phạm vi. Giữ điều phối thủ công. Build, lint, typecheck, Jest 19/19 và Edge đạt. SESSION-021 đến SESSION-024 đang ở working tree.
+
+## SESSION-025 · Hoàn thiện thông báo nghiệp vụ
+
+`feat(notifications): complete scoped workflow alerts and unread totals`
+
+Bổ sung các sự kiện RES, TIM, SEC, liên kết đúng hồ sơ và tổng chưa đọc. Build, lint, typecheck, Jest 20/20, Edge đạt. SESSION-021 đến SESSION-025 đang ở working tree.
+
+## SESSION-026 · Ảnh bằng chứng trong ticket
+
+`feat(res): support scoped evidence images in ticket conversations`
+
+Tải và xem PNG/JPEG theo quyền, lưu cùng tin nhắn và thông báo khi thêm ảnh. Build, lint, typecheck, Jest 21/21 và Edge đạt. SESSION-021 đến SESSION-026 ở working tree.
+
+## SESSION-027 · Quản lý tài khoản cho Admin
+
+`feat(admin): add role-scoped account management`
+
+Thêm API và UI Admin-only, bảo toàn tham chiếu và bảo vệ tài khoản Admin đang dùng. Build, lint, typecheck, Jest 22/22 và Edge đạt. SESSION-021 đến SESSION-027 ở working tree.

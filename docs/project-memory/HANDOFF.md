@@ -1,5 +1,33 @@
 # Handoff · SESSION-011
 
+## Phase 08-C · SESSION-027
+
+Đã có quản lý tài khoản riêng cho Admin gồm tạo, tìm/lọc, sửa và vô hiệu hóa. Tiếp tục dữ liệu nền ADMIN-01 và rà quyền nghiệp vụ Admin/Manager. [Nhật ký](sessions/SESSION-027.md)
+
+## Phase 08-C · SESSION-026
+
+Ảnh bằng chứng đã có trong hội thoại RES với giới hạn kích thước, quyền truy cập và thông báo. Tiếp theo là ADMIN-01, tách quyền quản trị và CRUD dữ liệu nền. [Nhật ký](sessions/SESSION-026.md)
+
+## Phase 08-C · SESSION-025
+
+Đã hoàn thiện sự kiện thông báo nghiệp vụ và tổng số chưa đọc. Bước tiếp theo là RES-02. Khi tải ảnh bằng chứng vào ticket, dùng cùng chính sách người nhận và đường dẫn ticket. [Nhật ký](sessions/SESSION-025.md)
+
+## Phase 08-C · SESSION-024
+
+Đã triển khai CS → cải thiện. Tiếp theo rà từng sự kiện còn thiếu của NOTI-02, gồm quy tắc người nhận, điều hướng và số chưa đọc đầy đủ. [Nhật ký](sessions/SESSION-024.md)
+
+## Phase 08-C · SESSION-023
+
+Đã triển khai lời mời khảo sát RES → CS khi hoàn tất ticket hợp lệ. Bước tiếp theo là CS → cải thiện và thông báo nội bộ cho phản hồi tiêu cực. [Nhật ký](sessions/SESSION-023.md)
+
+## Phase 08-C · SESSION-022
+
+RES → REL ghi kết luận rõ ràng trên ticket liên kết và gửi thông báo theo quyền. Tiếp theo là RES → CS. Duy trì điều kiện hoàn tất ticket của RES khi bổ sung lời mời khảo sát sau hỗ trợ. [Nhật ký](sessions/SESSION-022.md)
+
+## Phase 08-C · SESSION-021
+
+REL → RES đã tạo và liên kết hồ sơ từ phản ánh nhận hàng, đồng thời có cảnh báo kiểm chứng trước vận chuyển. Tiếp theo triển khai RES → REL để ghi kết luận xác minh, giữ nguyên phạm vi và không coi việc đóng ticket là xác minh tự động. [Nhật ký](sessions/SESSION-021.md) · [Nguồn dữ liệu KPI](../requirements/KPI_DEFINITION_ALIGNMENT.md)
+
 ## Phase 08-C · SESSION-019
 
 Đã triển khai TIM → RES. Tiếp theo là REL → RES cùng thông báo cho người phụ trách. Xem KPI-02 trước khi quyết định thời điểm ghi cam kết giao gốc và đổi công thức. [Nhật ký](sessions/SESSION-019.md) · [Phê duyệt](../requirements/PHASE_08C_APPROVAL.md)

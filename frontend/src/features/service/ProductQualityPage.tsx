@@ -1,9 +1,8 @@
-import { useEffect, useState } from "react";
 import { Empty, ErrorState, Loading } from "@/components/State";
 import { Input, Select } from "@/components/ui/controls";
 import { Card, Status } from "@/components/ui/surfaces";
 import { useAuth } from "@/features/auth/auth";
-import { apiBlob } from "@/services/api";
+import { AuthenticatedImage } from "./AuthenticatedImage";
 import {
   OperationButton,
   OperationForm,
@@ -66,42 +65,6 @@ type Catalog = {
   stats: Stats[];
 };
 
-function ProductImage({ id, title }: { id: string; title: string }) {
-  const { token } = useAuth();
-  const [src, setSrc] = useState<string>();
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    if (!token) return;
-    const controller = new AbortController();
-    let url: string | undefined;
-    void apiBlob("/ta/contents/" + id + "/image", token, controller.signal)
-      .then((blob) => {
-        if (!controller.signal.aborted) {
-          url = URL.createObjectURL(blob);
-          setSrc(url);
-        }
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setFailed(true);
-      });
-    return () => {
-      controller.abort();
-      if (url) URL.revokeObjectURL(url);
-    };
-  }, [id, token]);
-  if (failed) return <p role="status">Không thể hiển thị hình ảnh.</p>;
-  return src ? (
-    <img
-      className="product-content-image"
-      src={src}
-      alt={title}
-      onError={() => setFailed(true)}
-    />
-  ) : (
-    <p role="status">Đang tải ảnh…</p>
-  );
-}
-
 function ProductCard({
   content,
   version,
@@ -137,7 +100,11 @@ function ProductCard({
         )}
       </div>
       <div className="product-content-detail">
-        <ProductImage id={content.id} title={content.title} />
+        <AuthenticatedImage
+          key={content.id}
+          path={"/ta/contents/" + content.id + "/image"}
+          alt={content.title}
+        />
         <section className="operation-section">
           <p>{content.description}</p>
           <h3>Thông số và kích thước</h3>

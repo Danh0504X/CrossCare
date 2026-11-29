@@ -22,12 +22,20 @@ import {
   MaxLength,
   Min,
 } from "class-validator";
-import { ReceiptResult, Role } from "../../database/models";
+import {
+  ReceiptResult,
+  Role,
+  type VerificationSnapshot,
+} from "../../database/models";
 import type {
   AuthenticatedRequest,
   CurrentUser,
 } from "../../common/request-user";
-import { Database, DatabaseModule } from "../../database/database.module";
+import {
+  Database,
+  DatabaseModule,
+  type TransactionStore,
+} from "../../database/database.module";
 import { AuthModule, JwtGuard, RoleGuard, Roles } from "../auth/auth.module";
 import { orderScope } from "../orders/orders.module";
 
@@ -110,6 +118,61 @@ function equalText(a: string, b: string) {
   return a.normalize("NFC").toLowerCase() === b.normalize("NFC").toLowerCase();
 }
 
+async function supportRecipients(
+  tx: TransactionStore,
+  supportId: string | null,
+) {
+  return tx.user.findMany({
+    where: {
+      isActive: true,
+      OR: [{ role: Role.MANAGER }, { id: supportId, role: Role.SUPPORT_STAFF }],
+    },
+    select: { id: true },
+  });
+}
+
+function createSupportTicket(
+  tx: TransactionStore,
+  order: { id: string; supportId: string | null },
+  authorId: string,
+  subject: string,
+  text: string,
+) {
+  return tx.supportTicket.create({
+    data: {
+      orderId: order.id,
+      assigneeId: order.supportId,
+      subject,
+      messages: { create: { authorId, text } },
+    },
+    select: { id: true },
+  });
+}
+
+const previousVerification = {
+  sku: true,
+  variant: true,
+  quantity: true,
+  recipientRef: true,
+  matches: true,
+  valid: true,
+  checkedAt: true,
+  alertActive: true,
+  alertTicketId: true,
+  history: true,
+} as const;
+
+function verificationSnapshot({
+  sku,
+  variant,
+  quantity,
+  recipientRef,
+  matches,
+  checkedAt,
+}: VerificationSnapshot): VerificationSnapshot {
+  return { sku, variant, quantity, recipientRef, matches, checkedAt };
+}
+
 @Injectable()
 class RelService {
   constructor(private readonly db: Database) {}
@@ -129,6 +192,9 @@ class RelService {
             valid: true,
             matches: true,
             checkedAt: true,
+            ...(user.role !== Role.CUSTOMER
+              ? { alertActive: true, alertTicketId: true, history: true }
+              : {}),
           },
         },
         corrections: {
@@ -141,7 +207,15 @@ class RelService {
             status: true,
           },
         },
-        receipt: { select: { result: true, detail: true } },
+        receipt: {
+          select: {
+            result: true,
+            detail: true,
+            reviewStatus: true,
+            reviewedAt: true,
+            ticketId: true,
+          },
+        },
       },
     });
     return rows.map((row) => ({ ...row, ...expected(row) }));
@@ -151,43 +225,117 @@ class RelService {
     return this.db.transaction(async (tx) => {
       const order = await tx.order.findFirst({
         where: { id: orderId, AND: [orderScope(user)], status: "CONFIRMED" },
-        select: orderFields,
+        select: {
+          ...orderFields,
+          supportId: true,
+          logisticsId: true,
+          customer: { select: { userId: true } },
+          verification: { select: previousVerification },
+        },
       });
       if (!order)
         throw new NotFoundException("Đơn không khả dụng để kiểm chứng");
       await tx.order.serializeWrite({ id: orderId });
       const target = expected(order);
       const observed = { ...details(dto), sku: dto.sku.trim() };
-      const result = {
+      const differences = [
+        !equalText(observed.sku, order.product.sku) && "SKU",
+        !equalText(observed.variant, target.variant) && "Biến thể",
+        observed.quantity !== target.quantity && "Số lượng",
+        !equalText(observed.recipientRef, target.recipientRef) && "Mã nhận",
+      ].filter((field): field is string => Boolean(field));
+      const snapshot = {
         ...observed,
-        valid: true,
         checkedAt: new Date(),
-        matches:
-          equalText(observed.sku, order.product.sku) &&
-          equalText(observed.variant, target.variant) &&
-          observed.quantity === target.quantity &&
-          equalText(observed.recipientRef, target.recipientRef),
+        matches: differences.length === 0,
+      };
+      const previous = order.verification;
+      const result = {
+        ...snapshot,
+        valid: true,
+        alertActive: !snapshot.matches,
+        alertTicketId:
+          previous?.alertActive && !snapshot.matches
+            ? previous.alertTicketId
+            : null,
+        history: [
+          ...(previous?.history ??
+            (previous ? [verificationSnapshot(previous)] : [])),
+          { ...snapshot, differences },
+        ],
       };
       await tx.orderVerification.upsert({
         where: { orderId },
         create: { orderId, ...result },
         update: result,
       });
-      await tx.serviceNotification.create({
-        data: {
+      if (result.alertActive && !previous?.alertActive) {
+        const recipients = await supportRecipients(tx, order.supportId);
+        const logistics =
+          order.logisticsId &&
+          (await tx.user.findFirst({
+            where: {
+              id: order.logisticsId,
+              role: Role.LOGISTICS_PARTNER,
+              isActive: true,
+            },
+            select: { id: true },
+          }));
+        const notices = recipients.map(({ id: recipientId }) => ({
           orderId,
-          recipientId: (
-            await tx.order.findUniqueOrThrow({
-              where: { id: orderId },
-              select: { customer: { select: { userId: true } } },
-            })
-          ).customer.userId,
-          text: result.matches
-            ? "Thông tin đơn hàng đã được kiểm chứng."
-            : "Phát hiện sai lệch khi kiểm chứng đơn hàng.",
+          recipientId,
+          relDestination: "VERIFICATION",
+          text: "Phát hiện sai lệch khi kiểm chứng đơn hàng.",
+        }));
+        if (logistics)
+          notices.push({
+            orderId,
+            recipientId: logistics.id,
+            relDestination: "HANDOFF",
+            text: "Đơn chưa đủ điều kiện bàn giao vận chuyển.",
+          });
+        if (notices.length)
+          await tx.serviceNotification.createMany({ data: notices });
+      } else if (result.matches && (!previous?.matches || !previous.valid)) {
+        await tx.serviceNotification.create({
+          data: {
+            orderId,
+            recipientId: order.customer.userId,
+            text: "Thông tin đơn hàng đã được kiểm chứng.",
+          },
+        });
+      }
+      return { matches: result.matches };
+    });
+  }
+
+  async convertVerification(user: CurrentUser, orderId: string) {
+    return this.db.transaction(async (tx) => {
+      const order = await tx.order.findFirst({
+        where: { id: orderId, status: "CONFIRMED", AND: [orderScope(user)] },
+        select: {
+          id: true,
+          supportId: true,
+          verification: { select: { alertActive: true, alertTicketId: true } },
         },
       });
-      return { matches: result.matches };
+      if (!order?.verification?.alertActive)
+        throw new NotFoundException("Cảnh báo kiểm chứng không còn khả dụng");
+      await tx.order.serializeWrite({ id: orderId });
+      if (order.verification.alertTicketId)
+        return { id: order.verification.alertTicketId };
+      const ticket = await createSupportTicket(
+        tx,
+        order,
+        user.id,
+        "Hỗ trợ sai lệch trước vận chuyển",
+        "Hồ sơ được mở từ cảnh báo kiểm chứng trước vận chuyển.",
+      );
+      await tx.orderVerification.update({
+        where: { orderId },
+        data: { alertTicketId: ticket.id },
+      });
+      return ticket;
     });
   }
 
@@ -278,28 +426,96 @@ class RelService {
   }
 
   async receipt(user: CurrentUser, orderId: string, dto: ReceiptDto) {
-    const order = await this.db.order.findFirst({
-      where: { id: orderId, AND: [orderScope(user)], status: "DELIVERED" },
-      select: { id: true, receipt: { select: { orderId: true } } },
-    });
-    if (!order) throw new NotFoundException("Đơn chưa khả dụng để xác nhận");
-    if (order.receipt)
-      throw new ConflictException("Bạn đã gửi kết quả nhận hàng");
-    try {
-      await this.db.orderReceipt.create({
-        data: { orderId, result: dto.result, detail: dto.detail.trim() },
+    return this.db.transaction(async (tx) => {
+      const order = await tx.order.findFirst({
+        where: { id: orderId, AND: [orderScope(user)], status: "DELIVERED" },
+        select: {
+          id: true,
+          supportId: true,
+          receipt: {
+            select: {
+              result: true,
+              detail: true,
+              ticketId: true,
+              reviewStatus: true,
+            },
+          },
+        },
       });
-    } catch (error) {
-      if (
-        typeof error === "object" &&
-        error !== null &&
-        "code" in error &&
-        error.code === 11000
-      ) {
+      if (!order) throw new NotFoundException("Đơn chưa khả dụng để xác nhận");
+      await tx.order.serializeWrite({ id: orderId });
+      const detail = dto.detail.trim();
+      if (order.receipt) {
+        if (
+          order.receipt.result === dto.result &&
+          order.receipt.detail === detail
+        )
+          return {
+            ticketId: order.receipt.ticketId ?? null,
+            reviewStatus: order.receipt.reviewStatus ?? null,
+          };
         throw new ConflictException("Bạn đã gửi kết quả nhận hàng");
       }
-      throw error;
-    }
+      const issue = dto.result !== ReceiptResult.CORRECT;
+      const subject =
+        dto.result === ReceiptResult.WRONG
+          ? "Khách báo nhận sai hàng"
+          : "Khách báo nhận thiếu hàng";
+      const candidates =
+        issue && detail
+          ? await tx.supportTicket.findMany({
+              where: {
+                orderId,
+                subject,
+                status: "OPEN",
+                messages: { some: { authorId: user.id, text: detail } },
+              },
+              select: { id: true, assigneeId: true },
+              take: 2,
+            })
+          : [];
+      const existing = candidates.length === 1 ? candidates[0] : undefined;
+      const ticket = issue
+        ? (existing ??
+          (await createSupportTicket(
+            tx,
+            order,
+            user.id,
+            subject,
+            detail || subject,
+          )))
+        : null;
+      const state = {
+        ticketId: ticket?.id ?? null,
+        reviewStatus: issue ? "PENDING" : null,
+      };
+      await tx.orderReceipt.create({
+        data: { orderId, result: dto.result, detail, ...state },
+      });
+      if (ticket) {
+        const recipients = await supportRecipients(
+          tx,
+          existing ? existing.assigneeId : order.supportId,
+        );
+        await tx.serviceNotification.createMany({
+          data: [
+            ...recipients.map(({ id: recipientId }) => ({
+              orderId,
+              recipientId,
+              ticketId: ticket.id,
+              text: subject + ". Hồ sơ đang chờ xác minh.",
+            })),
+            {
+              orderId,
+              recipientId: user.id,
+              ticketId: ticket.id,
+              text: "Đã tiếp nhận phản ánh của bạn. Theo dõi tiến độ tại hồ sơ hỗ trợ.",
+            },
+          ],
+        });
+      }
+      return state;
+    });
   }
 
   async sellers() {
@@ -311,7 +527,10 @@ class RelService {
         products: {
           select: {
             orders: {
-              select: { status: true, receipt: { select: { result: true } } },
+              select: {
+                status: true,
+                receipt: { select: { result: true, reviewStatus: true } },
+              },
             },
           },
         },
@@ -322,7 +541,11 @@ class RelService {
         .flatMap((product) => product.orders)
         .filter((order) => order.status === "DELIVERED");
       const reports = orders.flatMap((order) =>
-        order.receipt ? [order.receipt.result] : [],
+        order.receipt &&
+        (order.receipt.result === "CORRECT" ||
+          order.receipt.reviewStatus === "VERIFIED")
+          ? [order.receipt.result]
+          : [],
       );
       const correct = reports.filter((result) => result === "CORRECT").length;
       const wrong = reports.filter((result) => result === "WRONG").length;
@@ -386,6 +609,15 @@ class RelController {
     @Body() body: OrderDetailsDto,
   ) {
     return this.rel.correct(req.user, id, body);
+  }
+
+  @Roles(...business)
+  @Post("orders/:id/verification-ticket")
+  convertVerification(
+    @Req() req: AuthenticatedRequest,
+    @Param("id") id: string,
+  ) {
+    return this.rel.convertVerification(req.user, id);
   }
 
   @Roles(...business)

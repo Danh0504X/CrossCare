@@ -3,6 +3,7 @@ import { lazy, Suspense } from "react";
 import { Empty, ErrorState, Loading } from "@/components/State";
 import { portalFor, useAuth, type Portal } from "@/features/auth/auth";
 import { Login } from "@/features/auth/Login";
+import { AdminUsers } from "@/features/auth/AdminUsers";
 import { Dashboard } from "@/features/dashboard/Dashboard";
 import { Orders } from "@/features/orders/Orders";
 import { ShipmentPage } from "@/features/service/ShipmentPage";
@@ -110,6 +111,18 @@ export function AppRoutes() {
             }
           >
             <Route index element={<Dashboard />} />
+            {portal === "business" && (
+              <Route
+                path="admin/users"
+                element={
+                  user?.role === "ADMIN" ? (
+                    <AdminUsers />
+                  ) : (
+                    <Navigate to={home} replace />
+                  )
+                }
+              />
+            )}
             {portal === "business" && (
               <Route
                 path="kpi"
