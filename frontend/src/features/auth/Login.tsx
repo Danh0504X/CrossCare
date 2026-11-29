@@ -1,8 +1,16 @@
 import { useState, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { Button, Input } from "@/components/ui/controls";
+import { Button, Input, Select } from "@/components/ui/controls";
 import { api, ApiError } from "@/services/api";
 import { useAuth } from "./auth";
+
+const demoAccounts = [
+  { role: "Khách hàng", email: "customer@crosscare.test" },
+  { role: "Quản lý chất lượng", email: "manager@crosscare.test" },
+  { role: "Nhân viên CSKH", email: "support@crosscare.test" },
+  { role: "Đối tác vận chuyển", email: "logistics@crosscare.test" },
+  { role: "Quản trị viên", email: "admin@crosscare.test" },
+];
 
 export function Login() {
   const { setToken } = useAuth();
@@ -25,7 +33,29 @@ export function Login() {
   return (
     <form className="login-form" onSubmit={submit}>
       <h1>Đăng nhập</h1>
-      <p>Sử dụng tài khoản demo để truy cập CrossCare.</p>
+      <label>
+        Bạn muốn đăng nhập bằng tài khoản demo nào?
+        <Select
+          value={
+            demoAccounts.find((account) => account.email === email)?.email ?? ""
+          }
+          disabled={login.isPending}
+          onChange={(event) => {
+            setEmail(event.target.value);
+            setPassword("");
+            login.reset();
+          }}
+        >
+          <option value="" disabled>
+            Chọn vai trò demo
+          </option>
+          {demoAccounts.map(({ role, email }) => (
+            <option key={email} value={email}>
+              {role} · {email}
+            </option>
+          ))}
+        </Select>
+      </label>
       <label>
         Email
         <Input
