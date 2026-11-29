@@ -1,5 +1,9 @@
 # Handoff · SESSION-011
 
+## Tooling · SESSION-028
+
+Đã thêm root `npm run dev` cho frontend, Vercel SPA fallback và hướng dẫn tách deploy. Backend local kết nối Atlas qua `MONGO_URL` có database path; `/api/health` trả `database: ok`. Render/Vercel thật chưa được deploy. [Nhật ký](sessions/SESSION-028.md)
+
 ## Phase 08-C · SESSION-027
 
 Đã có quản lý tài khoản riêng cho Admin gồm tạo, tìm/lọc, sửa và vô hiệu hóa. Tiếp tục dữ liệu nền ADMIN-01 và rà quyền nghiệp vụ Admin/Manager. [Nhật ký](sessions/SESSION-027.md)

@@ -13,7 +13,7 @@ npm run demo:setup
 npm run dev -w backend
 ```
 
-Ở terminal khác chạy `npm run dev -w frontend`. URI local mặc định đặt trong `backend/.env`:
+Mở terminal thứ hai và chạy `npm run dev` để khởi động frontend (tương đương `npm run dev -w frontend`). Backend tự build trước khi start. URI local mặc định đặt trong `backend/.env`:
 
 ```dotenv
 MONGO_URL=mongodb://127.0.0.1:27018/crosscare_demo?replicaSet=crosscareLocal
@@ -21,17 +21,40 @@ MONGO_URL=mongodb://127.0.0.1:27018/crosscare_demo?replicaSet=crosscareLocal
 
 Kiểm tra `GET /api/health` ở cổng backend. Nếu dùng MongoDB local trên replica set khác, thay URI và bỏ qua `mongo:local`. Lệnh này giữ dữ liệu riêng ở `backend/data/mongo-demo`.
 
-## Chuyển sang Atlas và Render
+Nếu dùng Atlas thay local, bỏ qua `npm run mongo:local` và đặt `MONGO_URL` trong `backend/.env` thành URI Atlas có tên database, ví dụ `mongodb+srv://<user>:<password>@<cluster>/crosscare_demo?retryWrites=true&w=majority`. Backend cần database path (`/crosscare_demo`); chỉ chạy `npm run demo:setup` nếu chủ ý seed database Atlas đó.
 
-1. Chọn database Atlas, tạo database user có quyền đọc/ghi database đã chọn và thêm nguồn kết nối của backend vào Atlas IP access list. Đặt `MONGO_URL=mongodb+srv://…/crosscare_demo` trong môi trường backend. Tên database phải có trong URI. [Kết nối Atlas](https://www.mongodb.com/docs/atlas/driver-connection/)
-2. Với Render, giữ Root Directory là repository root để dùng lockfile chung. Build `npm ci --include=dev && npm run build -w backend`, Start `npm run start -w backend`. Đặt `HOST=0.0.0.0`, `NODE_ENV=production`, `SERVE_FRONTEND=false`, `JWT_SECRET`, `MONGO_URL`, và `FRONTEND_ORIGIN` là origin frontend chính xác. Dùng `/api/health` để kiểm tra. [Render Web Services](https://render.com/docs/web-services) · [Render monorepo](https://render.com/docs/monorepo-support)
-3. Hosting frontend build Vite với `VITE_API_URL=https://<backend>.onrender.com/api`, publish `frontend/dist` và bật SPA fallback. Các lệnh seed chỉ chạy cho database demo. Nếu cần seed trên Render, opt in qua `ALLOW_DEMO_SEED=true` và `DEMO_PASSWORD` rồi chạy hai lệnh seed có chủ đích.
+## Tách frontend Vercel và backend Render
 
-Khi đổi URI sang Atlas, dùng seed để bắt đầu một database demo mới hoặc dùng sao lưu và phục hồi MongoDB để chuyển dữ liệu local hiện tại.
+Hai hosting project cần dùng repository root làm Root Directory để npm tìm thấy workspace manifest và lockfile; không đặt root thành thư mục con.
+
+1. Tạo database Atlas, database user có quyền đọc/ghi, và cho phép kết nối từ backend theo chính sách IP access list. Đặt `MONGO_URL` thành URI dạng `mongodb+srv://<user>:<password>@<cluster>/crosscare_demo?retryWrites=true&w=majority`. Thay giá trị mẫu, không đưa URI có thông tin xác thực vào Git. [Kết nối Atlas](https://www.mongodb.com/docs/atlas/driver-connection/)
+2. Tạo **Render Web Service** từ repository. Dùng các lệnh:
+
+   | Trường Render | Giá trị |
+   | --- | --- |
+   | Root Directory | repository root |
+   | Build Command | `npm ci --include=dev && npm run build -w backend` |
+   | Start Command | `npm run start -w backend` |
+   | Health Check Path | `/api/health` |
+
+   Đặt environment variables: `HOST=0.0.0.0`, `NODE_ENV=production`, `SERVE_FRONTEND=false`, `JWT_SECRET` (ít nhất 32 ký tự), `MONGO_URL` (Atlas URI đầy đủ), và `FRONTEND_ORIGIN=https://<ten-mien-vercel>` (chỉ origin, không có slash cuối). Render tự cấp `PORT`, không nhập biến này bằng tay. [Render Web Services](https://render.com/docs/web-services) · [Render monorepo](https://render.com/docs/monorepo-support)
+3. Tạo **Vercel Project** từ cùng repository, vẫn dùng repository root. Cấu hình:
+
+   | Trường Vercel | Giá trị |
+   | --- | --- |
+   | Install Command | `npm ci --include=dev` |
+   | Build Command | `npm run build -w frontend` |
+   | Output Directory | `frontend/dist` |
+   | Environment Variable | `VITE_API_URL=https://<ten-backend>.onrender.com/api` |
+
+   Root [`vercel.json`](../../vercel.json) áp dụng SPA fallback về `index.html`, để tải lại các URL frontend trực tiếp vẫn hoạt động. Đặt `FRONTEND_ORIGIN` trên Render bằng đúng domain Vercel Production đang dùng.
+4. Sau deploy, kiểm tra `https://<ten-backend>.onrender.com/api/health`, mở trang Vercel, đăng nhập và tải lại một route sâu như `/business/kpi`. Seed chỉ chạy có chủ đích trên database demo, không chạy trong build.
+
+Khi đổi URI sang Atlas, database đích sẽ khác local. Dùng seed chỉ khi muốn tạo dữ liệu demo mới, hoặc dùng sao lưu và phục hồi MongoDB để chuyển dữ liệu hiện tại.
 
 ## Sao lưu và khôi phục
 
-Đối với MongoDB đang vận hành, dùng backup của môi trường đích hoặc MongoDB Database Tools. Phục hồi vào database riêng trước, kiểm tra health, đăng nhập, quyền và 18 KPI rồi mới đổi URI. Restart persistence đã được kiểm tra local. Backup/restore Atlas và truy cập từ Render chưa được kiểm nghiệm trong phiên này.
+Đối với MongoDB đang vận hành, dùng backup của môi trường đích hoặc MongoDB Database Tools. Phục hồi vào database riêng trước, kiểm tra health, đăng nhập, quyền và 18 KPI rồi mới đổi URI. Kết nối Atlas và health local đã được xác minh. Backup/restore Atlas và triển khai Render/Vercel chưa được kiểm nghiệm trong phiên này.
 
 ## Kiểm tra release
 

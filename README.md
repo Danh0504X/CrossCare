@@ -15,9 +15,9 @@ npm run dev -w backend
 
 MongoDB local cần replica set để chạy transaction. `npm run mongo:local` dùng MongoDB đã cài, mở replica set riêng ở `127.0.0.1:27018` và lưu dữ liệu ở `backend/data/mongo-demo`. Dịch vụ MongoDB khác trên `27017` vẫn dùng cấu hình và dữ liệu riêng. Nếu dùng replica set đã có, đặt `MONGO_URL` phù hợp và bỏ qua lệnh khởi động này.
 
-`demo:setup` ghi `backend/.env` nếu chưa có và seed dữ liệu demo. Với tệp môi trường đã có, thêm `MONGO_URL=mongodb://127.0.0.1:27018/crosscare_demo?replicaSet=crosscareLocal` nếu cần. Giữ `JWT_SECRET` hiện tại.
+Nếu dùng Atlas, bỏ qua `npm run mongo:local` và đặt `MONGO_URL` trong `backend/.env` thành URI Atlas có tên database, ví dụ `mongodb+srv://<user>:<password>@<cluster>/crosscare_demo?retryWrites=true&w=majority`. Thay các giá trị mẫu, giữ `JWT_SECRET` hiện tại và không đưa URI có thông tin xác thực vào Git. Chỉ chạy `npm run demo:setup` khi muốn seed đúng database demo đã chọn.
 
-Trong terminal thứ hai, chạy `npm run dev -w frontend`. Mở [CrossCare local](http://127.0.0.1:5173), [Swagger](http://127.0.0.1:3000/docs) hoặc [Health API](http://127.0.0.1:3000/api/health). Nếu đổi cổng, cập nhật `FRONTEND_ORIGIN` hoặc `VITE_API_URL` tương ứng.
+Trong terminal thứ hai, chạy `npm run dev` để khởi động frontend. Lệnh này tương đương `npm run dev -w frontend`; backend chạy riêng ở terminal thứ nhất và được build trước khi start. Mở [CrossCare local](http://127.0.0.1:5173), [Swagger](http://127.0.0.1:3000/docs) hoặc [Health API](http://127.0.0.1:3000/api/health). Nếu đổi cổng, cập nhật `FRONTEND_ORIGIN` hoặc `VITE_API_URL` tương ứng.
 
 ## Tài khoản demo
 
@@ -49,11 +49,13 @@ Dự án là monorepo dùng npm workspaces (ADR-006): một lần `npm ci` cài 
 | `AGENTS.md`, `README.md`                                | Hướng dẫn làm việc và hướng dẫn chạy                                           |
 | `node_modules/`, `.npm-cache/`, `.playwright/`          | Thư mục sinh ra khi cài đặt và kiểm thử, Git bỏ qua                            |
 
-## Tách backend trên Render và frontend trên hosting riêng
+## Tách backend trên Render và frontend trên Vercel
 
-- Render dùng repository root cho cả workspace và lockfile. Build `npm ci --include=dev && npm run build -w backend`. Start `npm run start -w backend`. Đặt `HOST=0.0.0.0`, `NODE_ENV=production`, `SERVE_FRONTEND=false`, `JWT_SECRET`, `FRONTEND_ORIGIN` (origin frontend HTTPS chính xác) và `MONGO_URL`. Health check là `/api/health`.
-- Frontend chạy build Vite với `VITE_API_URL=https://<backend>.onrender.com/api`. Publish `frontend/dist` và bật SPA fallback về `index.html` để đường dẫn như `/business/kpi` tải lại được.
-- Khi chuyển Atlas, dùng URI `mongodb+srv://…/crosscare_demo`, cấp quyền đọc/ghi database cho database user và cấu hình IP access list cho backend. Việc đổi URI đổi database đích, nên cần nhập dữ liệu hoặc seed trên Atlas trước buổi demo. Atlas và hosting chưa được chạy trong phiên local này.
+- **Cả hai project dùng repository root** làm Root Directory để dùng npm workspaces và `package-lock.json`. Không đặt Root Directory thành `backend` hoặc `frontend`.
+- **Render Web Service (backend):** Build Command `npm ci --include=dev && npm run build -w backend`; Start Command `npm run start -w backend`; Health Check Path `/api/health`. Đặt `HOST=0.0.0.0`, `NODE_ENV=production`, `SERVE_FRONTEND=false`, `JWT_SECRET` (ít nhất 32 ký tự), `FRONTEND_ORIGIN=https://<ten-mien-vercel>` (không có dấu `/` cuối), và `MONGO_URL` là MongoDB Atlas URI có tên database. Render tự cấp `PORT`; không cần tự đặt.
+- **Vercel (frontend):** Install Command `npm ci --include=dev`; Build Command `npm run build -w frontend`; Output Directory `frontend/dist`. Đặt biến build `VITE_API_URL=https://<ten-backend>.onrender.com/api`. File [vercel.json](vercel.json) cấu hình fallback SPA để tải lại các route như `/business/kpi`.
+- `npm ci --include=dev` cài dependency theo lockfile cho cả hai workspace, bao gồm công cụ build. Nếu cài thủ công ở máy local chưa cần đồng bộ lockfile, dùng `npm install --include=dev`. Khi deploy, ưu tiên `npm ci` để kết quả khớp lockfile.
+- Atlas phải cho phép backend kết nối và database user cần quyền đọc/ghi database. Đổi URI sẽ đổi database đích; chỉ seed hoặc phục hồi khi đã chọn đúng database demo. Kết nối Atlas từ backend local đã được kiểm tra, nhưng deploy Render/Vercel thật vẫn cần smoke test trước khi trình diễn.
 
 ## Kịch bản demo TIM/RES
 

@@ -17,6 +17,12 @@ Refs: PHASE-008, SESSION-010
 
 [Nhật ký phiên](sessions/SESSION-010.md) · [Lịch sử commit](COMMIT_HISTORY.md)
 
+## SESSION-028 · Khắc phục dev và cấu hình deploy tách
+
+`fix(tooling): restore root dev command and document split deployment`
+
+Thêm root `npm run dev` cho frontend, Vercel SPA fallback, runbook deploy Render/Vercel và cập nhật Project Memory. Sửa URI Atlas local có database path; build frontend/backend và health API Atlas đạt. Hosting thật chưa kiểm thử. Không stage hoặc commit.
+
 ## SESSION-011 · Chuyển MongoDB
 
 `feat(database): migrate CrossCare persistence to MongoDB`

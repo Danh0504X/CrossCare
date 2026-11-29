@@ -1,5 +1,11 @@
 # Changelog
 
+## SESSION-028 · 2026-11-29
+
+- Root `npm run dev` chạy frontend workspace; backend giữ lệnh chạy riêng.
+- Thêm Vercel SPA fallback và hướng dẫn install/build/start cùng biến môi trường cho Vercel/Render.
+- Sửa `backend/.env` local để URI Atlas có database path `crosscare_demo`; không ghi thông tin xác thực vào Git.
+
 ## SESSION-027 · 2026-11-29
 
 - Thêm màn hình và API quản lý tài khoản dành riêng cho Admin. Hỗ trợ tạo, xem, tìm và lọc, đổi vai trò khi dữ liệu cho phép, kích hoạt và vô hiệu hóa.
