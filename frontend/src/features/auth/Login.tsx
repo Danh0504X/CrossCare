@@ -2,7 +2,11 @@ import { useState, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Button, Input, Select } from "@/components/ui/controls";
 import { api, ApiError } from "@/services/api";
+import { demoPassword } from "../../../../backend/seed/demo-credentials";
 import { useAuth } from "./auth";
+
+const autofillDemoPassword =
+  import.meta.env.DEV || import.meta.env.VITE_DEMO_AUTOFILL === "true";
 
 const demoAccounts = [
   { role: "Khách hàng", email: "customer@crosscare.test" },
@@ -42,7 +46,7 @@ export function Login() {
           disabled={login.isPending}
           onChange={(event) => {
             setEmail(event.target.value);
-            setPassword("");
+            setPassword(autofillDemoPassword ? demoPassword : "");
             login.reset();
           }}
         >

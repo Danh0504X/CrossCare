@@ -1,7 +1,8 @@
 import "dotenv/config";
 import { OrderStatus, Role } from "../src/database/models";
 import { Database } from "../src/database/database.module";
-import { hashPassword } from "../src/modules/auth/password";
+import { hashPassword, verifyPassword } from "../src/modules/auth/password";
+import { demoPassword } from "./demo-credentials";
 
 async function seed() {
   // A hosted demo (for example on Render) may opt in explicitly; real deployments must not.
@@ -12,7 +13,12 @@ async function seed() {
     throw new Error(
       "Demo seed is disabled in production. Set ALLOW_DEMO_SEED=true only for a demo database.",
     );
-  const password = process.env.DEMO_PASSWORD;
+  const localDemo =
+    process.env.NODE_ENV !== "production" &&
+    /^mongodb:\/\/127\.0\.0\.1:27018\/crosscare_demo(?:\?|$)/.test(
+      process.env.MONGO_URL ?? "",
+    );
+  const password = localDemo ? demoPassword : process.env.DEMO_PASSWORD;
   if (!password || password.length < 12 || password.length > 128)
     throw new Error("DEMO_PASSWORD must contain 12–128 characters");
   const passwordHash = await hashPassword(password);
@@ -75,17 +81,29 @@ async function seed() {
         ["logistics", "Đối tác vận chuyển", Role.LOGISTICS_PARTNER],
         ["customer", "Khách hàng demo", Role.CUSTOMER],
       ] as const) {
-        await tx.user.upsert({
+        const email = id + "@crosscare.test";
+        const user = await tx.user.upsert({
           where: { id },
           create: {
             id,
             name,
             role,
-            email: id + "@crosscare.test",
+            email,
             passwordHash,
           },
           update: {},
         });
+        if (
+          localDemo &&
+          user.email === email &&
+          user.role === role &&
+          !(await verifyPassword(password, user.passwordHash))
+        ) {
+          await tx.user.updateMany({
+            where: { id, email, role },
+            data: { passwordHash },
+          });
+        }
       }
       await tx.customer.upsert({
         where: { id: "customer-demo" },

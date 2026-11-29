@@ -15,7 +15,7 @@ npm run dev -w backend
 
 MongoDB local cần replica set để chạy transaction. `npm run mongo:local` dùng MongoDB đã cài, mở replica set riêng ở `127.0.0.1:27018` và lưu dữ liệu ở `backend/data/mongo-demo`. Dịch vụ MongoDB khác trên `27017` vẫn dùng cấu hình và dữ liệu riêng. Nếu dùng replica set đã có, đặt `MONGO_URL` phù hợp và bỏ qua lệnh khởi động này.
 
-`demo:setup` ghi `backend/.env` nếu chưa có, tạo cấu hình demo và seed idempotent. Mật khẩu mới được lưu trong `backend/.env`. Với tệp môi trường đã có, thêm `MONGO_URL=mongodb://127.0.0.1:27018/crosscare_demo?replicaSet=crosscareLocal` và giữ các giá trị `JWT_SECRET` và `DEMO_PASSWORD` hiện tại.
+`demo:setup` ghi `backend/.env` nếu chưa có và seed dữ liệu demo. Với tệp môi trường đã có, thêm `MONGO_URL=mongodb://127.0.0.1:27018/crosscare_demo?replicaSet=crosscareLocal` nếu cần. Giữ `JWT_SECRET` hiện tại.
 
 Trong terminal thứ hai, chạy `npm run dev -w frontend`. Mở [CrossCare local](http://127.0.0.1:5173), [Swagger](http://127.0.0.1:3000/docs) hoặc [Health API](http://127.0.0.1:3000/api/health). Nếu đổi cổng, cập nhật `FRONTEND_ORIGIN` hoặc `VITE_API_URL` tương ứng.
 
@@ -29,7 +29,7 @@ Trong terminal thứ hai, chạy `npm run dev -w frontend`. Mở [CrossCare loca
 | logistics@crosscare.test | LOGISTICS_PARTNER | Business |
 | customer@crosscare.test  | CUSTOMER          | Customer |
 
-Dùng giá trị `DEMO_PASSWORD` đã khai báo khi seed lần đầu. Seed có thể chạy lại và giữ dữ liệu hiện có, bao gồm hash mật khẩu. Database MongoDB local mặc định là `crosscare_demo`.
+Màn hình đăng nhập tự điền email và mật khẩu khi chọn vai trò trên bản chạy Vite dev. Với database local mặc định `crosscare_demo` trên `127.0.0.1:27018`, chạy lại `npm run demo:setup` để cập nhật mật khẩu của năm tài khoản demo đã seed. MongoDB lưu mật khẩu dưới dạng hash. Database dùng cấu hình khác tiếp tục dùng `DEMO_PASSWORD` khi seed. Với bản build trình diễn trỏ vào database dùng mật khẩu demo mặc định, đặt `VITE_DEMO_AUTOFILL=true` khi build.
 
 `npm run build` biên dịch hai workspace. `npm run typecheck`, `npm run lint` và `npm test` kiểm tra TypeScript, lint và kiểm thử backend. Chạy build trước Jest. Khi chỉnh backend, chạy lại `npm run dev -w backend` để biên dịch bản mới. Frontend có hot reload.
 
