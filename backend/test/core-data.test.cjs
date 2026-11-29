@@ -6,6 +6,7 @@ const { NestFactory } = require("@nestjs/core");
 const { ValidationPipe } = require("@nestjs/common");
 const { AppModule } = require("../dist/src/app.module.js");
 const { Database } = require("../dist/src/database/database.module.js");
+const { TimService } = require("../dist/src/modules/tim/tim.module.js");
 
 jest.setTimeout(30_000);
 
@@ -718,6 +719,34 @@ test("TIM connects customer delivery requests with scoped logistics review and m
     lateRisk: false,
     shipmentEvents: [expect.objectContaining({ detail: "Giao tại điểm nhận" })],
   });
+  expect(
+    (
+      await post(path + "/events", logistics, {
+        status: "DELIVERED",
+        detail: "Retry",
+      })
+    ).status,
+  ).toBe(404);
+  const invites = (await getJson("notifications", customer)).filter(
+    (notice) => notice.surveyKind === "PURCHASE",
+  );
+  expect(invites).toEqual([
+    expect.objectContaining({ orderId: "CC-1001", readAt: null }),
+  ]);
+  expect(await getJson("notifications", logistics)).toEqual([]);
+  expect((await post("notifications/read-all", logistics)).status).toBe(201);
+  expect(
+    (await getJson("notifications", customer)).find(
+      ({ id }) => id === invites[0].id,
+    ).readAt,
+  ).toBeNull();
+  expect((await post("notifications/read-all", customer)).status).toBe(201);
+  expect(
+    (await getJson("notifications", customer)).every((notice) => notice.readAt),
+  ).toBe(true);
+  const purchase = { kind: "PURCHASE", contextId: "CC-1001", satisfaction: 5 };
+  expect((await post("cs/surveys", customer, purchase)).status).toBe(201);
+  expect((await post("cs/surveys", customer, purchase)).status).toBe(409);
 });
 
 test("RES keeps support private and connects evidence, review, choice and completion", async () => {
@@ -809,9 +838,9 @@ test("RES keeps support private and connects evidence, review, choice and comple
   const notices = await (await authenticated("notifications", customer)).json();
   const notice = notices.find((item) => item.text === "Đơn đã được giao");
   expect(notice.readAt).toBeNull();
-  expect(await (await authenticated("notifications", staff)).json()).toEqual(
-    [],
-  );
+  expect(
+    (await getJson("notifications", staff)).some(({ id }) => id === notice.id),
+  ).toBe(false);
   await post("notifications/" + notice.id + "/read", staff);
   expect(
     (await (await authenticated("notifications", customer)).json()).find(
@@ -1116,4 +1145,107 @@ test("KPI returns all 18 values with scoped access, inclusive dates, samples and
     sample: 1,
     status: "INSUFFICIENT",
   });
+});
+
+test("TIM delay checks notify scoped recipients and convert concurrently to one RES ticket", async () => {
+  await db.user.update({
+    where: { id: "customer-other" },
+    data: { isActive: true },
+  });
+  const [customer, manager, staff, logistics, admin, other] = await Promise.all(
+    ["customer", "manager", "support", "logistics", "admin", "other"].map(
+      tokenFor,
+    ),
+  );
+  const id = "DELAY-WORKFLOW";
+  const now = Date.now();
+  const future = new Date(now + 86_400_000);
+  const overdue = new Date(now - 1_000);
+  await db.order.create({
+    data: {
+      id,
+      customerId: "customer-demo",
+      productId: "BAG",
+      supportId: "support",
+      logisticsId: "logistics",
+      status: "IN_TRANSIT",
+      totalVnd: 1,
+      estimatedDeliveryAt: future,
+    },
+  });
+  const path = `tim/shipments/${id}`;
+  const alerts = async (token) =>
+    (await getJson("res/delay-alerts", token)).filter((row) => row.id === id);
+  const notices = async (token) =>
+    (await getJson("notifications", token)).filter((row) => row.orderId === id);
+  const scan = () => app.get(TimService).checkInTransitDelays();
+
+  await scan();
+  expect(await alerts(manager)).toEqual([]);
+  expect(
+    (await post(path + "/need", other, { date: overdue.toISOString() })).status,
+  ).toBe(404);
+  expect(
+    (await post(path + "/eta", staff, { date: overdue.toISOString() })).status,
+  ).toBe(403);
+  await db.order.update({
+    where: { id },
+    data: { estimatedDeliveryAt: overdue },
+  });
+  await Promise.all([scan(), scan()]);
+  const [alert] = await alerts(staff);
+  expect(alert).toMatchObject({
+    delayAlertId: expect.any(String),
+    delayTicketId: null,
+  });
+  expect(await notices(manager)).toEqual([
+    expect.objectContaining({ delayAlertId: alert.delayAlertId }),
+  ]);
+  expect(await notices(staff)).toHaveLength(1);
+  expect(await notices(customer)).toHaveLength(1);
+  for (const unrelated of [admin, other, logistics])
+    expect(await notices(unrelated)).toEqual([]);
+  const convert = `res/delay-alerts/${alert.delayAlertId}/ticket`;
+  expect((await post(convert, customer)).status).toBe(403);
+  expect((await post(convert, logistics)).status).toBe(403);
+  const requests = await Promise.all([
+    post(convert, manager),
+    post(convert, staff),
+  ]);
+  expect(requests.map(({ status }) => status)).toEqual([201, 201]);
+  const [ticket, repeated] = await Promise.all(
+    requests.map((response) => response.json()),
+  );
+  expect(ticket).toEqual(repeated);
+  expect(
+    (await getJson("res/tickets", staff)).filter((row) => row.orderId === id),
+  ).toEqual([expect.objectContaining({ id: ticket.id })]);
+
+  expect(
+    (await post(path + "/eta", logistics, { date: future.toISOString() }))
+      .status,
+  ).toBe(201);
+  expect(await alerts(manager)).toEqual([]);
+  expect((await post(convert, staff)).status).toBe(404);
+  expect(
+    (await post(path + "/need", customer, { date: overdue.toISOString() }))
+      .status,
+  ).toBe(201);
+  expect(await alerts(staff)).toEqual([
+    expect.objectContaining({
+      delayAlertId: alert.delayAlertId,
+      delayTicketId: ticket.id,
+    }),
+  ]);
+  expect(await notices(manager)).toHaveLength(1);
+  expect(await notices(customer)).toHaveLength(1);
+  expect(
+    (
+      await post(path + "/events", logistics, {
+        status: "DELIVERED",
+        detail: "Completed",
+      })
+    ).status,
+  ).toBe(201);
+  expect(await alerts(manager)).toEqual([]);
 });

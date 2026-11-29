@@ -4,58 +4,31 @@ Dành cho người trình bày trong buổi bảo vệ. Phần 1–4 làm trư�
 
 Toàn bộ lệnh chạy trong **Windows PowerShell** tại thư mục gốc `crossCare`. Không dùng Git Bash để build: Git Bash đổi `/api` thành đường dẫn ổ đĩa và giao diện sẽ báo "Không thể kết nối đến máy chủ".
 
-## 1. Chuẩn bị một lần trên máy trình diễn
+## 1. Chuẩn bị trên máy trình diễn
 
-Yêu cầu Node.js 22.12+ hoặc 24, npm 11, Microsoft Edge đặt ngôn ngữ **Tiếng Việt** để ô ngày hiển thị `dd/mm/yyyy`.
+Cài Node.js, npm, MongoDB và Edge theo [runbook vận hành](../operations/DEPLOYMENT.md). Từ thư mục gốc chạy:
 
 ```powershell
 npm ci
-npm run db:generate -w backend
+npm run mongo:local
+npm run demo:setup
 $env:VITE_API_URL = '/api'
+$env:VITE_DEMO_AUTOFILL = 'true'
 npm run build
 ```
 
-Nếu chưa có `backend/.env`, tạo từ mẫu và điền hai giá trị bí mật. Tệp này được Git bỏ qua.
-
-```powershell
-if (!(Test-Path backend/.env)) { Copy-Item backend/.env.example backend/.env }
-node -p "require('node:crypto').randomBytes(32).toString('hex')"
-```
-
-Mở `backend/.env`, dán chuỗi vừa sinh vào `JWT_SECRET=` và đặt `DEMO_PASSWORD=` là mật khẩu demo 12–128 ký tự. Giữ nguyên hai giá trị này trong suốt buổi trình diễn; đổi `JWT_SECRET` sẽ đăng xuất mọi tab đang mở.
-
-Tạo database riêng cho buổi trình diễn và một **bản gốc** để reset:
-
-```powershell
-New-Item -ItemType Directory -Force backend/data | Out-Null
-$env:DATABASE_URL = 'file:' + (Join-Path (Resolve-Path backend/data).Path 'demo.db')
-npm run db:migrate -w backend
-npm run db:seed -w backend
-npm run db:seed:demo -w backend
-npm run db:copy -- backend/data/demo.db backend/data/demo-goc.db
-```
-
-Không đưa mật khẩu demo vào tài liệu nộp hoặc slide. Tệp `demo-goc.db` là trạng thái chuẩn, **không chạy ứng dụng trực tiếp trên tệp này**.
+Tự điền ở đây dành cho database demo local mặc định. Giữ cấu hình JWT trong `backend/.env`.
 
 ## 2. Khởi động trước buổi trình diễn
 
-Mở một cửa sổ PowerShell riêng và để nguyên trong suốt buổi:
-
 ```powershell
-$env:DATABASE_URL = 'file:' + (Join-Path (Resolve-Path backend/data).Path 'demo.db')
 $env:NODE_ENV = 'production'
 $env:SERVE_FRONTEND = 'true'
 $env:FRONTEND_ORIGIN = 'http://127.0.0.1:3000'
 npm run start -w backend
 ```
 
-Kiểm tra nhanh:
-
-1. Mở http://127.0.0.1:3000/api/health, thấy `"status":"ok"`.
-2. Mở http://127.0.0.1:3000, đăng nhập Manager, vào **Báo cáo KPI**, bảng có 18 dòng.
-3. Sao lưu trạng thái trước buổi: `npm run db:copy -- backend/data/demo.db backend/data/demo-truoc-buoi.db` (tên tệp đích phải chưa tồn tại).
-
-Phiên đăng nhập hết hạn sau **1 giờ**. Đăng nhập lại ngay trước khi lên trình bày.
+Kiểm tra health ở `/api/health`, đăng nhập Manager và xem 18 dòng KPI. Phiên đăng nhập hết hạn sau một giờ.
 
 ## 3. Tài khoản và cách bố trí màn hình
 
@@ -71,20 +44,9 @@ Mỗi tab trình duyệt giữ phiên đăng nhập riêng, nên có thể mở 
 
 Nhân viên nội bộ hiện **không nhận thông báo** trong ứng dụng. Người trình bày tự chuyển sang tab Manager sau mỗi thao tác của khách.
 
-## 4. Reset giữa các lần diễn tập
+## 4. Chuẩn bị dữ liệu giữa các lần diễn tập
 
-Một số kịch bản chỉ chạy được một lần trên dữ liệu demo: đơn `CC-1003` (kiểm chứng và vận chuyển) và `CC-1002` (kết quả nhận hàng). Sau mỗi lần diễn tập, đưa dữ liệu về bản gốc:
-
-1. Ở cửa sổ backend, nhấn `Ctrl + C` để dừng.
-2. Tạo tệp mới từ bản gốc (đặt tên khác mỗi lần):
-
-   ```powershell
-   npm run db:copy -- backend/data/demo-goc.db backend/data/demo-lan2.db
-   ```
-
-3. Đặt `DATABASE_URL` trỏ đến `demo-lan2.db` và chạy lại các lệnh ở phần 2.
-
-Không chạy lại lệnh seed để reset: seed chỉ thêm dữ liệu còn thiếu, không xóa thao tác đã thực hiện. Các tệp cũ được giữ để có thể quay lại.
+Một số kịch bản chỉ chạy được một lần trên cùng trạng thái của đơn. Dùng MongoDB Database Tools để sao lưu trước khi diễn tập, phục hồi vào một database riêng, kiểm tra tên database và trỏ `MONGO_URL` tới bản phục hồi. Xem [vận hành MongoDB](../operations/DEPLOYMENT.md#sao-lưu-và-khôi-phục). Seed giữ các thao tác đã có. Reset trực tiếp từ ứng dụng thuộc Phase 08-E.
 
 ## 5. Kịch bản trình diễn (khoảng 15–20 phút)
 
@@ -167,13 +129,13 @@ Câu kết gợi ý: "Mỗi module thể hiện một hàm ý quản trị; báo
 | Trang trắng sau khi build lại frontend        | Khởi động lại backend; backend đọc trang chính một lần khi khởi động                                           |
 | Báo lỗi cổng 3000 đang dùng                   | Đặt `$env:PORT = '3001'` và `$env:FRONTEND_ORIGIN = 'http://127.0.0.1:3001'`, chạy lại, mở cổng mới            |
 | Thao tác nhầm làm hỏng kịch bản               | Reset theo phần 4                                                                                              |
-| Database báo lỗi hoặc mất dữ liệu             | Khôi phục từ `demo-truoc-buoi.db` bằng `db:copy` sang tệp mới, trỏ `DATABASE_URL` và khởi động lại             |
+| Database báo lỗi hoặc mất dữ liệu | Khôi phục backup MongoDB vào một database riêng và kiểm tra health theo runbook vận hành. |
 
 ## 7. Lưu ý về thời gian
 
 Dữ liệu demo đặt ngày tạo đơn 24–28/11/2026 và ETA của `CC-1001` là 30/11/2026. Sau ngày này, `CC-1001` tự hiện "Có nguy cơ trễ" mà không cần bước 5.2.1. Báo cáo KPI nên để trống ngày để bao gồm toàn bộ dữ liệu demo và thao tác trong buổi.
 
-Nếu dùng lại database demo tạo trước Phase 08-B, chạy `npm run db:migrate -w backend` một lần trước khi khởi động. Migration chuyển câu trả lời khảo sát cũ sang dạng theo mã biến và đổi mã ngưỡng KPI; không xóa dữ liệu. Nên sao lưu bằng `db:copy` trước khi chạy.
+Dữ liệu mới dùng MongoDB và phiên bản bảng hỏi hiện hành. Giữ nguyên ý nghĩa phản hồi đã lưu.
 
 ## 8. Thuật ngữ
 

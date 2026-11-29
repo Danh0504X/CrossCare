@@ -55,16 +55,6 @@ Dự án là monorepo dùng npm workspaces (ADR-006): một lần `npm ci` cài 
 - Frontend chạy build Vite với `VITE_API_URL=https://<backend>.onrender.com/api`. Publish `frontend/dist` và bật SPA fallback về `index.html` để đường dẫn như `/business/kpi` tải lại được.
 - Khi chuyển Atlas, dùng URI `mongodb+srv://…/crosscare_demo`, cấp quyền đọc/ghi database cho database user và cấu hình IP access list cho backend. Việc đổi URI đổi database đích, nên cần nhập dữ liệu hoặc seed trên Atlas trước buổi demo. Atlas và hosting chưa được chạy trong phiên local này.
 
-## Nhập dữ liệu từ SQLite
-
-Đặt `MONGO_URL` trỏ tới database MongoDB trống rồi chạy từ repository root:
-
-```powershell
-npm run db:import:sqlite -w backend -- prisma/dev.db
-```
-
-Đường dẫn tính từ workspace backend. Trình nhập đọc SQLite ở chế độ chỉ đọc, giữ ID, quan hệ, thời gian và ảnh, và từ chối database MongoDB đã có dữ liệu CrossCare. Chỉ lệnh nhập một lần dùng thư viện SQLite tích hợp sẵn của Node.
-
 ## Kịch bản demo TIM/RES
 
 1. Đăng nhập bằng Customer và mở **Vận chuyển**. Với đơn `CC-1001`, nhập ngày cần nhận và gửi yêu cầu đổi phương thức giao nhận.

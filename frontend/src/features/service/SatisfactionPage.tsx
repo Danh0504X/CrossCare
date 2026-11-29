@@ -1,3 +1,4 @@
+import { useSearchParams } from "react-router-dom";
 import { Empty, ErrorState, Loading } from "@/components/State";
 import { Input, Select } from "@/components/ui/controls";
 import { Card, Table } from "@/components/ui/surfaces";
@@ -109,9 +110,11 @@ function Score({ name, label }: { name: string; label: string }) {
 function InteractionSurvey({
   kind,
   contexts,
+  preferredContext,
 }: {
   kind: "PURCHASE" | "SUPPORT";
   contexts: { id: string; label: string }[];
+  preferredContext?: string | null;
 }) {
   if (!contexts.length)
     return (
@@ -135,7 +138,14 @@ function InteractionSurvey({
     >
       <label>
         {kind === "PURCHASE" ? "Đơn đã giao" : "Hồ sơ đã hoàn tất"}
-        <Select name="context" required defaultValue="">
+        <Select
+          key={preferredContext}
+          name="context"
+          required
+          defaultValue={
+            contexts.find((item) => item.id === preferredContext)?.id ?? ""
+          }
+        >
           <option value="" disabled>
             Chọn mục đánh giá
           </option>
@@ -155,6 +165,7 @@ function InteractionSurvey({
 }
 
 function CustomerSurveys({ data }: { data: SurveyData }) {
+  const [searchParams] = useSearchParams();
   const enabled = (kind: Kind) =>
     data.settings.some((setting) => setting.kind === kind && setting.active);
   const answered = (kind: Kind, id: string) =>
@@ -171,6 +182,7 @@ function CustomerSurveys({ data }: { data: SurveyData }) {
           {enabled("PURCHASE") ? (
             <InteractionSurvey
               kind="PURCHASE"
+              preferredContext={searchParams.get("order")}
               contexts={data.orders
                 .filter(
                   (order) =>

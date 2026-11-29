@@ -3,12 +3,7 @@ import tseslint from "typescript-eslint";
 
 export default tseslint.config(
   {
-    ignores: [
-      "**/dist/**",
-      "backend/generated/**",
-      ".playwright/**",
-      ".npm-cache/**",
-    ],
+    ignores: ["**/dist/**", ".playwright/**", ".npm-cache/**"],
   },
   js.configs.recommended,
   {

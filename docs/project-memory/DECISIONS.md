@@ -1,5 +1,11 @@
 # Architecture Decisions
 
+## Phase 08-C · 2026-11-29
+
+- Phiên tiếp theo đã duyệt thứ tự TIM → RES, REL → RES, RES → REL, RES → CS, CS → cải thiện rồi hoàn thiện NOTI-02. Thông báo được triển khai cùng từng luồng. TIM kiểm tra quá hạn mỗi phút qua timer NestJS và ghi sự cố theo thứ tự transaction trên từng đơn. KPI-02 tách kiểm chứng công thức kỹ thuật khỏi nghiệm thu định nghĩa và học thuật. [Phê duyệt bổ sung](../requirements/PHASE_08C_APPROVAL.md)
+
+- Người dùng xác nhận phạm vi nguyên mẫu học thuật và duyệt LINK-07, NOTI-02, RES-02 và ADMIN-01. Giữ kiến trúc và MongoDB hiện tại. Liên thông dùng service và transaction tại backend. Khảo sát sau mua dùng trạng thái giao và khóa duy nhất hiện có. [Kế hoạch](../phase-008/IMPLEMENTATION_PLAN_08C.md)
+
 ## MongoDB · 2026-11-29
 
 - Đổi persistence sang MongoDB/Mongoose theo yêu cầu vận hành Atlas. Giữ hợp đồng dữ liệu nghiệp vụ và các transaction. Local dùng replica set riêng, Atlas dùng URI ở biến môi trường.

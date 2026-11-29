@@ -193,6 +193,53 @@ async function verifyBrowser(base) {
     );
     await customer.goto(base + "/business/kpi");
     await customer.waitForURL(base + "/customer");
+    const managerHeaders = {
+      Authorization: "Bearer " + (await token(base)),
+      "Content-Type": "application/json",
+    };
+    const delayed = await fetch(base + "/api/tim/shipments/CC-1001/eta", {
+      method: "POST",
+      headers: managerHeaders,
+      body: JSON.stringify({
+        date: new Date(Date.now() - 60_000).toISOString(),
+      }),
+    });
+    assert.equal(delayed.status, 201);
+    await manager.reload();
+    await manager.getByRole("button", { name: /Thông báo \(\d+\)/ }).click();
+    await manager.getByRole("link", { name: "Xem cảnh báo hỗ trợ" }).click();
+    await manager.getByText("Cảnh báo từ thông báo").waitFor();
+    await manager
+      .getByRole("button", { name: "Tạo hồ sơ từ cảnh báo" })
+      .click();
+    await manager.getByText("Đã tạo hồ sơ hỗ trợ", { exact: true }).waitFor();
+    const delivered = await fetch(base + "/api/tim/shipments/CC-1001/events", {
+      method: "POST",
+      headers: managerHeaders,
+      body: JSON.stringify({ status: "DELIVERED", detail: "Release test" }),
+    });
+    assert.equal(delivered.status, 201);
+    await customer.reload();
+    await customer.getByRole("button", { name: /Thông báo \(\d+\)/ }).click();
+    await customer.getByRole("link", { name: "Đánh giá đơn hàng" }).click();
+    await customer.waitForURL(base + "/customer/cs?order=CC-1001");
+    const purchase = customer.locator("form").filter({
+      has: customer.getByRole("button", { name: "Gửi đánh giá sau mua" }),
+    });
+    assert.equal(
+      await purchase.getByLabel("Đơn đã giao").inputValue(),
+      "CC-1001",
+    );
+    await purchase.getByLabel(/Mức độ hài lòng/).selectOption("5");
+    const submission = customer.waitForResponse(
+      (response) =>
+        response.url().endsWith("/api/cs/surveys") &&
+        response.request().method() === "POST",
+    );
+    await purchase
+      .getByRole("button", { name: "Gửi đánh giá sau mua" })
+      .click();
+    assert.equal((await submission).status(), 201);
   } finally {
     await browser.close();
   }
@@ -253,11 +300,26 @@ async function run() {
   }
   const recovered = await startApp(source);
   try {
+    const headers = {
+      Authorization: "Bearer " + (await token(recovered.base)),
+    };
     const response = await fetch(recovered.base + "/api/kpi/report", {
-      headers: { Authorization: "Bearer " + (await token(recovered.base)) },
+      headers,
     });
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), report);
+    const tickets = await fetch(recovered.base + "/api/res/tickets", {
+      headers,
+    });
+    assert.equal(tickets.status, 200);
+    assert.equal(
+      (await tickets.json()).filter(
+        (ticket) =>
+          ticket.orderId === "CC-1001" &&
+          ticket.subject === "Hỗ trợ đơn có nguy cơ giao trễ",
+      ).length,
+      1,
+    );
   } finally {
     await recovered.stop();
   }

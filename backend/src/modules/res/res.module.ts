@@ -36,6 +36,7 @@ import {
 } from "../../database/database.module";
 import { AuthModule, JwtGuard, RoleGuard, Roles } from "../auth/auth.module";
 import { orderScope } from "../orders/orders.module";
+import { hasDeliveryRisk } from "./delivery-delay";
 
 const managers = [Role.ADMIN, Role.MANAGER] as const;
 const staff = [...managers, Role.SUPPORT_STAFF] as const;
@@ -121,6 +122,63 @@ function notify(
 @Injectable()
 class ResService {
   constructor(private readonly db: Database) {}
+
+  delayAlerts(user: CurrentUser) {
+    return this.db.order.findMany({
+      where: { delayAlertActive: true, AND: [orderScope(user)] },
+      orderBy: { id: "asc" },
+      select: {
+        id: true,
+        delayAlertId: true,
+        delayTicketId: true,
+        estimatedDeliveryAt: true,
+        neededBy: true,
+      },
+    });
+  }
+
+  async convertDelayAlert(user: CurrentUser, alertId: string) {
+    return this.db.transaction(async (tx) => {
+      const order = await tx.order.findFirst({
+        where: {
+          delayAlertId: alertId,
+          delayAlertActive: true,
+          AND: [orderScope(user)],
+        },
+        select: {
+          id: true,
+          delayTicketId: true,
+          supportId: true,
+          status: true,
+          estimatedDeliveryAt: true,
+          neededBy: true,
+        },
+      });
+      if (!order || !hasDeliveryRisk(order, Date.now()))
+        throw new NotFoundException("Cảnh báo giao trễ không còn khả dụng");
+      await tx.order.serializeWrite({ id: order.id });
+      if (order.delayTicketId) return { id: order.delayTicketId };
+      const ticket = await tx.supportTicket.create({
+        data: {
+          orderId: order.id,
+          assigneeId: order.supportId,
+          subject: "Hỗ trợ đơn có nguy cơ giao trễ",
+          messages: {
+            create: {
+              authorId: user.id,
+              text: "Hồ sơ được tạo từ cảnh báo giao trễ.",
+            },
+          },
+        },
+        select: { id: true },
+      });
+      await tx.order.update({
+        where: { id: order.id },
+        data: { delayTicketId: ticket.id },
+      });
+      return ticket;
+    });
+  }
 
   list(user: CurrentUser) {
     return this.db.supportTicket.findMany({
@@ -356,6 +414,18 @@ class ResService {
 @Controller("res")
 class ResController {
   constructor(private readonly res: ResService) {}
+
+  @Roles(...staff)
+  @Get("delay-alerts")
+  delayAlerts(@Req() req: AuthenticatedRequest) {
+    return this.res.delayAlerts(req.user);
+  }
+
+  @Roles(...staff)
+  @Post("delay-alerts/:id/ticket")
+  convertDelayAlert(@Req() req: AuthenticatedRequest, @Param("id") id: string) {
+    return this.res.convertDelayAlert(req.user, id);
+  }
 
   @Get("tickets")
   list(@Req() req: AuthenticatedRequest) {

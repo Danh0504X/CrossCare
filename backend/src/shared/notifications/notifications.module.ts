@@ -28,10 +28,20 @@ class NotificationsController {
       select: {
         id: true,
         orderId: true,
+        surveyKind: true,
+        delayAlertId: true,
         text: true,
         createdAt: true,
         readAt: true,
       },
+    });
+  }
+
+  @Post("read-all")
+  async markAllRead(@Req() req: AuthenticatedRequest) {
+    await this.db.serviceNotification.updateMany({
+      where: { recipientId: req.user.id, readAt: null },
+      data: { readAt: new Date() },
     });
   }
 

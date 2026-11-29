@@ -151,6 +151,9 @@ export interface Models {
     estimatedDeliveryAt: Date | null;
     deliveredAt: Date | null;
     neededBy: Date | null;
+    delayAlertId: string | null;
+    delayAlertActive: boolean;
+    delayTicketId: string | null;
     deliveryMethod: DeliveryMethod;
     variant: string | null;
     quantity: number;
@@ -217,6 +220,8 @@ export interface Models {
   };
   serviceNotification: {
     id: string;
+    surveyKind: string | null;
+    delayAlertId: string | null;
     recipientId: string;
     recipient: Models["user"];
     orderId: string;
@@ -567,6 +572,9 @@ export const modelDefinitions = {
       estimatedDeliveryAt: { type: "Date", nullable: true },
       deliveredAt: { type: "Date", nullable: true },
       neededBy: { type: "Date", nullable: true },
+      delayAlertId: { type: "String", nullable: true },
+      delayAlertActive: { type: "Boolean", default: "false" },
+      delayTicketId: { type: "String", nullable: true },
       deliveryMethod: {
         type: "String",
         enum: ["STANDARD", "EXPRESS", "PICKUP"],
@@ -814,6 +822,8 @@ export const modelDefinitions = {
   serviceNotification: {
     fields: {
       id: { type: "String", default: "cuid()" },
+      surveyKind: { type: "String", nullable: true },
+      delayAlertId: { type: "String", nullable: true },
       recipientId: { type: "String" },
       orderId: { type: "String" },
       text: { type: "String" },

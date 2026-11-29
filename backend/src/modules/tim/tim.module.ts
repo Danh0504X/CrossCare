@@ -4,8 +4,11 @@ import {
   Controller,
   Get,
   Injectable,
+  Logger,
   Module,
   NotFoundException,
+  OnApplicationBootstrap,
+  OnModuleDestroy,
   Param,
   Post,
   Req,
@@ -28,6 +31,7 @@ import type {
 import { Database, DatabaseModule } from "../../database/database.module";
 import { AuthModule, JwtGuard, RoleGuard, Roles } from "../auth/auth.module";
 import { orderScope } from "../orders/orders.module";
+import { hasDeliveryRisk, updateDeliveryAlert } from "../res/delivery-delay";
 
 const deliveryOptions: Record<
   DeliveryMethod,
@@ -65,8 +69,59 @@ class ReviewDto {
 }
 
 @Injectable()
-class TimService {
+export class TimService implements OnApplicationBootstrap, OnModuleDestroy {
+  private readonly logger = new Logger(TimService.name);
+  private timer?: ReturnType<typeof setInterval>;
+  private scan?: Promise<void>;
+
   constructor(private readonly db: Database) {}
+
+  onApplicationBootstrap() {
+    this.timer = setInterval(() => {
+      if (this.scan) return;
+      this.scan = this.checkInTransitDelays()
+        .catch((error: unknown) =>
+          this.logger.error("Không thể quét nguy cơ giao trễ", error),
+        )
+        .finally(() => {
+          this.scan = undefined;
+        });
+    }, 60_000);
+    this.timer.unref();
+  }
+
+  async onModuleDestroy() {
+    clearInterval(this.timer);
+    await this.scan;
+  }
+
+  async checkInTransitDelays(now = Date.now()) {
+    const orders = await this.db.order.findMany({
+      where: { status: OrderStatus.IN_TRANSIT },
+      select: {
+        id: true,
+        status: true,
+        estimatedDeliveryAt: true,
+        neededBy: true,
+        delayAlertActive: true,
+      },
+    });
+    for (const order of orders) {
+      if (hasDeliveryRisk(order, now) === Boolean(order.delayAlertActive))
+        continue;
+      try {
+        await this.db.transaction(async (tx) => {
+          await tx.order.serializeWrite({ id: order.id });
+          await updateDeliveryAlert(tx, order.id, now);
+        });
+      } catch (error) {
+        this.logger.error(
+          "Không thể cập nhật cảnh báo cho đơn " + order.id,
+          error,
+        );
+      }
+    }
+  }
 
   async list(user: CurrentUser) {
     const orders = await this.db.order.findMany({
@@ -94,18 +149,11 @@ class TimService {
     return {
       options: deliveryOptions,
       orders: orders.map((order) => {
-        const eta = order.estimatedDeliveryAt?.getTime();
-        const need = order.neededBy?.getTime();
         const lastEvent =
           order.shipmentEvents.at(-1)?.occurredAt ?? order.createdAt;
-        const pending = order.status !== OrderStatus.DELIVERED;
         return {
           ...order,
-          lateRisk:
-            pending &&
-            ((eta !== undefined && eta < now) ||
-              (need !== undefined &&
-                (need < now || (eta !== undefined && eta > need)))),
+          lateRisk: hasDeliveryRisk(order, now),
           stalled:
             order.status === OrderStatus.IN_TRANSIT &&
             now - lastEvent.getTime() >= 2 * day,
@@ -120,16 +168,20 @@ class TimService {
     field: "neededBy" | "estimatedDeliveryAt",
     date: string,
   ) {
-    const result = await this.db.order.updateMany({
-      where: {
-        id,
-        AND: [orderScope(user)],
-        status: { not: OrderStatus.DELIVERED },
-      },
-      data: { [field]: new Date(date) },
+    await this.db.transaction(async (tx) => {
+      const result = await tx.order.updateMany({
+        where: {
+          id,
+          AND: [orderScope(user)],
+          status: { not: OrderStatus.DELIVERED },
+        },
+        data: { [field]: new Date(date) },
+      });
+      if (!result.count)
+        throw new NotFoundException("Đơn không khả dụng để cập nhật");
+      await tx.order.serializeWrite({ id });
+      await updateDeliveryAlert(tx, id, Date.now());
     });
-    if (!result.count)
-      throw new NotFoundException("Đơn không khả dụng để cập nhật");
   }
 
   async addEvent(user: CurrentUser, id: string, dto: EventDto) {
@@ -183,11 +235,32 @@ class TimService {
       await tx.shipmentEvent.create({
         data: { orderId: id, status: dto.status, detail: dto.detail.trim() },
       });
+      await updateDeliveryAlert(tx, id, Date.now());
       if (dto.status === OrderStatus.DELIVERED) {
         await tx.deliveryRequest.updateMany({
           where: { orderId: id, status: "PENDING" },
           data: { status: "REJECTED" },
         });
+        const setting = await tx.surveySetting.findUnique({
+          where: { kind: "PURCHASE" },
+          select: { active: true },
+        });
+        if (setting?.active) {
+          const order = await tx.order.findUnique({
+            where: { id },
+            select: { customer: { select: { userId: true } } },
+          });
+          if (!order?.customer)
+            throw new NotFoundException("Không tìm thấy khách hàng của đơn");
+          await tx.serviceNotification.create({
+            data: {
+              orderId: id,
+              recipientId: order.customer.userId,
+              surveyKind: "PURCHASE",
+              text: "Đơn hàng đã giao. Mời bạn đánh giá trải nghiệm sau mua.",
+            },
+          });
+        }
       }
     });
   }
@@ -256,6 +329,7 @@ class TimService {
             ),
           },
         });
+        await updateDeliveryAlert(tx, request.orderId, Date.now());
       }
       const order = await tx.order.findUniqueOrThrow({
         where: { id: request.orderId },

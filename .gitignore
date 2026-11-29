@@ -8,7 +8,6 @@ coverage/
 *.db-*
 backend/data/
 backend/uploads/
-backend/generated/
 *.log
 .playwright/
 .npm-cache/

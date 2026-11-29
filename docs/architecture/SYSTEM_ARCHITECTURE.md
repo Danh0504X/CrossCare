@@ -2,9 +2,9 @@
 
 ## Chuyển persistence sang MongoDB
 
-Backend hiện kết nối MongoDB bằng Mongoose qua `MONGO_URL`. Hai portal và hợp đồng HTTP giữ cùng cấu trúc. Model, unique index và ánh xạ quan hệ nằm trong `backend/src/database/models.ts` và `repository.ts`. Transaction nhiều tài liệu dùng replica set local hoặc Atlas. Các mục SQLite bên dưới ghi thiết kế và kết quả kiểm thử trước khi chuyển đổi.
+Backend hiện kết nối MongoDB bằng Mongoose qua `MONGO_URL`. Hai portal và hợp đồng HTTP giữ cùng cấu trúc. Model, unique index và ánh xạ quan hệ nằm trong `backend/src/database/models.ts` và `repository.ts`. Transaction nhiều tài liệu dùng replica set local hoặc Atlas. Thiết kế tại thời điểm chuyển đổi được ghi trong Project Memory.
 
-Local dùng replica set `crosscareLocal` trên 27018. MongoDB standalone ở 27017 vẫn phục vụ độc lập. Trình nhập một lần sao chép bản ghi SQLite sang MongoDB trống và giữ nguồn chỉ đọc. [Runbook hiện hành](../operations/DEPLOYMENT.md)
+Local dùng replica set `crosscareLocal` trên 27018. MongoDB standalone ở 27017 vẫn phục vụ độc lập. [Runbook hiện hành](../operations/DEPLOYMENT.md)
 
 ## Phase 8 · Bảng hỏi có phiên bản và mã KPI
 
@@ -16,9 +16,9 @@ Khi có bảng hỏi chính thức: thêm phiên bản mới vào registry (khô
 
 ## Phase 7 · Bản build và dữ liệu bền vững
 
-Một tiến trình NestJS có thể phục vụ asset Vite và API cùng origin khi bật `SERVE_FRONTEND`. Route frontend hỗ trợ tải lại trực tiếp; các đường dẫn API và asset giữ mã lỗi riêng. Bind mặc định là loopback. Triển khai trên máy chủ dùng reverse proxy với TLS và thư mục SQLite bền vững.
+Một tiến trình NestJS có thể phục vụ asset Vite và API cùng origin khi bật `SERVE_FRONTEND`. Route frontend hỗ trợ tải lại trực tiếp; các đường dẫn API và asset giữ mã lỗi riêng. Bind mặc định là loopback. Triển khai trên máy chủ dùng reverse proxy với TLS và kết nối MongoDB bền vững.
 
-Bộ kiểm tra phát hành chạy DB tạm, seed demo hai lần và kiểm tra Edge trên bản production. Bài diễn tập sao lưu giữ tiến trình nguồn đang chạy, tạo bản sao qua SQLite, phục hồi sang tệp mới và đối chiếu báo cáo sau khi khởi động backend từ bản phục hồi. [Runbook](../operations/DEPLOYMENT.md)
+Bộ kiểm tra phát hành chạy DB tạm, seed demo hai lần và kiểm tra Edge trên bản production. Bài kiểm thử MongoDB xác minh kết quả sau restart. Diễn tập sao lưu SQLite thuộc checkpoint Phase 7 trước khi chuyển database. [Runbook](../operations/DEPLOYMENT.md)
 
 ## Phase 6 · Báo cáo KPI
 
@@ -39,7 +39,7 @@ Frontend tải riêng module biểu đồ Recharts khi mở trang. CSV giữ gi�
 
 ## Phase 5 · TA/CS
 
-- **TA.** `/api/ta/catalog` và ảnh phục vụ khách sau công bố. Manager/admin tải một ảnh qua multipart, lưu BLOB trong SQLite và duyệt nội dung tiếng Việt. Server kiểm tra header PNG/JPEG, giới hạn 2 MiB, tối đa 4096 px mỗi chiều và chuẩn công bố 640 × 480 px theo hai cạnh. Nhân viên xem ảnh và nội dung trước khi duyệt. Bản công bố mới lưu trữ bản trước của cùng sản phẩm.
+- **TA.** `/api/ta/catalog` và ảnh phục vụ khách sau công bố. Manager/admin tải một ảnh qua multipart, lưu ảnh dạng binary trong MongoDB và duyệt nội dung tiếng Việt. Server kiểm tra header PNG/JPEG, giới hạn 2 MiB, tối đa 4096 px mỗi chiều và chuẩn công bố 640 × 480 px theo hai cạnh. Nhân viên xem ảnh và nội dung trước khi duyệt. Bản công bố mới lưu trữ bản trước của cùng sản phẩm.
 - **Trải nghiệm trực quan.** Phiên bản Gọn hoặc Chi tiết quyết định bố cục của Customer Portal. Chỉ một phiên bản hoạt động. Một khách có một đánh giá cập nhật được theo nội dung và phiên bản. Business xem trung bình và số báo cáo mờ/khó hiểu.
 - **CS.** `/api/cs/surveys` kiểm tra đơn đã giao, hỗ trợ đã hoàn tất và cùng chủ sở hữu. Mỗi ngữ cảnh có một phản hồi. Bộ 25 mục có mã ổn định và câu chữ demo; `/api/cs/settings/:kind` mở hoặc đóng từng khảo sát.
 - **Tính điểm.** CSAT là tỷ lệ điểm hài lòng 4–5 trên phản hồi sau mua và sau hỗ trợ. CES là trung bình điểm dễ xử lý từ 1 đến 5 sau hỗ trợ, điểm cao hơn là dễ hơn. Hài lòng tổng thể dùng câu riêng trong khảo sát chất lượng. Trung bình từng mục dùng các câu trả lời tương ứng. API trả `null` khi chưa có mẫu.
@@ -70,7 +70,7 @@ Mutation thay đổi nhiều bảng dùng transaction, gồm lưu mốc và tr�
 
 CrossCare dùng client–server. React 19, TypeScript, Vite và React Router dựng hai portal. Tailwind 4 và các component shadcn/ui theo mô hình mã nguồn cục bộ cung cấp nền tảng UI. TanStack Query quản lý dữ liệu API. Recharts được cài cho các phase báo cáo.
 
-NestJS là modular monolith dùng REST, DI, class-validator và Swagger. Luồng request đi qua controller, service và Prisma ORM tới SQLite. Frontend dùng chung API client và lấy role từ `GET /api/auth/me`. Backend tải danh tính và role hiện tại từ DB sau khi xác minh JWT HS256. Access token có hạn một giờ, lưu theo tab qua sessionStorage và xóa khi đăng xuất. Nest trả lỗi dạng chuẩn của framework.
+NestJS là modular monolith dùng REST, DI, class-validator và Swagger. Luồng request đi qua controller, service và Mongoose tới MongoDB. Frontend dùng chung API client và lấy role từ `GET /api/auth/me`. Backend tải danh tính và role hiện tại từ DB sau khi xác minh JWT HS256. Access token có hạn một giờ, lưu theo tab qua sessionStorage và xóa khi đăng xuất. Nest trả lỗi dạng chuẩn của framework.
 
 | Thư mục                    | Vai trò                                               |
 | -------------------------- | ----------------------------------------------------- |
@@ -80,7 +80,7 @@ NestJS là modular monolith dùng REST, DI, class-validator và Swagger. Luồng
 | frontend/src/components/ui | Controls, card, dialog, table, status                 |
 | backend/src/modules        | Auth, Users, Orders và sáu module nghiệp vụ           |
 | backend/src/shared         | Vị trí thông báo, KPI và storage                      |
-| backend/src/database       | Prisma Client và cấu hình SQLite                      |
+| backend/src/database       | Mongoose và cấu hình MongoDB                      |
 | backend/src/simulator      | Khung tích hợp dữ liệu giả lập                        |
 | backend/prisma             | Schema, migration và seed                             |
 | docs                       | Kiến trúc, yêu cầu và Project Memory                  |
@@ -93,13 +93,13 @@ Migration Phase 2 thêm `User.isActive` mặc định `true` và hai mốc giao 
 
 | Bảng     | Quan hệ và ràng buộc                                                   |
 | -------- | ---------------------------------------------------------------------- |
-| User     | Email duy nhất, Role enum qua Prisma, hash scrypt                      |
+| User     | Email duy nhất, Role enum trong model, hash scrypt                      |
 | Customer | 1–1 User qua userId duy nhất                                           |
 | Seller   | 1–n Product                                                            |
 | Product  | SKU duy nhất, thuộc Seller                                             |
 | Order    | Thuộc Customer và Product, có thể gán User phụ trách CSKH và logistics |
 
-Giá trị VND lưu dưới dạng số nguyên đồng. Migration thiết lập khóa ngoại và index theo phạm vi đơn hàng. Client SQLite dùng WAL, foreign keys và timeout ghi 5 giây. Seed dùng transaction ngắn cùng ID ổn định. Khi triển khai về sau, dùng storage bền vững và một instance Backend.
+Giá trị VND lưu dưới dạng số nguyên đồng. Mongoose khai báo index và các service kiểm tra quan hệ theo phạm vi đơn hàng. Seed dùng transaction ngắn cùng ID ổn định. Khi triển khai về sau, dùng storage bền vững và một instance Backend.
 
 ## API Phase 1
 

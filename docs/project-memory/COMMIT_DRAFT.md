@@ -1,39 +1,72 @@
-# Commit Draft · SESSION-009
+# Commit Draft · SESSION-010
 
-Đã commit theo yêu cầu của người dùng: `d94711b`.
-
-```text
-feat(cs): version the illustrative questionnaire and separate KPI codes
-
-Label the demo questionnaire on survey, variable and KPI pages.
-Store quality answers by variable code with a questionnaire version.
-Rename operational KPIs to KPI_RES01…KPI_CS03 and read survey-based KPIs
-from declared variable codes instead of item positions.
-Migrate existing positional answers and KPI targets without data loss.
-Update tests, demo seed, release check and Phase 08 documents.
-
-Refs: PHASE-008-B, SESSION-009
-```
-
-Đường dẫn cần stage:
+Chưa commit; chờ người dùng xác nhận.
 
 ```text
-backend/prisma/schema.prisma
-backend/prisma/migrations/20261129000400_academic_alignment/
-backend/prisma/demo.ts
-backend/src/modules/cs/
-backend/src/shared/kpi/
-backend/test/core-data.test.cjs
-frontend/src/features/service/KpiPage.tsx
-frontend/src/features/service/SatisfactionPage.tsx
-scripts/verify-release.mjs
-docs/architecture/SYSTEM_ARCHITECTURE.md
-docs/requirements/PRODUCT_SCOPE.md
-docs/phase-008/*.md
-docs/phase-008/evidence/session-009/
-docs/project-memory/
+feat(tooling): add one-step demo setup and document split deployment
+
+Add npm run demo:setup to create backend/.env when missing, migrate,
+and seed the five demo accounts with the 18-KPI showcase data.
+Allow demo seeds in production only with ALLOW_DEMO_SEED=true.
+Document the root layout and Render/Vercel deployment requirements.
+
+Refs: PHASE-008, SESSION-010
 ```
 
-Không stage 11 ảnh `docs/phase-008/evidence/*.png` chưa rõ nguồn gốc.
+Đường dẫn cần stage: `scripts/setup-demo.mjs`, `package.json`, `backend/prisma/seed.ts`, `backend/prisma/demo.ts`, `README.md`, `docs/project-memory/`. Không stage `backend/.env` (đã được Git bỏ qua) và 11 ảnh chưa rõ nguồn gốc.
 
-[Nhật ký phiên](sessions/SESSION-009.md) · [Lịch sử commit](COMMIT_HISTORY.md)
+[Nhật ký phiên](sessions/SESSION-010.md) · [Lịch sử commit](COMMIT_HISTORY.md)
+
+## SESSION-011 · Chuyển MongoDB
+
+`feat(database): migrate CrossCare persistence to MongoDB`
+
+Thay persistence bằng Mongoose, giữ hợp đồng API và transaction. Thêm bộ seed MongoDB, trình nhập SQLite chỉ đọc, triển khai replica set local và runbook Atlas. Review riêng phần việc MongoDB và thay đổi đã có trong working tree.
+
+## SESSION-012 · Gỡ công cụ nhập cũ
+
+`chore(database): remove the legacy SQLite importer`
+
+Gỡ trình nhập và lệnh gọi, dọn hướng dẫn hiện hành. Tệp dữ liệu cũ và lịch sử phiên được giữ riêng.
+
+## SESSION-014 · Kiểm tra khởi động backend local
+
+`docs(memory): record local backend startup diagnosis`
+
+Phạm vi commit: SESSION-014. Xác minh MongoDB local và API health sau khi khởi động lại backend.
+
+## SESSION-015 · Chọn tài khoản demo khi đăng nhập
+
+`feat(auth): add demo account picker to login`
+
+Phạm vi commit: màn hình Login và SESSION-015. Build frontend, lint và luồng đăng nhập Customer trên Edge đã đạt.
+
+## SESSION-016 · Tự điền mật khẩu demo
+
+`feat(auth): autofill academic demo credentials`
+
+Seed cập nhật hash trên MongoDB demo local. Xác minh cả năm vai trò, build, lint, typecheck và Jest.
+
+## SESSION-017 · Rà soát yêu cầu và backlog
+
+`docs(phase-008): review requirements coverage and role capabilities`
+
+Phạm vi commit: PROJECT_REQUIREMENTS_REVIEW và SESSION-017. Build, typecheck, lint, Jest 15/15 và release local đạt.
+
+## SESSION-018 · Mời khảo sát sau khi giao hàng
+
+`feat(workflows): invite customers to post-purchase surveys after delivery`
+
+TIM → CS, thông báo và đánh dấu tất cả, kiểm thử Jest/Edge, kế hoạch và tài liệu MongoDB. Người dùng tự stage và commit.
+
+## SESSION-019 · Liên thông TIM đến RES
+
+`feat(workflows): route delivery delay alerts to support`
+
+TIM reevaluates risk on updates and scheduled scans. Notify eligible recipients and convert alerts into a single support ticket. Add KPI-02 and update verification evidence. Jest 16/16, Edge release, build, lint, typecheck passed. SESSION-018 remains in the working tree. Select and review hunks before staging.
+
+## SESSION-020 · Checkpoint Phase 08-C
+
+`feat(workflows): connect delivery with support and surveys`
+
+Gom thay đổi hiện có gồm dọn công cụ SQLite cũ, TIM đến RES và CS, thông báo, KPI-02, tài liệu và ảnh demo. Build, typecheck, lint, Jest 16/16 và release Edge đạt.

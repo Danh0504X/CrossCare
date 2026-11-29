@@ -27,11 +27,9 @@ Kiểm tra `GET /api/health` ở cổng backend. Nếu dùng MongoDB local trên
 2. Với Render, giữ Root Directory là repository root để dùng lockfile chung. Build `npm ci --include=dev && npm run build -w backend`, Start `npm run start -w backend`. Đặt `HOST=0.0.0.0`, `NODE_ENV=production`, `SERVE_FRONTEND=false`, `JWT_SECRET`, `MONGO_URL`, và `FRONTEND_ORIGIN` là origin frontend chính xác. Dùng `/api/health` để kiểm tra. [Render Web Services](https://render.com/docs/web-services) · [Render monorepo](https://render.com/docs/monorepo-support)
 3. Hosting frontend build Vite với `VITE_API_URL=https://<backend>.onrender.com/api`, publish `frontend/dist` và bật SPA fallback. Các lệnh seed chỉ chạy cho database demo. Nếu cần seed trên Render, opt in qua `ALLOW_DEMO_SEED=true` và `DEMO_PASSWORD` rồi chạy hai lệnh seed có chủ đích.
 
-Khi đổi URI sang Atlas, dữ liệu local vẫn nằm ở local. Nhập bộ demo SQLite cũ vào Atlas trống hoặc dùng cơ chế sao lưu/khôi phục MongoDB để đưa dữ liệu MongoDB local hiện tại lên đích.
+Khi đổi URI sang Atlas, dùng seed để bắt đầu một database demo mới hoặc dùng sao lưu và phục hồi MongoDB để chuyển dữ liệu local hiện tại.
 
-## Nhập một lần và khôi phục
-
-`npm run db:import:sqlite -w backend -- prisma/dev.db` đọc tệp cũ ở chế độ chỉ đọc và nhập vào MongoDB CrossCare trống trong transaction. Khi dùng đường dẫn khác, tính từ thư mục backend hoặc cung cấp đường dẫn tuyệt đối. Giữ bản SQLite làm bản đối chiếu.
+## Sao lưu và khôi phục
 
 Đối với MongoDB đang vận hành, dùng backup của môi trường đích hoặc MongoDB Database Tools. Phục hồi vào database riêng trước, kiểm tra health, đăng nhập, quyền và 18 KPI rồi mới đổi URI. Restart persistence đã được kiểm tra local. Backup/restore Atlas và truy cập từ Render chưa được kiểm nghiệm trong phiên này.
 

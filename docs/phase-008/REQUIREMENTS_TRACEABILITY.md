@@ -1,5 +1,29 @@
 # Ma trận truy vết yêu cầu · Phase 08
 
+## Tổng hợp hiện hành trên MongoDB · SESSION-019
+
+| Yêu cầu | Kiểm chứng kỹ thuật | Kiểm chứng nghiệp vụ | Đối chiếu học thuật |
+| --- | --- | --- | --- |
+| LINK-07 · TIM → RES | VERIFIED trên MongoDB replica set. Jest kiểm tra thời hạn, sai quyền và xử lý đồng thời. Edge kiểm tra thông báo, tạo ticket và dữ liệu sau restart. | VERIFIED cho nguy cơ trễ, thông báo đúng vai trò và chuyển cảnh báo thành ticket duy nhất. | Không áp dụng. |
+| LINK-07 · TIM → CS | VERIFIED trên MongoDB tại SESSION-018, kiểm thử hồi quy Edge tại SESSION-019. | VERIFIED cho lời mời và khảo sát sau mua. | Giữ bảng hỏi chất lượng minh họa hiện hành. |
+| LINK-07 · REL → RES, RES → REL, RES → CS, CS → cải thiện | Một số phần nền có kiểm thử. Cần kiểm thử lại từng luồng khi triển khai. | Chưa hoàn thành các điểm tự động được duyệt. | Chưa áp dụng thay đổi bảng hỏi. |
+| NOTI-02 | PARTIAL trên MongoDB. Đã kiểm tra người nhận và liên kết cảnh báo giao trễ. | PARTIAL. Còn các sự kiện nội bộ khác và tổng số chưa đọc đầy đủ. | Không áp dụng. |
+| KPI-01 và KPI-02 | Release MongoDB xác nhận 18 KPI có dữ liệu và báo cáo nhất quán sau restart. | KPI-02 OPEN, đang đối chiếu định nghĩa và mẫu số theo phê duyệt. | ACAD-01 PARTIAL. Ánh xạ thang đo chờ bảng hỏi chính thức. |
+| RES-02, ADMIN-01 | Chưa triển khai phần bổ sung. | OPEN. | Không áp dụng. |
+
+Các trạng thái bên dưới ghi phạm vi và checkpoint riêng của từng bằng chứng. Bằng chứng SQLite không xác nhận kết quả MongoDB. [Kiểm thử SESSION-019](../project-memory/sessions/SESSION-019.md) · [Định nghĩa KPI](../requirements/KPI_DEFINITION_ALIGNMENT.md)
+
+## Bổ sung Phase 08-C · SESSION-018
+
+| Yêu cầu | Trạng thái | Bằng chứng hiện hành |
+| --- | --- | --- |
+| LINK-07 · TIM → CS | VERIFIED cho luồng này | Jest xác minh giao thành công tạo một lời mời, chỉ khách nhận, lần cập nhật lặp không sinh lời mời và chỉ gửi được một phản hồi. Edge mở lời mời đến đúng đơn và gửi khảo sát thành công. |
+| LINK-07 · Năm luồng còn lại | PARTIAL cho nhóm | Xem các luồng nền LINK-01 đến LINK-06 và kế hoạch 08-C. |
+| NOTI-02 | PARTIAL | API đánh dấu tất cả đã đọc theo người nhận, UI có đường dẫn lời mời và dùng polling hiện hành. Phân phối nội bộ theo sự kiện và quyền vẫn đang mở. |
+| RES-02, ADMIN-01 | NOT_IMPLEMENTED đối với phần bổ sung 08-C | Ảnh ticket và API/UI quản trị riêng chưa được triển khai trong phiên này. |
+
+Các bằng chứng SQLite, sao lưu sang tệp và migration SQLite ở các bảng bên dưới ghi checkpoint lịch sử trước `8b4ddb8`. Vận hành hiện hành dùng MongoDB. [Nhật ký kiểm thử](../project-memory/sessions/SESSION-018.md) · [Kế hoạch](IMPLEMENTATION_PLAN_08C.md)
+
 Ngày kiểm tra 29/11/2026, giờ Việt Nam. Cập nhật sau Phase 08-B (SESSION-009): mục CS01, mục 4 và mục 4b. Checkpoint được đối chiếu là `55f484b` (phát hành Phase 7) và HEAD `3104b6a` (chỉ thêm tài liệu). Mã nguồn tại HEAD trùng với checkpoint phát hành.
 
 ## Nguồn yêu cầu và giới hạn
@@ -75,7 +99,7 @@ Mã vấn đề `ISS-xx` được mô tả tại [PHASE_008_REPORT](PHASE_008_RE
 | LINK-02 | TIM nguy cơ trễ → RES cảnh báo chủ động                     | Cờ `lateRisk` trong TIM, thông báo chủ động thủ công trong RES         | S1         | PARTIAL    | Không có cảnh báo tự động hoặc danh sách đơn có nguy cơ trong RES |
 | LINK-03 | REL báo sai/thiếu → RES phục hồi → REL3, chất lượng nhà bán | Hai thao tác độc lập; REL3 nối qua đơn trong truy vấn KPI              | S3         | PARTIAL    | Khách phải tự mở hồ sơ RES sau khi báo sai                        |
 | LINK-04 | RES hoàn tất → CS khảo sát sau hỗ trợ                       | `cs.module.ts` (`surveys`, `submit`)                                   | J-CS, S1   | VERIFIED   | Không có nhắc khảo sát trên hồ sơ đã hoàn tất (ISS-21)            |
-| LINK-05 | Hoạt động nghiệp vụ → 18 KPI                                | `kpi.module.ts` đọc trực tiếp SQLite                                   | S1–S6      | VERIFIED   | Báo cáo trực tiếp, không lưu snapshot theo kỳ                     |
+| LINK-05 | Hoạt động nghiệp vụ → 18 KPI                                | `kpi.module.ts` đọc trực tiếp MongoDB                                   | S1–S6      | VERIFIED   | Báo cáo trực tiếp, không lưu snapshot theo kỳ                     |
 | LINK-06 | CS góp ý → phân loại theo module → nhiệm vụ cải thiện       | `cs.module.ts`                                                         | S6         | VERIFIED   | Nhiệm vụ không liên kết sang module được phân loại                |
 
 ## 4. Mười tám KPI
@@ -133,9 +157,9 @@ Từ Phase 08-B, mã KPI có dạng `KPI_<module><số>` để tách khỏi mã 
 
 | ID      | Chức năng                                | File triển khai                                                               | Bằng chứng | Trạng thái      | Ghi chú                                                                    |
 | ------- | ---------------------------------------- | ----------------------------------------------------------------------------- | ---------- | --------------- | -------------------------------------------------------------------------- |
-| DEMO-01 | Reset Demo                               | Không có chức năng trong ứng dụng; thay thế bằng khôi phục snapshot `db:copy` | RC         | PARTIAL         | Seed chỉ thêm dữ liệu còn thiếu, không đưa về ban đầu (ISS-04)             |
+| DEMO-01 | Reset Demo                               | Chuẩn bị database MongoDB riêng từ backup; Reset trong ứng dụng đang mở | RC         | PARTIAL         | Seed chỉ thêm dữ liệu còn thiếu, không đưa về ban đầu (ISS-04)             |
 | DEMO-02 | Dữ liệu demo đủ mẫu cho 18 KPI           | `backend/prisma/demo.ts`                                                      | REL-T, UI  | VERIFIED        | Một số bản ghi demo thiếu mốc hành trình và kiểm chứng (ISS-11)            |
-| DATA-01 | Lưu trữ bền vững SQLite                  | `backend/src/database/database.module.ts`, migration                          | REL-T, RC  | VERIFIED        |                                                                            |
+| DATA-01 | Lưu trữ bền vững MongoDB                  | `backend/src/database/database.module.ts`, kiểm thử restart                          | REL-T, RC  | VERIFIED        |                                                                            |
 | DATA-02 | Sao lưu khi ứng dụng đang chạy           | `scripts/database.mjs`, `scripts/copy-db.mjs`                                 | REL-T, RC  | VERIFIED        | Từ chối ghi đè tệp đích                                                    |
 | DATA-03 | Khôi phục sang tệp mới và chạy lại       | như trên, [Runbook](../operations/DEPLOYMENT.md)                              | REL-T, RC  | VERIFIED        | Bản khôi phục cho cùng trạng thái đơn và số hồ sơ                          |
 | DATA-04 | Chạy local cùng origin                   | `backend/src/main.ts`, `backend/src/config/frontend.ts`                       | REL-T, UI  | VERIFIED        | Cần khởi động lại backend sau mỗi lần build frontend (ISS-10)              |

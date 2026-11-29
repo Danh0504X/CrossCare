@@ -1,3 +1,4 @@
+import { useSearchParams } from "react-router-dom";
 import { Empty, ErrorState, Loading } from "@/components/State";
 import { Input, Select } from "@/components/ui/controls";
 import { Card, Status } from "@/components/ui/surfaces";
@@ -29,6 +30,13 @@ const kindLabels = {
   REFUND: "Hoàn tiền",
 };
 type Assignee = { id: string; name: string };
+type DelayAlert = {
+  id: string;
+  delayAlertId: string;
+  delayTicketId: string | null;
+  estimatedDeliveryAt: string | null;
+  neededBy: string | null;
+};
 type Ticket = {
   id: string;
   orderId: string;
@@ -243,11 +251,17 @@ function TicketCard({
 
 export function SupportPage() {
   const { user } = useAuth();
+  const [params] = useSearchParams();
+  const selectedAlert = params.get("alert");
   const customer = user?.role === "CUSTOMER";
   const manager = user?.role === "ADMIN" || user?.role === "MANAGER";
   const tickets = useOperationQuery<Ticket[]>("/res/tickets");
   const shipments = useOperationQuery<Shipments>("/tim/shipments");
   const assignees = useOperationQuery<Assignee[]>("/res/assignees", manager);
+  const alerts = useOperationQuery<DelayAlert[]>(
+    "/res/delay-alerts",
+    !customer,
+  );
   const queries = manager
     ? [tickets, shipments, assignees]
     : [tickets, shipments];
@@ -285,6 +299,46 @@ export function SupportPage() {
   return (
     <>
       <h1>Hỗ trợ khách hàng</h1>
+      {!customer &&
+        (Boolean(alerts.data?.length) || selectedAlert || alerts.isError) && (
+          <Card className="operation-card">
+            <h2>Cảnh báo giao trễ</h2>
+            {alerts.isPending && <p role="status">Đang tải cảnh báo…</p>}
+            {alerts.isError && (
+              <p role="alert">Không thể tải cảnh báo giao trễ.</p>
+            )}
+            {selectedAlert &&
+              alerts.data &&
+              !alerts.data.some(
+                (alert) => alert.delayAlertId === selectedAlert,
+              ) && <p>Cảnh báo trong thông báo không còn khả dụng.</p>}
+            <ul className="operation-list">
+              {alerts.data?.map((alert) => (
+                <li key={alert.delayAlertId}>
+                  <strong>{alert.id}</strong>
+                  {alert.delayAlertId === selectedAlert && (
+                    <small> · Cảnh báo từ thông báo</small>
+                  )}
+                  <p>
+                    ETA {dateLabel(alert.estimatedDeliveryAt)} · Cần nhận{" "}
+                    {dateLabel(alert.neededBy)}
+                  </p>
+                  {alert.delayTicketId ? (
+                    <p>Đã tạo hồ sơ hỗ trợ</p>
+                  ) : (
+                    <OperationButton
+                      path={
+                        "/res/delay-alerts/" + alert.delayAlertId + "/ticket"
+                      }
+                    >
+                      Tạo hồ sơ từ cảnh báo
+                    </OperationButton>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
       {orders.length > 0 && (
         <Card className="operation-card">
           <h2>Tạo yêu cầu hỗ trợ</h2>

@@ -1,5 +1,34 @@
 # Changelog
 
+## SESSION-019 · 2026-11-29
+
+- TIM → RES tạo cảnh báo giao trễ, gửi thông báo theo vai trò và cho phép chuyển một cảnh báo thành một ticket. Thêm lượt kiểm tra định kỳ cho đơn đang vận chuyển.
+- Thêm KPI-02 P0 và ghi đối chiếu công thức hiện hành với định nghĩa đã duyệt.
+
+## SESSION-018 · 2026-11-29
+
+- TIM tạo lời mời khảo sát sau mua cho khách khi giao thành công và khảo sát đang mở. Thông báo dẫn đến đúng đơn trong CS. Thêm thao tác đánh dấu tất cả đã đọc theo người nhận.
+
+## SESSION-012 · 2026-11-29
+
+- Gỡ trình nhập SQLite một lần, lệnh gọi và hướng dẫn vận hành liên quan. MongoDB là nguồn dữ liệu duy nhất khi chạy ứng dụng.
+
+## SESSION-011 · 2026-11-29
+
+- Chuyển backend sang MongoDB/Mongoose, thêm replica set local, seed và trình nhập dữ liệu SQLite legacy chỉ đọc.
+- Nhập và đối chiếu 37 document trên 25 collection, cập nhật kiểm thử và runbook Render/Atlas.
+
+## SESSION-010 · 2026-11-29
+
+### Added
+
+- Lệnh `npm run demo:setup` tạo `backend/.env` khi thiếu, migrate, seed tài khoản và dữ liệu trình diễn.
+- README: cấu trúc thư mục gốc và điều kiện tách triển khai Render/Vercel.
+
+### Changed
+
+- Seed cho phép chạy ở production chỉ khi đặt `ALLOW_DEMO_SEED=true`.
+
 ## SESSION-009 · 2026-11-29
 
 ### Added
