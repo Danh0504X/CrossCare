@@ -29,6 +29,7 @@ import { Database, DatabaseModule } from "../../database/database.module";
 import { AuthModule, JwtGuard, RoleGuard, Roles } from "../auth/auth.module";
 import { notifyStaff } from "../../shared/notifications/notify";
 
+// ADMIN-01: Admin oversees business data read-only; Manager approves and operates.
 const managers = [Role.ADMIN, Role.MANAGER] as const;
 
 class IncidentDto {
@@ -268,7 +269,7 @@ class SecController {
     return this.sec.policies(req.user);
   }
 
-  @Roles(...managers)
+  @Roles(Role.ADMIN)
   @Post("policies")
   publish(@Body() body: PublishDto) {
     return this.sec.publish(body);
@@ -295,7 +296,7 @@ class SecController {
     return this.sec.report(req.user, body);
   }
 
-  @Roles(...managers)
+  @Roles(Role.MANAGER)
   @Post("incidents/:id/update")
   update(@Param("id") id: string, @Body() body: IncidentUpdateDto) {
     return this.sec.updateIncident(id, body);

@@ -4,6 +4,7 @@ import { Empty, ErrorState, Loading } from "@/components/State";
 import { portalFor, useAuth, type Portal } from "@/features/auth/auth";
 import { Login } from "@/features/auth/Login";
 import { AdminUsers } from "@/features/auth/AdminUsers";
+import { AdminData } from "@/features/admin/AdminData";
 import { Dashboard } from "@/features/dashboard/Dashboard";
 import { Orders } from "@/features/orders/Orders";
 import { ShipmentPage } from "@/features/service/ShipmentPage";
@@ -42,12 +43,27 @@ function ModulePage({ feature }: { feature: (typeof modules)[number] }) {
         detail="Module này nằm ngoài phạm vi tài khoản."
       />
     );
-  if (feature.path === "tim") return <ShipmentPage />;
-  if (feature.path === "res") return <SupportPage />;
-  if (feature.path === "rel") return <ReliabilityPage />;
-  if (feature.path === "sec") return <SecurityPage />;
-  if (feature.path === "ta") return <ProductQualityPage />;
-  if (feature.path === "cs") return <SatisfactionPage />;
+  const page = {
+    tim: <ShipmentPage />,
+    res: <SupportPage />,
+    rel: <ReliabilityPage />,
+    sec: <SecurityPage />,
+    ta: <ProductQualityPage />,
+    cs: <SatisfactionPage />,
+  }[feature.path];
+  if (page)
+    return (
+      <>
+        {user.role === "ADMIN" && (
+          <p className="operation-warning" role="note">
+            Quản trị viên xem module để giám sát và chỉ chỉnh cấu hình hệ thống.
+            Phê duyệt và xử lý nghiệp vụ do Quản lý và nhân sự vận hành thực
+            hiện.
+          </p>
+        )}
+        {page}
+      </>
+    );
   return (
     <>
       <h1>{feature.title}</h1>
@@ -117,6 +133,18 @@ export function AppRoutes() {
                 element={
                   user?.role === "ADMIN" ? (
                     <AdminUsers />
+                  ) : (
+                    <Navigate to={home} replace />
+                  )
+                }
+              />
+            )}
+            {portal === "business" && (
+              <Route
+                path="admin/data"
+                element={
+                  user?.role === "ADMIN" ? (
+                    <AdminData />
                   ) : (
                     <Navigate to={home} replace />
                   )

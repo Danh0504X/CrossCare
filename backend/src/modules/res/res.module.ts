@@ -50,6 +50,9 @@ import { imageLimit, inspectImage } from "../ta/image";
 const managers = [Role.ADMIN, Role.MANAGER] as const;
 const staff = [...managers, Role.SUPPORT_STAFF] as const;
 const participants = [...staff, Role.CUSTOMER] as const;
+// ADMIN-01: Admin oversees business data read-only; Manager approves and operates.
+const operators = [Role.MANAGER, Role.SUPPORT_STAFF] as const;
+const writers = [...operators, Role.CUSTOMER] as const;
 
 class MessageDto {
   @IsString()
@@ -689,7 +692,7 @@ class ResController {
     return this.res.delayAlerts(req.user);
   }
 
-  @Roles(...staff)
+  @Roles(...operators)
   @Post("delay-alerts/:id/ticket")
   convertDelayAlert(@Req() req: AuthenticatedRequest, @Param("id") id: string) {
     return this.res.convertDelayAlert(req.user, id);
@@ -706,6 +709,7 @@ class ResController {
     return this.res.assignees();
   }
 
+  @Roles(...writers)
   @Post("orders/:id/tickets")
   open(
     @Req() req: AuthenticatedRequest,
@@ -715,7 +719,7 @@ class ResController {
     return this.res.open(req.user, id, body);
   }
 
-  @Roles(...staff)
+  @Roles(...operators)
   @Post("orders/:id/notice")
   notice(
     @Req() req: AuthenticatedRequest,
@@ -725,7 +729,7 @@ class ResController {
     return this.res.sendNotice(req.user, id, body.text);
   }
 
-  @Roles(...managers)
+  @Roles(Role.MANAGER)
   @Post("tickets/:id/assignee")
   assign(
     @Req() req: AuthenticatedRequest,
@@ -735,6 +739,7 @@ class ResController {
     return this.res.assign(req.user, id, body.assigneeId);
   }
 
+  @Roles(...writers)
   @Post("tickets/:id/messages")
   message(
     @Req() req: AuthenticatedRequest,
@@ -757,6 +762,7 @@ class ResController {
       },
     }),
   )
+  @Roles(...writers)
   @Post("tickets/:id/evidence")
   uploadEvidence(
     @Req() req: AuthenticatedRequest,
@@ -778,7 +784,7 @@ class ResController {
     return this.res.evidenceImage(req.user, id, messageId);
   }
 
-  @Roles(...staff)
+  @Roles(...operators)
   @Post("tickets/:id/options")
   propose(
     @Req() req: AuthenticatedRequest,
@@ -788,7 +794,7 @@ class ResController {
     return this.res.propose(req.user, id, body);
   }
 
-  @Roles(...managers)
+  @Roles(Role.MANAGER)
   @Post("options/:id/review")
   review(
     @Req() req: AuthenticatedRequest,
@@ -808,13 +814,13 @@ class ResController {
     return this.res.choose(req.user, id, body.decision);
   }
 
-  @Roles(...staff)
+  @Roles(...operators)
   @Post("tickets/:id/resolve")
   resolve(@Req() req: AuthenticatedRequest, @Param("id") id: string) {
     return this.res.resolve(req.user, id);
   }
 
-  @Roles(...staff)
+  @Roles(...operators)
   @Post("tickets/:id/receipt-review")
   reviewReceipt(
     @Req() req: AuthenticatedRequest,

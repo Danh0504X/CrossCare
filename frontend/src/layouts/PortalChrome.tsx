@@ -15,7 +15,10 @@ export function PortalNavigation({ portal }: { portal: Portal }) {
       </NavLink>
       <NavLink to={root + "/orders"}>Đơn hàng</NavLink>
       {portal === "business" && user.role === "ADMIN" && (
-        <NavLink to={root + "/admin/users"}>Quản lý tài khoản</NavLink>
+        <>
+          <NavLink to={root + "/admin/users"}>Quản lý tài khoản</NavLink>
+          <NavLink to={root + "/admin/data"}>Dữ liệu nền</NavLink>
+        </>
       )}
       {portal === "business" &&
         (user.role === "ADMIN" || user.role === "MANAGER") && (

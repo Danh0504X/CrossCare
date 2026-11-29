@@ -433,6 +433,12 @@ async function verifyBrowser(base) {
     );
     await manager.goto(base + "/business/admin/users");
     await manager.waitForURL(base + "/business");
+    assert.equal(
+      await manager.getByRole("link", { name: "Dữ liệu nền" }).count(),
+      0,
+    );
+    await manager.goto(base + "/business/admin/data");
+    await manager.waitForURL(base + "/business");
     const admin = await login("admin", "/business", {
       width: 1280,
       height: 800,
@@ -461,6 +467,34 @@ async function verifyBrowser(base) {
     await editAccount.locator('select[name="status"]').selectOption("disabled");
     await editAccount.getByRole("button", { name: "Lưu tài khoản" }).click();
     await admin.getByText(/release-account.*Đã vô hiệu hóa/).waitFor();
+    await admin.getByRole("link", { name: "Dữ liệu nền" }).click();
+    const createOrder = admin
+      .locator("form")
+      .filter({ has: admin.getByRole("button", { name: "Tạo đơn hàng" }) });
+    await createOrder
+      .locator('select[name="customerId"]')
+      .selectOption("customer-demo");
+    await createOrder.locator('select[name="productId"]').selectOption("BAG");
+    await createOrder
+      .locator('input[name="variant"]')
+      .fill("Kiểm thử phát hành");
+    await createOrder.locator('input[name="recipientRef"]').fill("RCV-RELEASE");
+    await createOrder.locator('input[name="totalVnd"]').fill("199000");
+    await createOrder
+      .locator('select[name="deliveryMethod"]')
+      .selectOption("STANDARD");
+    await createOrder.getByRole("button", { name: "Tạo đơn hàng" }).click();
+    await createOrder.getByRole("status").waitFor();
+    await admin.getByRole("button", { name: "Phương thức giao nhận" }).click();
+    await admin.getByLabel("Số ngày giao").first().waitFor();
+    await admin.getByRole("link", { name: /Hỗ trợ khách hàng/ }).click();
+    await admin.getByText(/Quản trị viên xem module để giám sát/).waitFor();
+    await admin
+      .getByText(/Phụ trách/)
+      .first()
+      .waitFor();
+    for (const name of ["Phân công", "Duyệt phương án", "Tạo yêu cầu"])
+      assert.equal(await admin.getByRole("button", { name }).count(), 0);
   } finally {
     await browser.close();
   }
@@ -499,10 +533,16 @@ async function run() {
       Authorization: "Bearer " + (await token(started.base)),
       "Content-Type": "application/json",
     };
-    const update = await fetch(started.base + "/api/kpi/targets/KPI_RES01", {
-      method: "POST",
-      headers,
-      body: JSON.stringify({ value: 0.7 }),
+    const target = (headers) =>
+      fetch(started.base + "/api/kpi/targets/KPI_RES01", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ value: 0.7 }),
+      });
+    assert.equal((await target(headers)).status, 403);
+    const update = await target({
+      ...headers,
+      Authorization: "Bearer " + (await token(started.base, "admin")),
     });
     assert.equal(update.status, 201);
     const result = await fetch(started.base + "/api/kpi/report", { headers });
@@ -532,6 +572,21 @@ async function run() {
         (row) => row.email === "release-account@crosscare.test",
       ).isActive,
       false,
+    );
+    const adminOrders = await fetch(recovered.base + "/api/admin/orders", {
+      headers: {
+        Authorization: "Bearer " + (await token(recovered.base, "admin")),
+      },
+    });
+    assert.equal(adminOrders.status, 200);
+    assert.equal(
+      (await adminOrders.json()).filter(
+        (row) =>
+          row.variant === "Kiểm thử phát hành" &&
+          row.status === "CONFIRMED" &&
+          !row.locked,
+      ).length,
+      1,
     );
     const headers = {
       Authorization: "Bearer " + (await token(recovered.base)),

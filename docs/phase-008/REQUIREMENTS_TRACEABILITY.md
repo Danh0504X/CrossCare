@@ -1,14 +1,16 @@
 # Ma trận truy vết yêu cầu · Phase 08
 
-## Tổng hợp hiện hành trên MongoDB · SESSION-027
+## Tổng hợp hiện hành trên MongoDB · SESSION-029
 
 | Yêu cầu | Kiểm chứng kỹ thuật | Kiểm chứng nghiệp vụ | Đối chiếu học thuật |
 | --- | --- | --- | --- |
-| ADMIN-01 · Users | VERIFIED. Jest kiểm tra guard, tạo Customer có hồ sơ, email trùng, đổi vai trò, vô hiệu hóa, token cũ, liên kết nghiệp vụ và cạnh tranh giữa hai Admin. Edge kiểm tra tạo, tìm, vô hiệu hóa, Manager bị điều hướng và dữ liệu sau restart. | VERIFIED cho quản lý tài khoản. Các nhóm dữ liệu nền khác và rà quyền nghiệp vụ vẫn OPEN. | Không áp dụng. |
+| ADMIN-01 · Users | VERIFIED. Jest kiểm tra guard, tạo Customer có hồ sơ, email trùng, đổi vai trò, vô hiệu hóa, token cũ, liên kết nghiệp vụ và cạnh tranh giữa hai Admin. Edge kiểm tra tạo, tìm, vô hiệu hóa, Manager bị điều hướng và dữ liệu sau restart. | VERIFIED cho quản lý tài khoản. | Không áp dụng. |
+| ADMIN-01 · Dữ liệu nền | VERIFIED. Jest kiểm tra guard năm vai trò, SKU trùng/sai mẫu, khóa SKU và nhà bán khi đã có đơn, nhà bán ngừng hoạt động chặn đơn và sản phẩm mới, tạo đơn kèm mốc và thông báo, từ chối trường trạng thái, giới hạn sửa đơn có lịch sử, đơn đã giao, cấu hình giao nhận áp dụng cho TIM và giữ một phương thức hoạt động. Edge tạo đơn từ UI, Manager không có đường vào và đơn còn sau restart. | VERIFIED cho dữ liệu nền. | Không áp dụng. |
+| ADMIN-01 · Tách quyền | VERIFIED. Jest kiểm tra Admin đọc 12 API module, nhận 403 ở 14 thao tác phê duyệt/xử lý, Manager nhận 403 ở mở/đóng khảo sát, công bố chính sách, phiên bản giao diện và ngưỡng KPI, đồng thời vẫn vào được handler phê duyệt. Release Edge kiểm tra UI RES của Admin không có thao tác và ngưỡng KPI chỉ Admin lưu được. | VERIFIED theo ADR-034. | Không áp dụng. |
 | LINK-07, NOTI-02, RES-02 | Hồi quy Jest và release Edge trên MongoDB đạt. | VERIFIED theo phạm vi các phiên trước. | Giữ bảng hỏi hiện hành. |
 | KPI-02 | Release vẫn có đủ 18 KPI. | OPEN. | ACAD-01 PARTIAL. |
 
-[Nhật ký SESSION-027](../project-memory/sessions/SESSION-027.md)
+[Nhật ký SESSION-029](../project-memory/sessions/SESSION-029.md)
 
 ## Tổng hợp hiện hành trên MongoDB · SESSION-026
 

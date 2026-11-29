@@ -77,6 +77,7 @@ function ProductCard({
   customer: boolean;
 }) {
   const path = "/ta/contents/" + content.id;
+  const { user } = useAuth();
   const received = feedback.filter(
     (row) =>
       row.contentId === content.id &&
@@ -123,7 +124,7 @@ function ProductCard({
           )}
         </section>
       </div>
-      {!customer && content.status === "DRAFT" && (
+      {user?.role === "MANAGER" && content.status === "DRAFT" && (
         <OperationForm
           label="Lưu kết quả duyệt"
           submit={(form) => ({
@@ -234,6 +235,8 @@ function ProductCard({
 export function ProductQualityPage() {
   const { user } = useAuth();
   const customer = user?.role === "CUSTOMER";
+  const manager = user?.role === "MANAGER";
+  const admin = user?.role === "ADMIN";
   const catalog = useOperationQuery<Catalog>("/ta/catalog");
   if (catalog.isPending) return <Loading />;
   if (catalog.isError)
@@ -252,77 +255,86 @@ export function ProductQualityPage() {
       <h1>Thông tin sản phẩm</h1>
       {!customer && (
         <Card className="operation-card">
-          <h2>Tạo bản nội dung tiếng Việt</h2>
-          <OperationForm
-            label="Tải ảnh và lưu bản nháp"
-            submit={(form) => ({ path: "/ta/contents", data: form })}
-          >
-            <label>
-              Sản phẩm
-              <Select name="productId" required defaultValue="">
-                <option value="" disabled>
-                  Chọn sản phẩm
-                </option>
-                {products.map((product) => (
-                  <option key={product.id} value={product.id}>
-                    {product.sku} · {product.name}
-                  </option>
-                ))}
-              </Select>
-            </label>
-            <label>
-              Tiêu đề tiếng Việt
-              <Input name="title" maxLength={120} required />
-            </label>
-            <label>
-              Mô tả tiếng Việt
-              <textarea
-                className="control"
-                name="description"
-                maxLength={2000}
-                required
-              />
-            </label>
-            <label>
-              Thông số, bảng kích thước hoặc hướng dẫn
-              <textarea
-                className="control"
-                name="specifications"
-                maxLength={2500}
-                required
-              />
-            </label>
-            <label>
-              Ảnh PNG hoặc JPEG, tối đa 2 MiB
-              <Input
-                name="image"
-                type="file"
-                accept="image/png,image/jpeg"
-                required
-              />
-            </label>
-          </OperationForm>
-          <section className="operation-section">
-            <h3>Phiên bản giao diện</h3>
+          <h2>
+            {manager ? "Tạo bản nội dung tiếng Việt" : "Phiên bản giao diện"}
+          </h2>
+          {manager && (
             <OperationForm
-              label="Tạo phiên bản"
-              submit={(form) => ({
-                path: "/ta/versions",
-                data: { name: form.get("name"), layout: form.get("layout") },
-              })}
+              label="Tải ảnh và lưu bản nháp"
+              submit={(form) => ({ path: "/ta/contents", data: form })}
             >
               <label>
-                Tên phiên bản
-                <Input name="name" maxLength={80} required />
-              </label>
-              <label>
-                Bố cục
-                <Select name="layout">
-                  <option value="DETAIL">Chi tiết</option>
-                  <option value="COMPACT">Gọn</option>
+                Sản phẩm
+                <Select name="productId" required defaultValue="">
+                  <option value="" disabled>
+                    Chọn sản phẩm
+                  </option>
+                  {products.map((product) => (
+                    <option key={product.id} value={product.id}>
+                      {product.sku} · {product.name}
+                    </option>
+                  ))}
                 </Select>
               </label>
+              <label>
+                Tiêu đề tiếng Việt
+                <Input name="title" maxLength={120} required />
+              </label>
+              <label>
+                Mô tả tiếng Việt
+                <textarea
+                  className="control"
+                  name="description"
+                  maxLength={2000}
+                  required
+                />
+              </label>
+              <label>
+                Thông số, bảng kích thước hoặc hướng dẫn
+                <textarea
+                  className="control"
+                  name="specifications"
+                  maxLength={2500}
+                  required
+                />
+              </label>
+              <label>
+                Ảnh PNG hoặc JPEG, tối đa 2 MiB
+                <Input
+                  name="image"
+                  type="file"
+                  accept="image/png,image/jpeg"
+                  required
+                />
+              </label>
             </OperationForm>
+          )}
+          <section className="operation-section">
+            <h3>Phiên bản giao diện</h3>
+            {!admin && (
+              <small>Quản trị viên tạo và áp dụng phiên bản giao diện.</small>
+            )}
+            {admin && (
+              <OperationForm
+                label="Tạo phiên bản"
+                submit={(form) => ({
+                  path: "/ta/versions",
+                  data: { name: form.get("name"), layout: form.get("layout") },
+                })}
+              >
+                <label>
+                  Tên phiên bản
+                  <Input name="name" maxLength={80} required />
+                </label>
+                <label>
+                  Bố cục
+                  <Select name="layout">
+                    <option value="DETAIL">Chi tiết</option>
+                    <option value="COMPACT">Gọn</option>
+                  </Select>
+                </label>
+              </OperationForm>
+            )}
             <ul className="operation-list">
               {versions.map((item) => {
                 const numbers = stats.find((row) => row.id === item.id);
@@ -337,7 +349,7 @@ export function ProductQualityPage() {
                       {numbers?.mean?.toFixed(2) ?? "Chưa có dữ liệu"} · Ảnh mờ{" "}
                       {numbers?.blurry ?? 0} · Khó hiểu {numbers?.unclear ?? 0}
                     </p>
-                    {!item.active && (
+                    {admin && !item.active && (
                       <OperationButton
                         path={"/ta/versions/" + item.id + "/activate"}
                       >

@@ -177,6 +177,7 @@ test("TA isolates drafts, enforces image resolution and retains feedback per vis
   const [manager, customer, other] = await Promise.all(
     ["manager", "customer", "other"].map(tokenFor),
   );
+  const admin = await tokenFor("admin");
   const upload = (token, image) => {
     const form = new FormData();
     for (const [field, value] of Object.entries({
@@ -234,7 +235,11 @@ test("TA isolates drafts, enforces image resolution and retains feedback per vis
   expect(served.headers.get("content-type")).toMatch(/^image\/png/);
   expect(Buffer.from(await served.arrayBuffer())).toEqual(picture);
 
-  const created = await post("ta/versions", manager, {
+  expect(
+    (await post("ta/versions", manager, { name: "Manager", layout: "DETAIL" }))
+      .status,
+  ).toBe(403);
+  const created = await post("ta/versions", admin, {
     name: "Trang gọn",
     layout: "COMPACT",
   });
@@ -243,7 +248,7 @@ test("TA isolates drafts, enforces image resolution and retains feedback per vis
   const feedback = { versionId, issue: "BLURRY", score: 3, note: "Ảnh hơi mờ" };
   expect((await post(path + "/feedback", customer, feedback)).status).toBe(404);
   expect(
-    (await post("ta/versions/" + versionId + "/activate", manager)).status,
+    (await post("ta/versions/" + versionId + "/activate", admin)).status,
   ).toBe(201);
   expect((await post(path + "/feedback", customer, feedback)).status).toBe(201);
   expect((await getJson("ta/catalog", other)).feedback).toEqual([]);
@@ -275,6 +280,7 @@ test("CS scores valid survey contexts and keeps improvement feedback scoped", as
   const [manager, support, customer, other] = await Promise.all(
     ["manager", "support", "customer", "other"].map(tokenFor),
   );
+  const admin = await tokenFor("admin");
   const { id: ticketId } = await db.supportTicket.create({
     data: { orderId: "CC-1002", subject: "Hồ sơ đánh giá", status: "RESOLVED" },
     select: { id: true },
@@ -298,10 +304,13 @@ test("CS scores valid survey contexts and keeps improvement feedback scoped", as
   expect((await post("cs/surveys", other, purchase)).status).toBe(404);
   expect(
     (await post("cs/settings/PURCHASE", manager, { active: false })).status,
+  ).toBe(403);
+  expect(
+    (await post("cs/settings/PURCHASE", admin, { active: false })).status,
   ).toBe(201);
   expect((await post("cs/surveys", customer, purchase)).status).toBe(409);
   expect(
-    (await post("cs/settings/PURCHASE", manager, { active: true })).status,
+    (await post("cs/settings/PURCHASE", admin, { active: true })).status,
   ).toBe(201);
   expect((await post("cs/surveys", customer, purchase)).status).toBe(201);
   expect((await post("cs/surveys", customer, purchase)).status).toBe(409);
@@ -632,6 +641,7 @@ test("SEC keeps choices versioned and incident details restricted to the owner a
   const [customer, other, manager, support] = await Promise.all(
     ["customer", "other", "manager", "support"].map(tokenFor),
   );
+  const admin = await tokenFor("admin");
   const policies = await getJson("sec/policies", customer);
   expect(policies).toHaveLength(3);
   const analytics = policies.find((policy) => policy.purpose === "ANALYTICS");
@@ -668,7 +678,8 @@ test("SEC keeps choices versioned and incident details restricted to the owner a
     description: "Phạm vi demo cập nhật.",
   };
   expect((await post("sec/policies", customer, change)).status).toBe(403);
-  expect((await post("sec/policies", manager, change)).status).toBe(201);
+  expect((await post("sec/policies", manager, change)).status).toBe(403);
+  expect((await post("sec/policies", admin, change)).status).toBe(201);
   expect((await post(choice, customer, { allowed: true })).status).toBe(409);
   expect(
     (await getJson("sec/policies", customer)).find(
@@ -1030,6 +1041,7 @@ test("KPI returns all 18 values with scoped access, inclusive dates, samples and
   const [manager, customer, staff] = await Promise.all(
     ["manager", "customer", "support"].map(tokenFor),
   );
+  const admin = await tokenFor("admin");
   expect((await authenticated("kpi/report", customer)).status).toBe(403);
   expect((await authenticated("kpi/report", staff)).status).toBe(403);
   expect(
@@ -1056,17 +1068,20 @@ test("KPI returns all 18 values with scoped access, inclusive dates, samples and
     (await post("kpi/targets/KPI_RES01", customer, { value: 0.5 })).status,
   ).toBe(403);
   expect(
-    (await post("kpi/targets/KPI_RES01", manager, { value: 1.1 })).status,
+    (await post("kpi/targets/KPI_RES01", manager, { value: 0.5 })).status,
+  ).toBe(403);
+  expect(
+    (await post("kpi/targets/KPI_RES01", admin, { value: 1.1 })).status,
   ).toBe(400);
   expect(
-    (await post("kpi/targets/NO_SUCH_ID", manager, { value: 0 })).status,
+    (await post("kpi/targets/NO_SUCH_ID", admin, { value: 0 })).status,
   ).toBe(404);
   // Research-variable codes are not KPI codes.
-  expect((await post("kpi/targets/RES1", manager, { value: 0.5 })).status).toBe(
+  expect((await post("kpi/targets/RES1", admin, { value: 0.5 })).status).toBe(
     404,
   );
   expect(
-    (await post("kpi/targets/KPI_RES01", manager, { value: 0.5 })).status,
+    (await post("kpi/targets/KPI_RES01", admin, { value: 0.5 })).status,
   ).toBe(201);
   const review = (reference, compliant) =>
     post("kpi/access-reviews", manager, {
@@ -1595,6 +1610,7 @@ test("RES invites the owner to one support survey after completing an eligible t
   const [customer, other, manager, logistics] = await Promise.all(
     ["customer", "other", "manager", "logistics"].map(tokenFor),
   );
+  const admin = await tokenFor("admin");
   const orderId = "RES-CS-SURVEY";
   await db.order.create({
     data: {
@@ -1650,7 +1666,7 @@ test("RES invites the owner to one support survey after completing an eligible t
   expect(submissions.map(({ status }) => status).sort()).toEqual([201, 409]);
 
   expect(
-    (await post("cs/settings/SUPPORT", manager, { active: false })).status,
+    (await post("cs/settings/SUPPORT", admin, { active: false })).status,
   ).toBe(201);
   try {
     expect((await resolve(closedSurvey, manager)).status).toBe(201);
@@ -1659,7 +1675,7 @@ test("RES invites the owner to one support survey after completing an eligible t
     ]);
     expect((await survey(closedSurvey, customer)).status).toBe(409);
   } finally {
-    await post("cs/settings/SUPPORT", manager, { active: true });
+    await post("cs/settings/SUPPORT", admin, { active: true });
   }
 });
 
@@ -1885,4 +1901,318 @@ test("only Admin can manage accounts and existing tokens follow status and role 
       select: { id: true },
     }),
   ).toHaveLength(1);
+});
+
+test("only Admin manages master data without rewriting order history", async () => {
+  const [admin, manager, staff, logistics, customer] = await Promise.all(
+    ["admin", "manager", "support", "logistics", "customer"].map(tokenFor),
+  );
+  for (const token of [manager, staff, logistics, customer]) {
+    expect((await authenticated("admin/orders", token)).status).toBe(403);
+    expect((await post("admin/sellers", token, { name: "X" })).status).toBe(
+      403,
+    );
+  }
+
+  const seller = await post("admin/sellers", admin, { name: " Nhà bán mới " });
+  expect(seller.status).toBe(201);
+  const sellerRow = await seller.json();
+  expect(sellerRow).toMatchObject({ name: "Nhà bán mới", isActive: true });
+  expect(
+    (
+      await post("admin/products", admin, {
+        sku: "bad sku",
+        name: "Sai",
+        sellerId: sellerRow.id,
+      })
+    ).status,
+  ).toBe(400);
+  const product = { sku: "LAMP-01", name: "Đèn bàn", sellerId: sellerRow.id };
+  const created = await post("admin/products", admin, product);
+  expect(created.status).toBe(201);
+  const productRow = await created.json();
+  expect((await post("admin/products", admin, product)).status).toBe(409);
+  const listed = await getJson("admin/products", admin);
+  expect(listed.find((item) => item.sku === "BAG")).toMatchObject({
+    isActive: true,
+    seller: { id: "seller-demo", isActive: true },
+  });
+
+  // Products with orders keep SKU and seller; the name may still change.
+  const bag = { sku: "BAG", name: "Túi đeo chéo", sellerId: "seller-demo" };
+  expect(
+    (
+      await post("admin/products/BAG", admin, {
+        ...bag,
+        sku: "BAG-2",
+        isActive: true,
+      })
+    ).status,
+  ).toBe(409);
+  expect(
+    (
+      await post("admin/products/BAG", admin, {
+        ...bag,
+        sellerId: sellerRow.id,
+        isActive: true,
+      })
+    ).status,
+  ).toBe(409);
+  expect(
+    (
+      await post("admin/products/" + productRow.id, admin, {
+        ...product,
+        sku: "LAMP-02",
+        isActive: true,
+      })
+    ).status,
+  ).toBe(201);
+
+  const order = {
+    customerId: "customer-demo",
+    productId: productRow.id,
+    variant: "Trắng",
+    quantity: 2,
+    recipientRef: "RCV-01",
+    totalVnd: 250000,
+    deliveryMethod: "EXPRESS",
+    supportId: "support",
+    logisticsId: "logistics",
+  };
+  expect(
+    (await post("admin/orders", admin, { ...order, variant: "" })).status,
+  ).toBe(400);
+  expect(
+    (await post("admin/orders", admin, { ...order, status: "DELIVERED" }))
+      .status,
+  ).toBe(400);
+  expect(
+    (await post("admin/orders", admin, { ...order, supportId: "customer" }))
+      .status,
+  ).toBe(409);
+
+  // Archived sellers block new orders for their products.
+  expect(
+    (
+      await post("admin/sellers/" + sellerRow.id, admin, {
+        name: sellerRow.name,
+        isActive: false,
+      })
+    ).status,
+  ).toBe(201);
+  expect((await post("admin/orders", admin, order)).status).toBe(409);
+  expect(
+    (
+      await post("admin/products", admin, {
+        ...product,
+        sku: "LAMP-03",
+      })
+    ).status,
+  ).toBe(409);
+  expect(
+    (
+      await post("admin/sellers/" + sellerRow.id, admin, {
+        name: sellerRow.name,
+        isActive: true,
+      })
+    ).status,
+  ).toBe(201);
+
+  const before = Date.now();
+  const response = await post("admin/orders", admin, order);
+  expect(response.status).toBe(201);
+  const { id } = await response.json();
+  const stored = await db.order.findUniqueOrThrow({
+    where: { id },
+    select: {
+      status: true,
+      estimatedDeliveryAt: true,
+      shipmentEvents: { select: { status: true } },
+    },
+  });
+  expect(stored.status).toBe("CONFIRMED");
+  expect(stored.shipmentEvents).toEqual([{ status: "CONFIRMED" }]);
+  expect(stored.estimatedDeliveryAt.getTime()).toBeGreaterThanOrEqual(
+    before + 2 * 86400000,
+  );
+  expect((await getJson("orders", customer)).map((item) => item.id)).toContain(
+    id,
+  );
+  for (const token of [customer, staff, logistics])
+    expect(
+      (await getJson("notifications", token)).some(
+        (notice) => notice.orderId === id && notice.shipmentLink,
+      ),
+    ).toBe(true);
+
+  const edit = {
+    productId: productRow.id,
+    variant: "Đen",
+    quantity: 1,
+    recipientRef: "RCV-02",
+    totalVnd: 125000,
+    supportId: null,
+    logisticsId: "logistics",
+  };
+  expect(
+    (await post("admin/orders/" + id, admin, { ...edit, status: "IN_TRANSIT" }))
+      .status,
+  ).toBe(400);
+  expect((await post("admin/orders/" + id, admin, edit)).status).toBe(201);
+  expect(
+    await db.order.findUniqueOrThrow({
+      where: { id },
+      select: { variant: true, supportId: true, status: true },
+    }),
+  ).toEqual({ variant: "Đen", supportId: null, status: "CONFIRMED" });
+  expect(
+    (
+      await post("admin/products/" + productRow.id, admin, {
+        ...product,
+        sku: "LAMP-04",
+        isActive: true,
+      })
+    ).status,
+  ).toBe(409);
+
+  // Once REL history exists only the assignment may change.
+  await db.orderCorrection.create({
+    data: { orderId: id, variant: "Đỏ", quantity: 1, recipientRef: "RCV-02" },
+  });
+  expect(
+    (await post("admin/orders/" + id, admin, { ...edit, quantity: 3 })).status,
+  ).toBe(409);
+  expect(
+    (await post("admin/orders/" + id, admin, { ...edit, supportId: "support" }))
+      .status,
+  ).toBe(201);
+  expect(
+    (await getJson("admin/orders", admin)).find((item) => item.id === id),
+  ).toMatchObject({ locked: true, supportId: "support", quantity: 1 });
+  const delivered = await db.order.findFirst({
+    where: { status: "DELIVERED" },
+    select: { id: true },
+  });
+  expect(
+    (
+      await post("admin/orders/" + delivered.id, admin, {
+        ...edit,
+        supportId: "support",
+      })
+    ).status,
+  ).toBe(409);
+
+  // Shipping configuration feeds TIM and keeps one active method.
+  const options = await getJson("admin/shipping-options", admin);
+  expect(options.STANDARD).toEqual({ days: 5, feeVnd: 30000, active: true });
+  expect(
+    (
+      await post("admin/shipping-options/EXPRESS", manager, {
+        days: 3,
+        feeVnd: 70000,
+        active: true,
+      })
+    ).status,
+  ).toBe(403);
+  expect(
+    (
+      await post("admin/shipping-options/EXPRESS", admin, {
+        days: 3,
+        feeVnd: 70000,
+        active: true,
+      })
+    ).status,
+  ).toBe(201);
+  expect((await getJson("tim/shipments", customer)).options.EXPRESS).toEqual({
+    days: 3,
+    feeVnd: 70000,
+    active: true,
+  });
+  for (const method of ["STANDARD", "PICKUP"])
+    expect(
+      (
+        await post("admin/shipping-options/" + method, admin, {
+          ...options[method],
+          active: false,
+        })
+      ).status,
+    ).toBe(201);
+  expect(
+    (
+      await post("admin/shipping-options/EXPRESS", admin, {
+        days: 3,
+        feeVnd: 70000,
+        active: false,
+      })
+    ).status,
+  ).toBe(409);
+  expect(
+    (
+      await post("tim/shipments/" + id + "/requests", customer, {
+        method: "PICKUP",
+      })
+    ).status,
+  ).toBe(409);
+  expect(
+    (await getJson("notifications", manager)).some((notice) =>
+      notice.text.includes("phương thức giao nhận"),
+    ),
+  ).toBe(true);
+  for (const [method, option] of Object.entries(options))
+    expect(
+      (await post("admin/shipping-options/" + method, admin, option)).status,
+    ).toBe(201);
+  expect(await getJson("admin/shipping-options", admin)).toEqual(options);
+});
+
+test("Admin oversees business modules read-only while Manager keeps approvals", async () => {
+  const [admin, manager] = await Promise.all(
+    ["admin", "manager"].map(tokenFor),
+  );
+  for (const path of [
+    "res/tickets",
+    "res/delay-alerts",
+    "rel/orders",
+    "rel/sellers",
+    "tim/shipments",
+    "sec/incidents",
+    "sec/policies",
+    "ta/catalog",
+    "cs/feedback",
+    "cs/summary",
+    "kpi/report",
+    "kpi/access-reviews",
+  ])
+    expect((await authenticated(path, admin)).status).toBe(200);
+  const ticket = (await getJson("res/tickets", manager))[0];
+  const writes = [
+    ["res/orders/CC-1003/tickets", { subject: "Admin", text: "Admin" }],
+    ["res/orders/CC-1003/notice", { text: "Admin" }],
+    ["res/tickets/" + ticket.id + "/assignee", { assigneeId: "support" }],
+    ["res/tickets/" + ticket.id + "/messages", { text: "Admin" }],
+    [
+      "res/tickets/" + ticket.id + "/options",
+      { kind: "REFUND", costVnd: 1, description: "Admin" },
+    ],
+    ["res/options/any/review", { decision: "APPROVED" }],
+    ["res/tickets/" + ticket.id + "/resolve", {}],
+    ["rel/corrections/any/review", { decision: "APPROVED" }],
+    ["rel/orders/CC-1003/verification-ticket", {}],
+    ["tim/shipments/CC-1003/eta", { date: new Date().toISOString() }],
+    ["tim/requests/any/review", { decision: "APPROVED" }],
+    ["sec/incidents/any/update", { status: "INVESTIGATING", outcome: "x" }],
+    ["ta/contents/any/review", { decision: "PUBLISHED", note: "x" }],
+    ["cs/feedback/any/classify", { category: "RES", reply: "x" }],
+  ];
+  for (const [path, data] of writes)
+    expect([path, (await post(path, admin, data)).status]).toEqual([path, 403]);
+  // Manager still reaches the approval handlers (404 for unknown records, not 403).
+  expect(
+    (await post("res/options/any/review", manager, { decision: "APPROVED" }))
+      .status,
+  ).toBe(404);
+  expect(
+    (await post("tim/requests/any/review", manager, { decision: "APPROVED" }))
+      .status,
+  ).toBe(404);
 });

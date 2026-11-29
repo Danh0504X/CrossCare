@@ -1,5 +1,7 @@
 # Known Issues
 
+SESSION-029: Dữ liệu nền dành riêng cho Admin. Danh sách tải toàn bộ bản ghi demo, chưa phân trang. Sản phẩm ngừng bán vẫn hiển thị trong TA theo trạng thái nội dung. Đổi CSKH của đơn không tự chuyển ticket đã phân công. Sau khi tách quyền (ADR-034), Admin chỉ đọc ở module nghiệp vụ; thao tác nghiệp vụ trong kịch bản demo phải dùng Manager hoặc vai trò vận hành, còn cấu hình phải dùng Admin. Quyền vẫn khai báo tĩnh theo vai trò, không có permission engine.
+
 SESSION-027: Quản lý tài khoản đã tách riêng cho Admin. Các quyền nghiệp vụ Admin kế thừa hiện tại và CRUD độc lập cho Customers, Orders, Products, Sellers, Logistics Partners, Shipping Options và KPI Targets còn thuộc ADMIN-01. Bộ lọc danh sách tài khoản chạy trên dữ liệu demo đã tải.
 
 SESSION-026: Ảnh bằng chứng dùng kiểm tra loại tệp và kích thước theo header của bộ kiểm tra TA. Mỗi tin nhắn ảnh nhận một tệp. Ticket đã hoàn tất vẫn xem được ảnh trong quyền hiện hành, nhưng không nhận ảnh mới.

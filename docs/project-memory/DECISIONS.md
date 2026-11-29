@@ -25,6 +25,8 @@
 
 ## Phase 8 · 2026-11-29
 
+- ADR-034 (SESSION-029) tách quyền theo §5 PHASE_08C_APPROVAL: cấu hình áp dụng toàn hệ thống (mở/đóng khảo sát, phiên bản chính sách SEC, phiên bản giao diện TA, ngưỡng KPI, phương thức giao nhận) chỉ Admin; phê duyệt và xử lý hồ sơ chỉ Manager cùng vai trò vận hành; Admin giữ quyền đọc để giám sát. Rà soát phạm vi SEC1 giữ chung vì là dữ liệu đo. Không dùng permission engine động; quyền khai báo bằng `@Roles` và helper `isOperator` trên UI.
+- ADR-033 (SESSION-029) dữ liệu nền dùng API `admin/*` riêng cho Admin. Nhà bán và sản phẩm lưu trữ bằng `isActive`; bản ghi cũ thiếu trường được coi là đang hoạt động. Khách hàng và đối tác vận chuyển là tài khoản theo vai trò, không thêm thực thể tổ chức. Đơn tạo mới ở `CONFIRMED`; CRUD không ghi trạng thái, kiểm chứng hay phê duyệt và chỉ sửa thông tin thực hiện khi đơn chưa có lịch sử REL/RES/TIM. Phương thức giao nhận chuyển từ hằng số sang collection `shippingOption`, mặc định theo ADR-013.
 - ADR-030 bảng hỏi được quản lý bằng registry phiên bản trong mã nguồn. Câu trả lời chất lượng lưu dạng đối tượng theo mã biến cùng `questionnaireVersion`. Thống kê và KPI chỉ đọc phiên bản đang dùng. Phiên bản đã thu thập không được sửa; bảng hỏi chính thức là phiên bản mới.
 - ADR-031 mã KPI vận hành dùng dạng `KPI_<module><số>`, tách khỏi mã biến nghiên cứu. KPI dựa trên khảo sát khai báo biến nguồn trong catalog. Migration `20261129000400_academic_alignment` chuyển dữ liệu cũ một cách bảo toàn: mảng câu trả lời theo thứ tự đã thu thập và mã ngưỡng KPI.
 - ADR-032 kể từ kế hoạch khắc phục Phase 8, agent không tự commit khi chưa được người dùng xác nhận trong phiên; agent chuẩn bị Commit Draft để người dùng commit.

@@ -49,6 +49,8 @@ function PolicyCard({
   policies: Policy[];
   customer: boolean;
 }) {
+  const { user } = useAuth();
+  const admin = user?.role === "ADMIN";
   return (
     <Card className="operation-card">
       <h2>Chính sách quyền riêng tư</h2>
@@ -98,7 +100,7 @@ function PolicyCard({
           </li>
         ))}
       </ul>
-      {!customer && (
+      {admin && (
         <OperationForm
           label="Công bố phiên bản mới"
           submit={(form) => ({
@@ -140,15 +142,10 @@ function PolicyCard({
   );
 }
 
-function IncidentCard({
-  incident,
-  customer,
-}: {
-  incident: Incident;
-  customer: boolean;
-}) {
+function IncidentCard({ incident }: { incident: Incident }) {
+  const { user } = useAuth();
   const canUpdate =
-    !customer &&
+    user?.role === "MANAGER" &&
     (incident.status === "REPORTED" || incident.status === "INVESTIGATING");
   return (
     <Card className="operation-card">
@@ -258,11 +255,7 @@ export function SecurityPage() {
       {incidentId && <Link to="?">Xem tất cả báo cáo sự cố</Link>}
       {visibleIncidents.length ? (
         visibleIncidents.map((incident) => (
-          <IncidentCard
-            key={incident.id}
-            incident={incident}
-            customer={customer}
-          />
+          <IncidentCard key={incident.id} incident={incident} />
         ))
       ) : (
         <Empty

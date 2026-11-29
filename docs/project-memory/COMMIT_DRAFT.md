@@ -17,6 +17,12 @@ Refs: PHASE-008, SESSION-010
 
 [Nhật ký phiên](sessions/SESSION-010.md) · [Lịch sử commit](COMMIT_HISTORY.md)
 
+## SESSION-029 · ADMIN-01 dữ liệu nền và tách quyền
+
+`feat(admin): manage master data and separate admin oversight`
+
+Thêm API/UI Dữ liệu nền cho Admin, collection `shippingOption` cho TIM, tách quyền Admin (cấu hình, giám sát) và Manager (phê duyệt, xử lý), test Jest và bước release Edge. Typecheck, lint, Jest 24/24 và release đạt. Người dùng xác nhận commit trong phiên; SESSION-028 được commit riêng trước tại `f43bec7`.
+
 ## SESSION-028 · Khắc phục dev và cấu hình deploy tách
 
 `fix(tooling): restore root dev command and document split deployment`

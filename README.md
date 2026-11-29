@@ -29,6 +29,8 @@ Trong terminal thứ hai, chạy `npm run dev` để khởi động frontend. L�
 | logistics@crosscare.test | LOGISTICS_PARTNER | Business |
 | customer@crosscare.test  | CUSTOMER          | Customer |
 
+Admin quản lý tài khoản, dữ liệu nền (nhà bán, sản phẩm, đơn hàng, phương thức giao nhận) và cấu hình hệ thống: mở/đóng khảo sát, phiên bản chính sách SEC, phiên bản giao diện TA và ngưỡng KPI. Admin xem các module nghiệp vụ để giám sát nhưng không phê duyệt hay xử lý hồ sơ. Manager phê duyệt, xử lý nghiệp vụ và nhiệm vụ cải thiện cùng CSKH và đối tác vận chuyển.
+
 Màn hình đăng nhập tự điền email và mật khẩu khi chọn vai trò trên bản chạy Vite dev. Với database local mặc định `crosscare_demo` trên `127.0.0.1:27018`, chạy lại `npm run demo:setup` để cập nhật mật khẩu của năm tài khoản demo đã seed. MongoDB lưu mật khẩu dưới dạng hash. Database dùng cấu hình khác tiếp tục dùng `DEMO_PASSWORD` khi seed. Với bản build trình diễn trỏ vào database dùng mật khẩu demo mặc định, đặt `VITE_DEMO_AUTOFILL=true` khi build.
 
 `npm run build` biên dịch hai workspace. `npm run typecheck`, `npm run lint` và `npm test` kiểm tra TypeScript, lint và kiểm thử backend. Chạy build trước Jest. Khi chỉnh backend, chạy lại `npm run dev -w backend` để biên dịch bản mới. Frontend có hot reload.
@@ -68,18 +70,18 @@ Dự án là monorepo dùng npm workspaces (ADR-006): một lần `npm ci` cài 
 
 1. Customer mở **Độ tin cậy đơn hàng**, chọn đơn `CC-1003` và yêu cầu điều chỉnh biến thể, số lượng hoặc mã nhận hàng. Manager duyệt, rồi nhập thông tin kiện hàng thực tế để đối chiếu.
 2. Logistics có thể chuyển đơn sang vận chuyển khi kiểm chứng khớp và các yêu cầu điều chỉnh đã được xử lý. Với đơn đã giao như `CC-1002`, Customer xác nhận nhận đúng hoặc báo sai/thiếu. Manager xem số phản hồi, tỷ lệ sai/thiếu và mức rủi ro của nhà bán.
-3. Customer mở **An toàn và riêng tư** để xem mục đích sử dụng, thay đổi lựa chọn tùy chọn và gửi báo cáo sự cố. Manager có thể công bố phiên bản chính sách mới, bắt đầu xác minh và ghi kết quả. Customer theo dõi báo cáo của mình.
+3. Customer mở **An toàn và riêng tư** để xem mục đích sử dụng, thay đổi lựa chọn tùy chọn và gửi báo cáo sự cố. Admin công bố phiên bản chính sách mới. Manager bắt đầu xác minh sự cố và ghi kết quả. Customer theo dõi báo cáo của mình.
 
 ## Kịch bản demo TA/CS
 
 1. Manager mở **Thông tin sản phẩm**, chọn sản phẩm và lưu bản tiếng Việt với ảnh PNG/JPEG tối đa 2 MiB. Kiểm tra ảnh và nội dung, nhập ghi chú, rồi công bố. Hai cạnh ảnh cần đạt tối thiểu 640 × 480 px theo chiều dài và chiều ngắn.
-2. Customer mở trang tương ứng, xem nội dung đã công bố và chấm điểm hình ảnh hoặc báo ảnh mờ/nội dung khó hiểu. Manager có thể áp dụng biến thể bố cục Gọn hoặc Chi tiết và xem phản hồi theo phiên bản.
-3. Customer vào **Đánh giá dịch vụ** để chấm điểm cho đơn đã giao, hồ sơ hỗ trợ đã hoàn tất hoặc trả lời 25 mục khảo sát chất lượng demo. Manager xem Mean, CSAT, CES và trung bình từng mục.
+2. Customer mở trang tương ứng, xem nội dung đã công bố và chấm điểm hình ảnh hoặc báo ảnh mờ/nội dung khó hiểu. Admin tạo và áp dụng biến thể bố cục Gọn hoặc Chi tiết; Manager xem phản hồi theo phiên bản.
+3. Customer vào **Đánh giá dịch vụ** để chấm điểm cho đơn đã giao, hồ sơ hỗ trợ đã hoàn tất hoặc trả lời 25 mục khảo sát chất lượng demo. Manager xem Mean, CSAT, CES và trung bình từng mục. Admin mở hoặc đóng từng loại khảo sát.
 4. Customer gửi góp ý. Manager phân loại, phản hồi, tạo nhiệm vụ cải thiện rồi ghi kết quả để Customer theo dõi.
 
 ## Báo cáo 18 KPI
 
-Đăng nhập bằng Manager hoặc Admin, mở **Báo cáo KPI**, chọn khoảng ngày theo giờ Việt Nam và lọc module. Bảng hiển thị kết quả, cỡ mẫu, ngưỡng và công thức. Có thể tải CSV của phần đang lọc. Quản lý có thể chỉnh ngưỡng hoặc ghi lượt rà soát phạm vi để tính SEC1.
+Đăng nhập bằng Manager hoặc Admin, mở **Báo cáo KPI**, chọn khoảng ngày theo giờ Việt Nam và lọc module. Bảng hiển thị kết quả, cỡ mẫu, ngưỡng và công thức. Có thể tải CSV của phần đang lọc. Admin chỉnh ngưỡng; Manager và Admin ghi lượt rà soát phạm vi để tính SEC1.
 
 Số liệu phản ánh dữ liệu vận hành giả lập. Seed mặc định giữ trải nghiệm đi từ dữ liệu nền. Với database MongoDB dành riêng cho buổi trình diễn, chạy thêm `npm run db:seed:demo -w backend` để có mẫu cho cả 18 KPI. Các thao tác sau đó được lưu bình thường.
 

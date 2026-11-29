@@ -134,12 +134,14 @@ export interface Models {
   seller: {
     id: string;
     name: string;
+    isActive: boolean;
     products: Models["product"][];
   };
   product: {
     id: string;
     sku: string;
     name: string;
+    isActive: boolean;
     sellerId: string;
     seller: Models["seller"];
     orders: Models["order"][];
@@ -401,6 +403,13 @@ export interface Models {
     value: number;
     updatedAt: Date;
   };
+  shippingOption: {
+    method: DeliveryMethod;
+    days: number;
+    feeVnd: number;
+    active: boolean;
+    updatedAt: Date;
+  };
 }
 
 export const modelDefinitions = {
@@ -537,6 +546,7 @@ export const modelDefinitions = {
     fields: {
       id: { type: "String" },
       name: { type: "String" },
+      isActive: { type: "Boolean", default: "true" },
     },
     relations: {
       products: {
@@ -554,6 +564,7 @@ export const modelDefinitions = {
       id: { type: "String" },
       sku: { type: "String" },
       name: { type: "String" },
+      isActive: { type: "Boolean", default: "true" },
       sellerId: { type: "String" },
     },
     relations: {
@@ -1211,5 +1222,16 @@ export const modelDefinitions = {
     },
     relations: {},
     indexes: [{ fields: ["id"], unique: true }],
+  },
+  shippingOption: {
+    fields: {
+      method: { type: "String", enum: ["STANDARD", "EXPRESS", "PICKUP"] },
+      days: { type: "Number" },
+      feeVnd: { type: "Number" },
+      active: { type: "Boolean", default: "true" },
+      updatedAt: { type: "Date", updated: true },
+    },
+    relations: {},
+    indexes: [{ fields: ["method"], unique: true }],
   },
 } as const;

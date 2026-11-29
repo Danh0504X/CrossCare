@@ -2,6 +2,7 @@ import "dotenv/config";
 import { OrderStatus, Role } from "../src/database/models";
 import { Database } from "../src/database/database.module";
 import { hashPassword, verifyPassword } from "../src/modules/auth/password";
+import { defaultShippingOptions } from "../src/modules/tim/shipping-options";
 import { demoPassword } from "./demo-credentials";
 
 async function seed() {
@@ -30,6 +31,13 @@ async function seed() {
         await tx.surveySetting.upsert({
           where: { kind },
           create: { kind, active: true },
+          update: {},
+        });
+      }
+      for (const [method, option] of Object.entries(defaultShippingOptions)) {
+        await tx.shippingOption.upsert({
+          where: { method },
+          create: { method, ...option },
           update: {},
         });
       }

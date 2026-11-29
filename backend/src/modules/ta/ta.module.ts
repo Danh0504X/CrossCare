@@ -39,6 +39,7 @@ import { Database, DatabaseModule } from "../../database/database.module";
 import { AuthModule, JwtGuard, RoleGuard, Roles } from "../auth/auth.module";
 import { imageLimit, inspectImage, meetsResolution } from "./image";
 
+// ADMIN-01: Admin oversees business data read-only; Manager approves and operates.
 const managers = [Role.ADMIN, Role.MANAGER] as const;
 
 class ContentDto {
@@ -297,7 +298,7 @@ class TaController {
     return this.ta.image(req.user, id);
   }
 
-  @Roles(...managers)
+  @Roles(Role.MANAGER)
   @ApiConsumes("multipart/form-data")
   @UseInterceptors(
     FileInterceptor("image", {
@@ -309,19 +310,19 @@ class TaController {
     return this.ta.upload(dto, file);
   }
 
-  @Roles(...managers)
+  @Roles(Role.MANAGER)
   @Post("contents/:id/review")
   review(@Param("id") id: string, @Body() dto: ReviewDto) {
     return this.ta.review(id, dto);
   }
 
-  @Roles(...managers)
+  @Roles(Role.ADMIN)
   @Post("versions")
   createVersion(@Body() dto: VersionDto) {
     return this.ta.createVersion(dto);
   }
 
-  @Roles(...managers)
+  @Roles(Role.ADMIN)
   @Post("versions/:id/activate")
   activate(@Param("id") id: string) {
     return this.ta.activate(id);

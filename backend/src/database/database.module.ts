@@ -39,6 +39,7 @@ export class Database implements OnModuleInit, OnModuleDestroy {
   readonly serviceFeedback = this.root.repository("serviceFeedback");
   readonly accessReview = this.root.repository("accessReview");
   readonly kpiTarget = this.root.repository("kpiTarget");
+  readonly shippingOption = this.root.repository("shippingOption");
 
   async onModuleInit() {
     await this.connection.openUri(mongoUrl(), {
@@ -104,6 +105,7 @@ export class Database implements OnModuleInit, OnModuleDestroy {
       serviceFeedback: store.repository("serviceFeedback"),
       accessReview: store.repository("accessReview"),
       kpiTarget: store.repository("kpiTarget"),
+      shippingOption: store.repository("shippingOption"),
     };
   }
 }

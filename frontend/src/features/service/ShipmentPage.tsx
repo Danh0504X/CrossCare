@@ -32,9 +32,7 @@ function ShipmentCard({
   const { user } = useAuth();
   const customer = user?.role === "CUSTOMER";
   const canManage =
-    user?.role === "ADMIN" ||
-    user?.role === "MANAGER" ||
-    user?.role === "LOGISTICS_PARTNER";
+    user?.role === "MANAGER" || user?.role === "LOGISTICS_PARTNER";
   const open = order.status !== "DELIVERED";
   const pending = order.deliveryRequests.some(
     (request) => request.status === "PENDING",
@@ -167,7 +165,10 @@ function ShipmentCard({
                   Chọn phương thức
                 </option>
                 {(Object.keys(methodLabels) as (keyof typeof methodLabels)[])
-                  .filter((method) => method !== order.deliveryMethod)
+                  .filter(
+                    (method) =>
+                      method !== order.deliveryMethod && options[method].active,
+                  )
                   .map((method) => (
                     <option key={method} value={method}>
                       {methodLabels[method]} · {options[method].days} ngày ·{" "}
@@ -212,6 +213,7 @@ export function ShipmentPage() {
                 <strong>{methodLabels[method]}</strong> ·{" "}
                 {query.data.options[method].days} ngày ·{" "}
                 {moneyLabel(query.data.options[method].feeVnd)}
+                {!query.data.options[method].active && " · Tạm ngừng"}
               </p>
             ),
           )}

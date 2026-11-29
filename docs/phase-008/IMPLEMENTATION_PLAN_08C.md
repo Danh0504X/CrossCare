@@ -75,3 +75,32 @@ KPI-02 là P0 và cần hoàn thành trước nghiệm thu 08-D. Ưu tiên trư�
 | Yêu cầu đổi giao nhận | Manager và Logistics được giao đơn khi có yêu cầu mới. Khách nhận kết quả duyệt. Mở đúng đơn TIM. |
 | Báo cáo và cập nhật sự cố an toàn | Manager nhận báo cáo mới. Khách nhận xác nhận và cập nhật của báo cáo thuộc mình. Mở đúng sự cố SEC. |
 | Đồng bộ và số chưa đọc | Polling và invalidation hiện có làm mới danh sách và bộ đếm tổng. API ghi đọc theo người nhận, kể cả ngoài 50 mục gần nhất. |
+
+## ADMIN-01 · Dữ liệu nền (SESSION-029)
+
+API `admin/*` và trang `/business/admin/data` chỉ dành cho Admin. Manager, CSKH, vận chuyển và khách nhận 403 ở API, UI điều hướng về tổng quan.
+
+| Nhóm | Thao tác | Quy tắc bảo toàn |
+| --- | --- | --- |
+| Nhà bán | Thêm, đổi tên, ngừng/kích hoạt | Không xóa. Nhà bán ngừng hoạt động giữ sản phẩm và thống kê, nhưng sản phẩm của họ không dùng cho đơn mới và không nhận sản phẩm mới. |
+| Sản phẩm | Thêm, đổi tên, đổi SKU/nhà bán khi chưa có đơn, ngừng bán | SKU duy nhất. Sản phẩm đã có đơn giữ SKU và nhà bán vì REL kiểm chứng theo SKU và thống kê nhà bán đi qua sản phẩm. Không xóa. |
+| Khách hàng | Xem hồ sơ, email, trạng thái, số đơn | Tạo/sửa/vô hiệu hóa qua Quản lý tài khoản (SESSION-027), giữ quy tắc vai trò có liên kết nghiệp vụ. |
+| Đối tác vận chuyển | Xem tài khoản, số đơn đang xử lý/tổng | Đối tác là tài khoản vai trò Logistics Partner; tạo/vô hiệu hóa qua Quản lý tài khoản, phân công ở mục Đơn hàng. |
+| Đơn hàng | Tạo đơn `CONFIRMED`; đổi CSKH/vận chuyển; sửa sản phẩm, biến thể, số lượng, mã nhận, tổng tiền khi chưa có lịch sử | Không nhận trường trạng thái (400). Đơn đã giao không sửa. Đơn có kiểm chứng, phản ánh nhận hàng, yêu cầu điều chỉnh, ticket hoặc đã rời `CONFIRMED` chỉ đổi người phụ trách. Người được phân công phải đang hoạt động và đúng vai trò. Khách và người mới được phân công nhận thông báo dẫn đến TIM. |
+| Phương thức giao nhận | Sửa số ngày, phí, tạm ngừng/kích hoạt cho ba phương thức cố định | Lưu ở `shippingOption`, mặc định theo ADR-013 khi chưa có bản ghi. Áp dụng cho đơn mới và yêu cầu đổi phương thức được duyệt sau đó; ETA đã lưu giữ nguyên. Luôn còn ít nhất một phương thức hoạt động. Phương thức tạm ngừng không nhận yêu cầu hoặc phê duyệt mới. Admin khác và Manager nhận thông báo. |
+| Ngưỡng KPI | Chỉnh trong Báo cáo KPI | Danh mục 18 KPI cố định; trang dữ liệu nền dẫn đến báo cáo. Chỉ Admin chỉnh ngưỡng, xem mục dưới. |
+
+## Tách quyền nghiệp vụ Admin/Manager
+
+Người dùng giao agent chọn phương án (SESSION-029). Quy tắc: thay đổi áp dụng toàn hệ thống là cấu hình của Admin; thao tác trên hồ sơ nghiệp vụ là của Manager và vai trò vận hành. Admin vẫn đọc toàn bộ module để giám sát. Theo §5 của [PHASE_08C_APPROVAL](../requirements/PHASE_08C_APPROVAL.md).
+
+| Nhóm quyền | Endpoint | Trước | Sau |
+| --- | --- | --- | --- |
+| Tài khoản, dữ liệu nền, phương thức giao nhận | `admin/*` | Admin | Admin |
+| Phê duyệt | RES phân công ticket, duyệt phương án; SEC xử lý sự cố; TA duyệt nội dung và tải bản nháp | Admin, Manager | Manager |
+| Xử lý hồ sơ | RES tạo ticket, tin nhắn, ảnh, thông báo chủ động, đề xuất, hoàn tất, kết luận nhận hàng, tạo ticket từ cảnh báo; REL kiểm chứng, duyệt điều chỉnh, tạo ticket từ cảnh báo; CS phân loại, nhiệm vụ, hoàn tất góp ý | Admin, Manager, CSKH (và Customer ở thao tác của khách) | Manager, CSKH (và Customer) |
+| TIM | ETA, mốc hành trình, duyệt đổi phương thức | Admin, Manager, Logistics | Manager, Logistics |
+| Cấu hình | CS mở/đóng khảo sát; SEC công bố phiên bản chính sách; TA tạo/áp dụng phiên bản giao diện; ngưỡng KPI | Admin, Manager | Admin |
+| Đọc và đo lường | Danh sách các module, thống kê REL/CS/TA, báo cáo KPI, rà soát phạm vi SEC1 | Admin, Manager | Giữ chung |
+
+UI ẩn thao tác không thuộc quyền và hiển thị ghi chú giám sát trên module nghiệp vụ khi đăng nhập Admin. Jest kiểm tra Admin đọc được 12 API và nhận 403 ở 14 thao tác nghiệp vụ, Manager nhận 403 ở các API cấu hình. Release Edge kiểm tra Admin không thấy nút phân công, duyệt hoặc tạo yêu cầu trong RES, và Manager không chỉnh được ngưỡng KPI.

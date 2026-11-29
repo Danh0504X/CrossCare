@@ -387,6 +387,7 @@ class KpiController {
     return this.kpi.report(query);
   }
 
+  @Roles(Role.ADMIN)
   @Post("targets/:id")
   target(@Param("id") id: string, @Body() dto: TargetDto) {
     return this.kpi.target(id, dto.value);

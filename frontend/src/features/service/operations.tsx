@@ -145,5 +145,5 @@ export const reviewLabels = {
 };
 export type Shipments = {
   orders: Shipment[];
-  options: Record<Method, { days: number; feeVnd: number }>;
+  options: Record<Method, { days: number; feeVnd: number; active: boolean }>;
 };

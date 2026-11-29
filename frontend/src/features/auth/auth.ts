@@ -17,6 +17,12 @@ export interface User {
   role: Role;
 }
 
+// ADMIN-01: Admin configures and oversees; Manager and operational roles act on business records.
+export const isOperator = (role?: Role) =>
+  role === "MANAGER" ||
+  role === "SUPPORT_STAFF" ||
+  role === "LOGISTICS_PARTNER";
+
 export const portalFor = (role: Role): Portal =>
   role === "CUSTOMER" ? "customer" : "business";
 

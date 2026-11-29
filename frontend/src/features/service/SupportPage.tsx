@@ -2,7 +2,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { Empty, ErrorState, Loading } from "@/components/State";
 import { Input, Select } from "@/components/ui/controls";
 import { Card, Status } from "@/components/ui/surfaces";
-import { useAuth } from "@/features/auth/auth";
+import { isOperator, useAuth } from "@/features/auth/auth";
 import { AuthenticatedImage } from "./AuthenticatedImage";
 import {
   dateLabel,
@@ -76,7 +76,8 @@ function TicketCard({
 }) {
   const { user } = useAuth();
   const customer = user?.role === "CUSTOMER";
-  const manager = user?.role === "ADMIN" || user?.role === "MANAGER";
+  const manager = user?.role === "MANAGER";
+  const operator = isOperator(user?.role);
   const path = "/res/tickets/" + ticket.id;
   const receipt = ticket.receiptReview;
   return (
@@ -106,7 +107,7 @@ function TicketCard({
             <p>Thời điểm kết luận {dateLabel(receipt.reviewedAt)}</p>
           )}
           {receipt.reviewNote && <p>{receipt.reviewNote}</p>}
-          {!customer && receipt.reviewStatus === "PENDING" && (
+          {operator && receipt.reviewStatus === "PENDING" && (
             <OperationForm
               label="Lưu kết luận xác minh"
               submit={(form) => ({
@@ -182,7 +183,7 @@ function TicketCard({
             </li>
           ))}
         </ol>
-        {ticket.status !== "RESOLVED" && (
+        {ticket.status !== "RESOLVED" && (customer || operator) && (
           <OperationForm
             label="Gửi phản hồi"
             submit={(form) => ({
@@ -205,7 +206,7 @@ function TicketCard({
             </label>
           </OperationForm>
         )}
-        {ticket.status !== "RESOLVED" && (
+        {ticket.status !== "RESOLVED" && (customer || operator) && (
           <OperationForm
             label="Gửi ảnh bằng chứng"
             submit={(form) => ({ path: path + "/evidence", data: form })}
@@ -279,7 +280,7 @@ function TicketCard({
         ) : (
           <p>Chưa có phương án khả dụng.</p>
         )}
-        {!customer && ticket.status === "OPEN" && (
+        {operator && ticket.status === "OPEN" && (
           <OperationForm
             label="Đề xuất phương án"
             submit={(form) => ({
@@ -318,7 +319,7 @@ function TicketCard({
             </label>
           </OperationForm>
         )}
-        {!customer && ticket.status === "ACCEPTED" && (
+        {operator && ticket.status === "ACCEPTED" && (
           <OperationButton path={path + "/resolve"}>
             Hoàn tất xử lý giả lập
           </OperationButton>
@@ -334,7 +335,8 @@ export function SupportPage() {
   const selectedAlert = params.get("alert");
   const selectedTicket = params.get("ticket");
   const customer = user?.role === "CUSTOMER";
-  const manager = user?.role === "ADMIN" || user?.role === "MANAGER";
+  const manager = user?.role === "MANAGER";
+  const operator = isOperator(user?.role);
   const tickets = useOperationQuery<Ticket[]>("/res/tickets");
   const shipments = useOperationQuery<Shipments>("/tim/shipments");
   const assignees = useOperationQuery<Assignee[]>("/res/assignees", manager);
@@ -408,6 +410,8 @@ export function SupportPage() {
                   </p>
                   {alert.delayTicketId ? (
                     <p>Đã tạo hồ sơ hỗ trợ</p>
+                  ) : !operator ? (
+                    <p>Chưa tạo hồ sơ hỗ trợ</p>
                   ) : (
                     <OperationButton
                       path={
@@ -422,7 +426,7 @@ export function SupportPage() {
             </ul>
           </Card>
         )}
-      {orders.length > 0 && (
+      {orders.length > 0 && (customer || operator) && (
         <Card className="operation-card">
           <h2>Tạo yêu cầu hỗ trợ</h2>
           <OperationForm
@@ -456,7 +460,7 @@ export function SupportPage() {
               bằng chứng
             </label>
           </OperationForm>
-          {!customer && (
+          {operator && (
             <section className="operation-section">
               <h3>Thông báo chủ động</h3>
               <OperationForm

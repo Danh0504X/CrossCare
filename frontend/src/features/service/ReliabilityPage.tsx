@@ -2,7 +2,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { Empty, ErrorState, Loading } from "@/components/State";
 import { Input, Select } from "@/components/ui/controls";
 import { Card, Status } from "@/components/ui/surfaces";
-import { useAuth } from "@/features/auth/auth";
+import { isOperator, useAuth } from "@/features/auth/auth";
 import {
   dateLabel,
   OperationButton,
@@ -106,6 +106,8 @@ function DetailInputs({ initial }: { initial?: Details }) {
 }
 
 function OrderCard({ order, customer }: { order: Order; customer: boolean }) {
+  const { user } = useAuth();
+  const operator = isOperator(user?.role);
   const path = "/rel/orders/" + order.id;
   const verification = order.verification;
   const canModify = order.status === "CONFIRMED";
@@ -198,6 +200,8 @@ function OrderCard({ order, customer }: { order: Order; customer: boolean }) {
             >
               Mở hồ sơ hỗ trợ
             </Link>
+          ) : !operator ? (
+            <p>Chưa tạo hồ sơ hỗ trợ</p>
           ) : (
             <OperationButton path={path + "/verification-ticket"}>
               Tạo hồ sơ hỗ trợ từ cảnh báo
@@ -205,7 +209,7 @@ function OrderCard({ order, customer }: { order: Order; customer: boolean }) {
           )}
         </section>
       )}
-      {canModify && !customer && (
+      {canModify && operator && (
         <OperationForm
           label="Đối chiếu hàng thực tế"
           submit={(form) => ({
@@ -247,7 +251,7 @@ function OrderCard({ order, customer }: { order: Order; customer: boolean }) {
                   {request.variant || "Mặc định"} · {request.quantity} sản phẩm
                   · Mã nhận {request.recipientRef}
                 </p>
-                {!customer && canModify && request.status === "PENDING" && (
+                {operator && canModify && request.status === "PENDING" && (
                   <div className="operation-actions">
                     <OperationButton
                       path={"/rel/corrections/" + request.id + "/review"}

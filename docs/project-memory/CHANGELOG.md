@@ -1,5 +1,11 @@
 # Changelog
 
+## SESSION-029 · 2026-11-30
+
+- Thêm trang và API Dữ liệu nền cho Admin: nhà bán, sản phẩm, khách hàng, đối tác vận chuyển, đơn hàng và phương thức giao nhận. Bản ghi có lịch sử được lưu trữ thay vì xóa; CRUD không ghi trạng thái đơn, kiểm chứng hay phê duyệt.
+- TIM đọc phí và thời gian giao nhận từ cấu hình MongoDB, chặn phương thức tạm ngừng.
+- Tách quyền Admin/Manager: Admin cấu hình (khảo sát, chính sách SEC, giao diện TA, ngưỡng KPI) và xem để giám sát; Manager phê duyệt và xử lý nghiệp vụ. Giao diện ẩn thao tác ngoài quyền.
+
 ## SESSION-028 · 2026-11-29
 
 - Root `npm run dev` chạy frontend workspace; backend giữ lệnh chạy riêng.

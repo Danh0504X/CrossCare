@@ -240,6 +240,8 @@ function Settings({ metrics }: { metrics: Metric[] }) {
   const [selected, setSelected] = useState(metrics[0]?.id);
   const metric = metrics.find((row) => row.id === selected) ?? metrics[0];
   const reviews = useOperationQuery<Review[]>("/kpi/access-reviews");
+  const { user } = useAuth();
+  const admin = user?.role === "ADMIN";
   return (
     <Card className="operation-card">
       <h2>Cấu hình và rà soát</h2>
@@ -259,43 +261,51 @@ function Settings({ metrics }: { metrics: Metric[] }) {
               ))}
             </Select>
           </label>
-          <OperationForm
-            key={metric.id + ":" + metric.target}
-            label="Lưu ngưỡng"
-            submit={(form) => ({
-              path: "/kpi/targets/" + metric.id,
-              data: {
-                value:
-                  Number(form.get("value")) /
-                  (metric.unit === "percent" ? 100 : 1),
-              },
-            })}
-          >
-            <label>
-              Ngưỡng ({unitLabel[metric.unit]})
-              <Input
-                type="number"
-                name="value"
-                required
-                min={metric.unit === "score" ? 1 : 0}
-                max={
-                  metric.unit === "percent"
-                    ? 100
-                    : metric.unit === "score"
-                      ? 5
-                      : undefined
-                }
-                step={
-                  metric.unit === "count" || metric.unit === "vnd" ? 1 : "any"
-                }
-                defaultValue={
-                  metric.unit === "percent"
-                    ? metric.target * 100
-                    : metric.target
-                }
-              />
-            </label>
-          </OperationForm>
+          {!admin && (
+            <p>
+              Ngưỡng hiện tại {display(metric.target, metric.unit)}. Quản trị
+              viên cấu hình ngưỡng.
+            </p>
+          )}
+          {admin && (
+            <OperationForm
+              key={metric.id + ":" + metric.target}
+              label="Lưu ngưỡng"
+              submit={(form) => ({
+                path: "/kpi/targets/" + metric.id,
+                data: {
+                  value:
+                    Number(form.get("value")) /
+                    (metric.unit === "percent" ? 100 : 1),
+                },
+              })}
+            >
+              <label>
+                Ngưỡng ({unitLabel[metric.unit]})
+                <Input
+                  type="number"
+                  name="value"
+                  required
+                  min={metric.unit === "score" ? 1 : 0}
+                  max={
+                    metric.unit === "percent"
+                      ? 100
+                      : metric.unit === "score"
+                        ? 5
+                        : undefined
+                  }
+                  step={
+                    metric.unit === "count" || metric.unit === "vnd" ? 1 : "any"
+                  }
+                  defaultValue={
+                    metric.unit === "percent"
+                      ? metric.target * 100
+                      : metric.target
+                  }
+                />
+              </label>
+            </OperationForm>
+          )}
         </section>
       )}
       <section className="operation-section">

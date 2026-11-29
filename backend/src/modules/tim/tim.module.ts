@@ -33,16 +33,9 @@ import { AuthModule, JwtGuard, RoleGuard, Roles } from "../auth/auth.module";
 import { orderScope } from "../orders/orders.module";
 import { hasDeliveryRisk, updateDeliveryAlert } from "../res/delivery-delay";
 import { notifyStaff } from "../../shared/notifications/notify";
+import { dayMs, loadShippingOptions } from "./shipping-options";
 
-const deliveryOptions: Record<
-  DeliveryMethod,
-  { days: number; feeVnd: number }
-> = {
-  STANDARD: { days: 5, feeVnd: 30000 },
-  EXPRESS: { days: 2, feeVnd: 60000 },
-  PICKUP: { days: 3, feeVnd: 10000 },
-};
-const day = 86_400_000;
+const day = dayMs;
 
 class EventDto {
   @IsEnum(OrderStatus)
@@ -148,7 +141,7 @@ export class TimService implements OnApplicationBootstrap, OnModuleDestroy {
     });
     const now = Date.now();
     return {
-      options: deliveryOptions,
+      options: await loadShippingOptions(this.db),
       orders: orders.map((order) => {
         const lastEvent =
           order.shipmentEvents.at(-1)?.occurredAt ?? order.createdAt;
@@ -291,6 +284,8 @@ export class TimService implements OnApplicationBootstrap, OnModuleDestroy {
         throw new ConflictException(
           "Phương thức hiện tại hoặc yêu cầu đang chờ xử lý",
         );
+      if (!(await loadShippingOptions(tx))[method].active)
+        throw new ConflictException("Phương thức giao nhận đang tạm ngừng");
       const request = await tx.deliveryRequest.create({
         data: { orderId: id, method },
         select: { id: true },
@@ -327,6 +322,9 @@ export class TimService implements OnApplicationBootstrap, OnModuleDestroy {
         select: { orderId: true, method: true },
       });
       if (!request) throw new NotFoundException("Yêu cầu không khả dụng");
+      const option = (await loadShippingOptions(tx))[request.method];
+      if (decision === "APPROVED" && !option.active)
+        throw new ConflictException("Phương thức giao nhận đang tạm ngừng");
       const updated = await tx.deliveryRequest.updateMany({
         where: { id, status: "PENDING" },
         data: { status: decision },
@@ -337,9 +335,7 @@ export class TimService implements OnApplicationBootstrap, OnModuleDestroy {
           where: { id: request.orderId },
           data: {
             deliveryMethod: request.method,
-            estimatedDeliveryAt: new Date(
-              Date.now() + deliveryOptions[request.method].days * day,
-            ),
+            estimatedDeliveryAt: new Date(Date.now() + option.days * day),
           },
         });
         await updateDeliveryAlert(tx, request.orderId, Date.now());
@@ -386,7 +382,7 @@ class TimController {
   }
 
   @Post("shipments/:id/eta")
-  @Roles(Role.ADMIN, Role.MANAGER, Role.LOGISTICS_PARTNER)
+  @Roles(Role.MANAGER, Role.LOGISTICS_PARTNER)
   eta(
     @Req() req: AuthenticatedRequest,
     @Param("id") id: string,
@@ -396,7 +392,7 @@ class TimController {
   }
 
   @Post("shipments/:id/events")
-  @Roles(Role.ADMIN, Role.MANAGER, Role.LOGISTICS_PARTNER)
+  @Roles(Role.MANAGER, Role.LOGISTICS_PARTNER)
   event(
     @Req() req: AuthenticatedRequest,
     @Param("id") id: string,
@@ -416,7 +412,7 @@ class TimController {
   }
 
   @Post("requests/:id/review")
-  @Roles(Role.ADMIN, Role.MANAGER, Role.LOGISTICS_PARTNER)
+  @Roles(Role.MANAGER, Role.LOGISTICS_PARTNER)
   review(
     @Req() req: AuthenticatedRequest,
     @Param("id") id: string,

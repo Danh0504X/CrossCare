@@ -2,7 +2,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { Empty, ErrorState, Loading } from "@/components/State";
 import { Input, Select } from "@/components/ui/controls";
 import { Card, Table } from "@/components/ui/surfaces";
-import { useAuth } from "@/features/auth/auth";
+import { isOperator, useAuth } from "@/features/auth/auth";
 import {
   dateLabel,
   OperationButton,
@@ -297,6 +297,8 @@ const percent = new Intl.NumberFormat("vi-VN", {
 });
 
 function BusinessSummary({ data }: { data: Summary }) {
+  const { user } = useAuth();
+  const admin = user?.role === "ADMIN";
   return (
     <Card className="operation-card">
       <h2>Kết quả khảo sát</h2>
@@ -324,18 +326,21 @@ function BusinessSummary({ data }: { data: Summary }) {
       </div>
       <section className="operation-section">
         <h3>Quản lý khảo sát</h3>
+        {!admin && <small>Quản trị viên mở hoặc đóng khảo sát.</small>}
         <ul className="operation-list">
           {data.settings.map((item) => (
             <li key={item.kind}>
               <strong>
                 {kinds[item.kind]} · {item.active ? "Đang mở" : "Đang đóng"}
               </strong>
-              <OperationButton
-                path={"/cs/settings/" + item.kind}
-                data={{ active: !item.active }}
-              >
-                {item.active ? "Đóng khảo sát" : "Mở khảo sát"}
-              </OperationButton>
+              {admin && (
+                <OperationButton
+                  path={"/cs/settings/" + item.kind}
+                  data={{ active: !item.active }}
+                >
+                  {item.active ? "Đóng khảo sát" : "Mở khảo sát"}
+                </OperationButton>
+              )}
             </li>
           ))}
         </ul>
@@ -390,14 +395,10 @@ function BusinessSummary({ data }: { data: Summary }) {
   );
 }
 
-function FeedbackCard({
-  feedback,
-  customer,
-}: {
-  feedback: Feedback;
-  customer: boolean;
-}) {
+function FeedbackCard({ feedback }: { feedback: Feedback }) {
   const path = "/cs/feedback/" + feedback.id;
+  const { user } = useAuth();
+  const operator = isOperator(user?.role);
   return (
     <Card className="operation-card">
       <div className="operation-heading">
@@ -439,7 +440,7 @@ function FeedbackCard({
           <strong>Kết quả</strong> · {feedback.outcome}
         </p>
       )}
-      {!customer && !feedback.outcome && (
+      {operator && !feedback.outcome && (
         <OperationForm
           key={feedback.reply ?? ""}
           label="Lưu phân loại và phản hồi"
@@ -469,7 +470,7 @@ function FeedbackCard({
           </label>
         </OperationForm>
       )}
-      {!customer && feedback.category && !feedback.taskTitle && (
+      {operator && feedback.category && !feedback.taskTitle && (
         <OperationForm
           label="Tạo nhiệm vụ cải thiện"
           submit={(form) => ({
@@ -483,7 +484,7 @@ function FeedbackCard({
           </label>
         </OperationForm>
       )}
-      {!customer && feedback.taskTitle && !feedback.outcome && (
+      {operator && feedback.taskTitle && !feedback.outcome && (
         <OperationForm
           label="Hoàn tất nhiệm vụ"
           submit={(form) => ({
@@ -594,7 +595,7 @@ export function SatisfactionPage() {
       )}
       {shownFeedback?.length ? (
         shownFeedback.map((item) => (
-          <FeedbackCard key={item.id} feedback={item} customer={customer} />
+          <FeedbackCard key={item.id} feedback={item} />
         ))
       ) : (
         <Empty

@@ -39,7 +39,9 @@ import {
 import { AuthModule, JwtGuard, RoleGuard, Roles } from "../auth/auth.module";
 import { orderScope } from "../orders/orders.module";
 
+// ADMIN-01: Admin oversees business data read-only; Manager approves and operates.
 const business = [Role.ADMIN, Role.MANAGER, Role.SUPPORT_STAFF] as const;
+const operators = [Role.MANAGER, Role.SUPPORT_STAFF] as const;
 
 class OrderDetailsDto {
   @IsString()
@@ -591,7 +593,7 @@ class RelController {
     return this.rel.list(req.user);
   }
 
-  @Roles(...business)
+  @Roles(...operators)
   @Post("orders/:id/verify")
   verify(
     @Req() req: AuthenticatedRequest,
@@ -611,7 +613,7 @@ class RelController {
     return this.rel.correct(req.user, id, body);
   }
 
-  @Roles(...business)
+  @Roles(...operators)
   @Post("orders/:id/verification-ticket")
   convertVerification(
     @Req() req: AuthenticatedRequest,
@@ -620,7 +622,7 @@ class RelController {
     return this.rel.convertVerification(req.user, id);
   }
 
-  @Roles(...business)
+  @Roles(...operators)
   @Post("corrections/:id/review")
   review(
     @Req() req: AuthenticatedRequest,

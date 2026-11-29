@@ -44,8 +44,10 @@ import {
   validateAnswers,
 } from "./questionnaire";
 
+// ADMIN-01: Admin oversees business data read-only; Manager approves and operates.
 const managers = [Role.ADMIN, Role.MANAGER] as const;
 const staff = [...managers, Role.SUPPORT_STAFF] as const;
+const operators = [Role.MANAGER, Role.SUPPORT_STAFF] as const;
 
 class SurveyDto {
   @IsEnum(SurveyKind) kind!: SurveyKind;
@@ -432,7 +434,7 @@ class CsController {
     return this.cs.summary();
   }
 
-  @Roles(...managers)
+  @Roles(Role.ADMIN)
   @Post("settings/:kind")
   setting(@Param("kind") kind: string, @Body() dto: SurveySettingDto) {
     return this.cs.setSurvey(kind, dto.active);
@@ -449,7 +451,7 @@ class CsController {
     return this.cs.sendFeedback(req.user, dto);
   }
 
-  @Roles(...staff)
+  @Roles(...operators)
   @Post("feedback/:id/classify")
   classify(
     @Req() req: AuthenticatedRequest,
@@ -459,7 +461,7 @@ class CsController {
     return this.cs.classify(req.user, id, dto);
   }
 
-  @Roles(...staff)
+  @Roles(...operators)
   @Post("feedback/:id/task")
   task(
     @Req() req: AuthenticatedRequest,
@@ -469,7 +471,7 @@ class CsController {
     return this.cs.task(req.user, id, dto);
   }
 
-  @Roles(...staff)
+  @Roles(...operators)
   @Post("feedback/:id/complete")
   complete(
     @Req() req: AuthenticatedRequest,

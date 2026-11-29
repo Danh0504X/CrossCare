@@ -1,5 +1,9 @@
 # Handoff · SESSION-011
 
+## Phase 08-C · SESSION-029
+
+ADMIN-01 đã hoàn tất: trang Dữ liệu nền cho Admin (bản ghi có lịch sử được lưu trữ thay vì xóa, CRUD không ghi trạng thái đơn) và tách quyền theo ADR-034 — Admin cấu hình và giám sát, Manager phê duyệt và xử lý. Kịch bản demo cần đăng nhập Admin cho mở/đóng khảo sát, công bố chính sách, phiên bản giao diện TA và ngưỡng KPI. Việc tiếp theo của 08-C/08-D là KPI-02: lập bảng đối chiếu và thêm cam kết giao ban đầu cho TIM01 trước khi đổi công thức. [Nhật ký](sessions/SESSION-029.md) · [Ma trận quyền](../phase-008/IMPLEMENTATION_PLAN_08C.md#tách-quyền-nghiệp-vụ-adminmanager)
+
 ## Tooling · SESSION-028
 
 Đã thêm root `npm run dev` cho frontend, Vercel SPA fallback và hướng dẫn tách deploy. Backend local kết nối Atlas qua `MONGO_URL` có database path; `/api/health` trả `database: ok`. Render/Vercel thật chưa được deploy. [Nhật ký](sessions/SESSION-028.md)
