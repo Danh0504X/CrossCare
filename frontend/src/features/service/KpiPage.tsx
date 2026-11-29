@@ -47,6 +47,7 @@ type Metric = {
   direction: "min" | "max";
   status: keyof typeof statuses;
   variables?: string[];
+  breakdown?: { route: string; sample: number; value: number | null }[];
 };
 type Report = {
   period: { from: string | null; to: string | null };
@@ -225,6 +226,22 @@ function Results({ metrics }: { metrics: Metric[] }) {
                   {metric.formula}
                   {metric.variables && (
                     <small>Biến nguồn: {metric.variables.join(", ")}</small>
+                  )}
+                  {metric.breakdown && metric.breakdown.length > 0 && (
+                    <small>
+                      Theo tuyến:{" "}
+                      {metric.breakdown
+                        .map(
+                          (row) =>
+                            row.route +
+                            " " +
+                            display(row.value, metric.unit) +
+                            " (" +
+                            row.sample +
+                            " đơn)",
+                        )
+                        .join(" · ")}
+                    </small>
                   )}
                 </td>
               </tr>

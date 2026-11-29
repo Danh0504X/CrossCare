@@ -12,7 +12,7 @@ Người dùng chọn phương án gắn nhãn khi chưa có bảng hỏi chính
 | Phiên bản bảng hỏi           | Registry `backend/src/modules/cs/questionnaire.ts` quản lý phiên bản, nhãn, cờ `official`, thang đo và danh sách biến có mã ổn định. Mỗi phản hồi chất lượng lưu `questionnaireVersion`.                                         |
 | Lưu câu trả lời theo mã biến | `answers` lưu dạng `{ "SEC2": 4, … }`. Dữ liệu cũ dạng mảng được migration chuyển theo thứ tự đã dùng khi thu thập (RES1…TA5); 18 KPI trước và sau migration trùng khớp.                                                         |
 | Tách mã KPI và mã biến       | Biến quan sát giữ mã RES1…TA5. KPI vận hành đổi thành KPI_RES01…KPI_CS03. API từ chối mã biến khi cấu hình ngưỡng KPI.                                                                                                           |
-| KPI không phụ thuộc vị trí   | KPI_SEC03, KPI_TIM03, KPI_TA03 khai báo biến nguồn (SEC2, TIM4, TA1–TA5) và đọc theo mã. Thiếu biến nguồn trong bảng hỏi đang dùng thì báo "Chưa đủ dữ liệu", không lấy câu khác.                                                |
+| KPI không phụ thuộc vị trí   | KPI_SEC03, KPI_TIM03, KPI_TA03 khai báo biến nguồn theo định nghĩa duyệt (SEC1–SEC4, TIM2, TA1–TA4; KPI-02) và đọc theo mã. Thiếu biến nguồn trong bảng hỏi đang dùng thì báo "Chưa đủ dữ liệu", không lấy câu khác.                                                |
 
 Không có câu chữ bảng hỏi nào được viết mới hoặc sửa trong phiên này.
 
@@ -58,7 +58,7 @@ Câu chữ hiện tại nằm ở [questionnaire.ts](../../backend/src/modules/c
 | Ký hiệu biến (ví dụ RES1)          | RES1…TA5; KPI đã đổi sang KPI_… (ISS-08 đã xử lý)                          |                | Đổi tiền tố để không nhầm với KPI                               |
 | Thang đo                           | Likert 1–5                                                                 |                | Đổi kiểm tra dữ liệu và công thức trung bình                    |
 | Biến phụ thuộc sự hài lòng         | Một câu "Mức hài lòng tổng thể"                                            |                | Nếu khóa luận đo bằng nhiều biến quan sát, cần bổ sung nhóm câu |
-| Các câu dùng cho KPI               | KPI_SEC03 đọc SEC2; KPI_TIM03 đọc TIM4; KPI_TA03 đọc TA1–TA5, theo mã biến |                | Cập nhật ánh xạ trong `kpi.module.ts` và mô tả công thức        |
+| Các câu dùng cho KPI               | KPI_SEC03 đọc SEC1–SEC4; KPI_TIM03 đọc TIM2; KPI_TA03 đọc TA1–TA4, theo mã biến |                | Cập nhật ánh xạ trong `catalog.ts` và mô tả công thức        |
 
 Khuyến nghị trước bảo vệ. Người dùng đã chọn phương án 2 cho đến khi có bảng hỏi chính thức; phương án 1 thực hiện theo quy trình ở đầu tài liệu:
 
@@ -84,24 +84,24 @@ Cần xác nhận: tên nhân tố trong mô hình nghiên cứu, cách diễn �
 
 | KPI       | Định nghĩa hiện tại (rút gọn)                     | Ngưỡng mặc định | Cần đối chiếu                                       |
 | --------- | ------------------------------------------------- | --------------- | --------------------------------------------------- |
-| KPI_RES01 | Đơn có thông báo chủ động / đơn tạo trong kỳ      | ≥ 80%           | Mẫu số có nên chỉ gồm đơn có sự cố hoặc nguy cơ trễ |
-| KPI_RES02 | Hồ sơ có phương án đã duyệt / hồ sơ tạo trong kỳ  | ≥ 80%           | Tên chỉ tiêu và nguồn                               |
-| KPI_RES03 | Tin nhắn của khách / hồ sơ                        | ≤ 2 lượt        | Định nghĩa "lần liên hệ"                            |
-| KPI_REL01 | Nhận đúng / phản hồi nhận hàng                    | ≥ 95%           | Nguồn ngưỡng                                        |
-| KPI_REL02 | Sai hoặc thiếu / phản hồi nhận hàng               | ≤ 5%            | Nguồn ngưỡng                                        |
-| KPI_REL03 | Tổng chi phí phương án đã chọn trên đơn sai/thiếu | ≤ 100.000 đ     | Tổng hay trung bình mỗi đơn                         |
+| KPI_RES01 | Đơn được báo chủ động sau khi phát hiện nguy cơ trễ / đơn phát hiện nguy cơ trễ (KPI-02) | ≥ 80%           | Sự kiện nào khác cần cập nhật chủ động              |
+| KPI_RES02 | Sự cố đủ điều kiện có phương án / sự cố đủ điều kiện (KPI-02) | ≥ 80%           | Danh sách loại sự cố đủ điều kiện                   |
+| KPI_RES03 | Lượt liên hệ của khách / hồ sơ đã xử lý (KPI-02)  | ≤ 2 lượt        | Định nghĩa "lượt liên hệ" đã đề xuất               |
+| KPI_REL01 | Giao đúng lần đầu / đơn có kết quả nhận hàng xác định (KPI-02) | ≥ 95%           | Nguồn ngưỡng                                        |
+| KPI_REL02 | Sai sót đã xác minh / đơn có kết quả xác định (KPI-02) | ≤ 5%            | Nguồn ngưỡng                                        |
+| KPI_REL03 | Chi phí khắc phục trung bình mỗi sự cố đã xử lý (KPI-02) | ≤ 100.000 đ     | Nguồn ngưỡng                                        |
 | KPI_SEC01 | Lượt rà soát đúng phạm vi / tổng lượt rà soát     | 100%            | Cách diễn đạt khi dữ liệu là rà soát thủ công       |
 | KPI_SEC02 | Số báo cáo đã xác minh                            | 0 vụ            |                                                     |
-| KPI_SEC03 | Điểm biến quan sát SEC2 (theo mã)                 | ≥ 4             | Biến nào trong bảng hỏi chính thức                  |
-| KPI_TIM01 | Giao không muộn hơn ETA / đơn có ETA và ngày giao | ≥ 90%           | ETA cam kết ban đầu hay ETA hiện hành (KI-008)      |
-| KPI_TIM02 | Độ lệch chuẩn tổng thể số ngày giao               | ≤ 2 ngày        | Tổng thể hay mẫu                                    |
-| KPI_TIM03 | Điểm biến quan sát TIM4 (theo mã)                 | ≥ 4             | Biến nào trong bảng hỏi chính thức                  |
+| KPI_SEC03 | Trung bình SEC1–SEC4 (theo mã)                    | ≥ 4             | Mã SEC1–SEC4 trong bảng hỏi chính thức              |
+| KPI_TIM01 | Giao đúng ngày cam kết ban đầu (KPI-02)           | ≥ 90%           | Nguồn ngưỡng                                        |
+| KPI_TIM02 | Độ lệch chuẩn tổng thể theo tuyến, báo tuyến lớn nhất (KPI-02) | ≤ 2 ngày        | Danh mục tuyến chính thức                           |
+| KPI_TIM03 | Điểm biến quan sát TIM2 (theo mã)                 | ≥ 4             | Mã TIM2 trong bảng hỏi chính thức                   |
 | KPI_TA01  | Ảnh đạt 640 × 480 / bản nội dung đã tải           | ≥ 90%           | Có tính bản bị từ chối hay không; chuẩn kích thước  |
 | KPI_TA02  | Bản địa hóa đạt / bản có kết quả                  | ≥ 90%           |                                                     |
-| KPI_TA03  | Trung bình biến TA1–TA5 (theo mã)                 | ≥ 4             | Phụ thuộc bảng hỏi                                  |
-| KPI_CS01  | CSAT: tỷ lệ điểm 4–5 sau mua và sau hỗ trợ        | ≥ 80%           | Định nghĩa CSAT trong khóa luận                     |
+| KPI_TA03  | Trung bình TA1–TA4 (theo mã)                      | ≥ 4             | Phụ thuộc bảng hỏi                                  |
+| KPI_CS01  | Điểm hài lòng trung bình sau hỗ trợ, 1–5 (KPI-02); CSAT giữ ở trang CS | ≥ 4             | Thang điểm trong khóa luận                          |
 | KPI_CS02  | CES: trung bình điểm dễ xử lý 1–5, 5 là dễ nhất   | ≥ 4             | Thang và chiều của CES                              |
-| KPI_CS03  | Điểm hài lòng tổng thể                            | ≥ 4             | Một câu hay trung bình nhiều biến                   |
+| KPI_CS03  | Tạm dùng điểm hài lòng tổng thể; duyệt là Mean CS1–CS4 | ≥ 4             | Bảng hỏi chính thức có CS1–CS4 (ACAD-01)            |
 
 ## 5. Nội dung nghiệp vụ mô phỏng cần nói rõ khi bảo vệ
 

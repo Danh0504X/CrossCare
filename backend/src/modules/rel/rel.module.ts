@@ -25,6 +25,7 @@ import {
 import {
   ReceiptResult,
   Role,
+  TicketIncident,
   type VerificationSnapshot,
 } from "../../database/models";
 import type {
@@ -139,12 +140,14 @@ function createSupportTicket(
   authorId: string,
   subject: string,
   text: string,
+  incident: TicketIncident,
 ) {
   return tx.supportTicket.create({
     data: {
       orderId: order.id,
       assigneeId: order.supportId,
       subject,
+      incident,
       messages: { create: { authorId, text } },
     },
     select: { id: true },
@@ -332,6 +335,7 @@ class RelService {
         user.id,
         "Hỗ trợ sai lệch trước vận chuyển",
         "Hồ sơ được mở từ cảnh báo kiểm chứng trước vận chuyển.",
+        TicketIncident.VERIFICATION,
       );
       await tx.orderVerification.update({
         where: { orderId },
@@ -485,8 +489,14 @@ class RelService {
             user.id,
             subject,
             detail || subject,
+            TicketIncident.RECEIPT,
           )))
         : null;
+      if (existing)
+        await tx.supportTicket.updateMany({
+          where: { id: existing.id, incident: null },
+          data: { incident: TicketIncident.RECEIPT },
+        });
       const state = {
         ticketId: ticket?.id ?? null,
         reviewStatus: issue ? "PENDING" : null,

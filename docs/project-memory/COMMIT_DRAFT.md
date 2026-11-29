@@ -17,6 +17,12 @@ Refs: PHASE-008, SESSION-010
 
 [Nhật ký phiên](sessions/SESSION-010.md) · [Lịch sử commit](COMMIT_HISTORY.md)
 
+## SESSION-030 · KPI-02 căn chỉnh định nghĩa
+
+`feat(kpi): align operational KPI definitions with approved scope`
+
+Thêm dữ liệu đo (cam kết ban đầu, tuyến, thời điểm phát hiện, loại sự cố), đổi công thức 9 KPI vận hành và biến nguồn ba KPI bảng hỏi, cập nhật fixture demo, Jest và release. Typecheck, lint, Jest 25/25 (hai lần) và release đạt. Commit theo xác nhận của người dùng trong phiên.
+
 ## SESSION-029 · ADMIN-01 dữ liệu nền và tách quyền
 
 `feat(admin): manage master data and separate admin oversight`

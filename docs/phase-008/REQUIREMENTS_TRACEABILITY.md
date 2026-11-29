@@ -1,6 +1,6 @@
 # Ma trận truy vết yêu cầu · Phase 08
 
-## Tổng hợp hiện hành trên MongoDB · SESSION-029
+## Tổng hợp hiện hành trên MongoDB · SESSION-030
 
 | Yêu cầu | Kiểm chứng kỹ thuật | Kiểm chứng nghiệp vụ | Đối chiếu học thuật |
 | --- | --- | --- | --- |
@@ -8,9 +8,9 @@
 | ADMIN-01 · Dữ liệu nền | VERIFIED. Jest kiểm tra guard năm vai trò, SKU trùng/sai mẫu, khóa SKU và nhà bán khi đã có đơn, nhà bán ngừng hoạt động chặn đơn và sản phẩm mới, tạo đơn kèm mốc và thông báo, từ chối trường trạng thái, giới hạn sửa đơn có lịch sử, đơn đã giao, cấu hình giao nhận áp dụng cho TIM và giữ một phương thức hoạt động. Edge tạo đơn từ UI, Manager không có đường vào và đơn còn sau restart. | VERIFIED cho dữ liệu nền. | Không áp dụng. |
 | ADMIN-01 · Tách quyền | VERIFIED. Jest kiểm tra Admin đọc 12 API module, nhận 403 ở 14 thao tác phê duyệt/xử lý, Manager nhận 403 ở mở/đóng khảo sát, công bố chính sách, phiên bản giao diện và ngưỡng KPI, đồng thời vẫn vào được handler phê duyệt. Release Edge kiểm tra UI RES của Admin không có thao tác và ngưỡng KPI chỉ Admin lưu được. | VERIFIED theo ADR-034. | Không áp dụng. |
 | LINK-07, NOTI-02, RES-02 | Hồi quy Jest và release Edge trên MongoDB đạt. | VERIFIED theo phạm vi các phiên trước. | Giữ bảng hỏi hiện hành. |
-| KPI-02 | Release vẫn có đủ 18 KPI. | OPEN. | ACAD-01 PARTIAL. |
+| KPI-02 | VERIFIED kỹ thuật (SESSION-030). Jest dựng fixture đủ mẫu, thiếu mẫu và lịch sử chưa biết cho RES01–03, REL01–03, TIM01–02, CS01, SEC03, TIM03, TA03; kiểm tra cam kết ban đầu không đổi khi sửa ETA, đơn cũ giữ null, ticket ghi loại sự cố, ngưỡng theo đơn vị cũ bị bỏ qua. Release có đủ 18 KPI. | PARTIAL: chờ người dùng duyệt quy tắc đo; SEC01–02, TA01–02, CS02 chờ đặc tả gốc. | ACAD-01 PARTIAL; CS03 chưa căn chỉnh. |
 
-[Nhật ký SESSION-029](../project-memory/sessions/SESSION-029.md)
+[Nhật ký SESSION-029](../project-memory/sessions/SESSION-029.md) · [Nhật ký SESSION-030](../project-memory/sessions/SESSION-030.md)
 
 ## Tổng hợp hiện hành trên MongoDB · SESSION-026
 

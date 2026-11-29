@@ -1,27 +1,55 @@
 # Đối chiếu định nghĩa KPI CrossCare
 
-KPI-02 · P0 · OPEN. Mốc hoàn thành trước nghiệm thu Phase 08-D. Bảng ghi công thức hiện hành theo mã nguồn và yêu cầu trong [phê duyệt Phase 08-C](PHASE_08C_APPROVAL.md). Kiểm thử công thức hiện tại xác nhận hành vi kỹ thuật. Định nghĩa nghiệp vụ và ánh xạ nghiên cứu có tiêu chí nghiệm thu riêng.
+KPI-02 · P0 · PARTIAL (SESSION-030). Hạn: trước nghiệm thu Phase 08-D. Định nghĩa yêu cầu lấy từ §4 của [phê duyệt Phase 08-C](PHASE_08C_APPROVAL.md). Quy tắc đo chi tiết do agent chốt theo ủy quyền của người dùng (ADR-035) và **cần người dùng duyệt** trước khi coi là VERIFIED về nghiệp vụ. Mã nguồn: [công thức](../../backend/src/shared/kpi/kpi.module.ts) · [danh mục](../../backend/src/shared/kpi/catalog.ts).
 
-SESSION-022 lưu `reviewedAt` và `reviewedById` từ kết luận rõ ràng của RES. Báo cáo REL02 dùng kết luận theo đơn, và chi phí REL03 chỉ lấy từ ticket liên kết. Việc chuyển kỳ đo sang mốc xác minh hoặc đổi tổng chi phí sang chi phí trung bình vẫn thuộc KPI-02.
+## Nguyên tắc chung
 
-SESSION-021 bổ sung `OrderReceipt.reviewStatus` và `ticketId`. REL01 vẫn cần xác nhận nguồn lịch sử lần giao đầu và quy tắc kiểm chứng. REL02 cần actor và mốc xác minh từ RES → REL để chốt kỳ đo. REL03 cần đơn vị sự cố, mốc hoàn tất và chi phí từ phương án đã chấp nhận của ticket liên kết. Báo cáo `PENDING`, `DISMISSED` và sai/thiếu cũ chưa có trạng thái xác minh ở ngoài số sai sót và chi phí. Phương án của ticket khác trên cùng đơn không được tính vào cùng báo cáo. Công thức tổng chi phí hiện hành giữ nguyên trong phiên này.
+- Kỳ đo lọc theo ngày giờ Việt Nam (UTC+7), bao gồm hai đầu. Mỗi KPI dùng mốc thời gian của chính sự kiện được đo, ghi ở cột "Kỳ đo".
+- Không suy đoán dữ liệu lịch sử. Bản ghi tạo trước KPI-02 thiếu trường đo (cam kết ban đầu, tuyến, thời điểm phát hiện, thời điểm kết luận) nằm ngoài mẫu, không được gán giá trị.
+- Mẫu bằng 0 hoặc dưới cỡ mẫu tối thiểu thì hiển thị N/A ("Chưa đủ dữ liệu"). Mẫu số bằng 0 khác với giá trị bằng 0.
+- Không coi đơn chưa xác minh là đơn giao đúng. Không đồng nhất tin nhắn với lượt liên hệ.
+- Ngưỡng tùy chỉnh lưu theo đơn vị cũ của KPI sẽ không được áp dụng; báo cáo dùng ngưỡng đề xuất cho đến khi Admin lưu ngưỡng mới.
 
-| KPI | Hiện hành và nguồn | Định nghĩa được duyệt | Ảnh hưởng đến dữ liệu demo |
-| --- | --- | --- | --- |
-| RES01 | Đơn có thông báo chủ động / mọi đơn tạo trong kỳ, từ Orders và Notifications | Đơn được cập nhật chủ động / đơn cần cập nhật chủ động, tỷ lệ | Cần lưu điều kiện đủ chuẩn gồm sự kiện cần báo và thời điểm. TIM → RES hiện ghi một thông báo chủ động khi phát hiện sự cố, mẫu số công thức cũ giữ nguyên. |
-| RES02 | Ticket có phương án đã duyệt/đã được khách quyết định / mọi ticket tạo trong kỳ | Sự cố đủ điều kiện được cung cấp phương án / sự cố đủ điều kiện, tỷ lệ | Cần chốt điều kiện và định danh sự cố. Ticket chưa đủ điều kiện ra khỏi mẫu số. |
-| RES03 | Số tin nhắn do khách gửi chia cho số ticket tạo trong kỳ | Số lượt khách phải liên hệ / hồ sơ đã xử lý, lượt/hồ sơ | Cần định nghĩa lượt liên hệ và mốc xử lý. Tin nhắn cũ chưa đủ để suy ra lượt liên hệ. |
-| REL01 | Biên nhận `CORRECT` / tổng biên nhận trong kỳ | Tỷ lệ giao đúng ngay từ lần đầu | Cần lịch sử lần giao và điều kiện xác minh. Đơn chưa xác minh chưa đủ mẫu. |
-| REL02 | Biên nhận khác `CORRECT` / tổng biên nhận trong kỳ | Tỷ lệ đơn có sai sót đã được xác minh | Cần kết quả và thời điểm xác minh duy nhất theo đơn, kể cả khi nhiều ticket. |
-| REL03 | Tổng chi phí phương án đã chấp nhận của ticket hoàn tất có biên nhận sai/thiếu | Chi phí khắc phục trung bình trên sự cố đã xử lý, VND/sự cố | Cần nhóm theo sự cố và loại bỏ tính trùng. Cỡ mẫu chuyển sang số sự cố. |
-| SEC03 | Mean SEC2 trong bảng hỏi minh họa, theo thời điểm phản hồi | Mean SEC1–SEC4 | Chờ xác nhận mã và ánh xạ bảng hỏi chính thức. Giữ nguyên phản hồi đã lưu. |
-| TIM01 | Giao lúc ≤ ETA hiện tại / đơn có mốc giao và ETA, theo kỳ giao | Tỷ lệ giao đúng ngày cam kết ban đầu | Thêm trường cam kết gốc khi nguồn nghiệp vụ xác định ngày cam kết, giữ nguyên khi sửa ETA. Lịch sử thiếu cam kết giữ null và không vào mẫu. Hiển thị N/A nếu thiếu mẫu. |
-| TIM02 | Độ lệch chuẩn số ngày từ tạo đến giao trên toàn bộ mẫu trong kỳ giao | Độ lệch chuẩn thời gian giao theo tuyến, ngày | Cần định danh tuyến, quy tắc nhóm và ngưỡng mẫu mỗi tuyến. Không suy tuyến từ phương thức giao. |
-| TIM03 | Mean TIM4 trong bảng hỏi minh họa | Mean TIM2 | Xác nhận ánh xạ và phiên bản trước khi đổi. |
-| TA03 | Mean TA1–TA5 trong bảng hỏi minh họa | Mean TA1–TA4 | Xác nhận ánh xạ theo bảng hỏi chính thức trước khi đổi mẫu. |
-| CS01 | Tỷ lệ điểm hài lòng từ 4/5 trở lên trên khảo sát sau mua và sau hỗ trợ | Điểm hài lòng trung bình sau hỗ trợ, điểm/5 | Cần lọc chỉ phản hồi SUPPORT. Giữ CSAT là chỉ tiêu quản trị riêng. |
-| CS03 | Mean điểm hài lòng tổng thể của khảo sát QUALITY | Mean CS1–CS4 | Chờ mã biến chính thức. Điểm tổng thể hiện có chưa thay thế được bốn biến nghiên cứu. |
+## Dữ liệu bổ sung trong Phase 08-C
 
-Năm KPI còn lại cần đối chiếu với đặc tả gốc khi được cung cấp. Hiện SEC01 dùng tỷ lệ lượt rà soát đúng phạm vi, SEC02 đếm vụ đã xác minh trong nhóm sự cố đã xử lý, TA01 dùng tỷ lệ ảnh đạt độ phân giải, TA02 dùng tỷ lệ bản địa hóa đạt trong mẫu đã được đánh giá và CS02 dùng CES từ khảo sát hỗ trợ. CSAT/CES là chỉ tiêu quản trị bổ sung, còn thang CS phục vụ nghiên cứu.
+| Trường | Ghi khi | Dùng cho |
+| --- | --- | --- |
+| `order.committedDeliveryAt` | ETA đầu tiên của đơn: tạo đơn ở Dữ liệu nền, lần đầu đối tác nhập ETA, hoặc duyệt đổi phương thức khi đơn chưa có ETA. Không đổi khi sửa ETA. Đơn đã có ETA trước KPI-02 giữ null. | KPI_TIM01 |
+| `order.route` | Admin nhập tuyến (ví dụ `CN-HCM`) khi tạo đơn; sửa được khi đơn chưa có lịch sử. | KPI_TIM02 |
+| `order.delayAlertRaisedAt` | TIM → RES phát hiện nguy cơ giao trễ mới. | KPI_RES01 |
+| `supportTicket.incident` | `DELAY` (từ cảnh báo giao trễ), `VERIFICATION` (từ cảnh báo kiểm chứng trước vận chuyển), `RECEIPT` (từ phản ánh sai/thiếu, kể cả khi dùng lại ticket đang mở). | KPI_RES02 |
+| `orderReceipt.reviewedAt` | Kết luận RES → REL (SESSION-022). | KPI_REL01, KPI_REL02 |
 
-Trước khi đổi công thức, chốt kỳ và mốc đo nghiệp vụ cho từng KPI. API hiện lọc ngày theo giờ Việt Nam. Ưu tiên trường cam kết giao ban đầu và dữ liệu sự cố/đủ điều kiện trong Phase 08-C. Chuẩn bị fixture có dữ liệu mới và dữ liệu lịch sử thiếu thông tin. [Công thức hiện hành](../../backend/src/shared/kpi/kpi.module.ts) · [Danh mục KPI](../../backend/src/shared/kpi/catalog.ts)
+## Đặc tả 18 KPI
+
+| KPI | Định nghĩa duyệt | Tử số | Mẫu số / đối tượng | Kỳ đo | Đơn vị | Trạng thái |
+| --- | --- | --- | --- | --- | --- | --- |
+| RES01 | Đơn được cập nhật chủ động / đơn cần cập nhật chủ động | Đơn mà khách nhận thông báo chủ động tại hoặc sau thời điểm phát hiện | Đơn phát hiện nguy cơ giao trễ (có `delayAlertRaisedAt`) | Thời điểm phát hiện | % | Đã căn chỉnh, chờ duyệt. Sự kiện "cần cập nhật" hiện là nguy cơ giao trễ. |
+| RES02 | Sự cố đủ điều kiện được cung cấp phương án / sự cố đủ điều kiện | Sự cố có phương án đã duyệt, được chọn hoặc bị khách từ chối | Ticket có `incident` DELAY/VERIFICATION, hoặc RECEIPT với phản ánh đã xác minh; ticket cũ được nhận diện qua liên kết đã lưu | Ngày tạo ticket | % | Đã căn chỉnh, chờ duyệt |
+| RES03 | Lượt khách phải liên hệ / hồ sơ đã xử lý | Lượt liên hệ: chuỗi tin liên tiếp của khách khi chưa có phản hồi nhân viên tính là một lượt | Ticket `RESOLVED` | Thời điểm hoàn tất | lượt/hồ sơ | Đã căn chỉnh, chờ duyệt |
+| REL01 | Tỷ lệ đơn giao đúng ngay từ lần đầu | Khách xác nhận nhận đúng, hoặc phản ánh sai/thiếu được kết luận không xác nhận (`DISMISSED`) | Đơn có kết quả nhận hàng xác định; `PENDING` và phản ánh cũ thiếu `reviewedAt` nằm ngoài mẫu | Lúc khách xác nhận đúng hoặc lúc kết luận | % | Đã căn chỉnh, chờ duyệt |
+| REL02 | Tỷ lệ đơn có sai sót đã xác minh | Phản ánh sai/thiếu `VERIFIED` | Như REL01 (REL01 + REL02 = 100%) | Như REL01 | % | Đã căn chỉnh, chờ duyệt |
+| REL03 | Chi phí khắc phục trung bình trên sự cố đã xử lý | Tổng chi phí phương án `ACCEPTED` của ticket liên kết | Sự cố: phản ánh sai/thiếu `VERIFIED` có ticket liên kết `RESOLVED` (một sự cố mỗi đơn) | Thời điểm hoàn tất ticket | VND/sự cố | Đã căn chỉnh, chờ duyệt |
+| SEC01 | Theo đặc tả gốc (chưa cung cấp) | Lượt rà soát đúng phạm vi | Lượt rà soát | Ngày ghi rà soát | % | Giữ nguyên, chờ đặc tả gốc |
+| SEC02 | Theo đặc tả gốc | Báo cáo `VERIFIED` | Báo cáo đã kết luận | Ngày cập nhật | vụ | Giữ nguyên, chờ đặc tả gốc |
+| SEC03 | Mean SEC1–SEC4 | Trung bình điểm SEC1–SEC4 | Phản hồi QUALITY có đủ bốn biến | Ngày phản hồi | điểm/5 | Đổi biến nguồn; học thuật chờ ACAD-01 |
+| TIM01 | Tỷ lệ giao đúng ngày cam kết ban đầu | Đơn giao trong hoặc trước ngày cam kết (so theo ngày giờ Việt Nam) | Đơn đã giao có `committedDeliveryAt` | Ngày giao | % | Đã căn chỉnh theo §4, chờ duyệt |
+| TIM02 | Độ lệch chuẩn thời gian giao theo tuyến | Độ lệch chuẩn tổng thể số ngày tạo → giao của từng tuyến (≥ 2 đơn); giá trị báo cáo là tuyến lớn nhất, kèm chi tiết từng tuyến | Đơn đã giao có `route` | Ngày giao | ngày | Đã căn chỉnh, chờ duyệt cách tổng hợp |
+| TIM03 | Mean TIM2 | Điểm TIM2 | Phản hồi QUALITY | Ngày phản hồi | điểm/5 | Đổi biến nguồn; học thuật chờ ACAD-01 |
+| TA01 | Theo đặc tả gốc | Ảnh đạt 640 × 480 px | Bản nội dung đã lưu | Ngày tạo | % | Giữ nguyên, chờ đặc tả gốc |
+| TA02 | Theo đặc tả gốc | Bản địa hóa đạt | Bản có kết quả bản địa hóa | Ngày tạo | % | Giữ nguyên, chờ đặc tả gốc |
+| TA03 | Mean TA1–TA4 | Trung bình TA1–TA4 | Phản hồi QUALITY có đủ bốn biến | Ngày phản hồi | điểm/5 | Đổi biến nguồn; học thuật chờ ACAD-01 |
+| CS01 | Điểm hài lòng trung bình sau hỗ trợ | Trung bình điểm hài lòng | Khảo sát SUPPORT | Ngày phản hồi | điểm/5 | Đã căn chỉnh. CSAT vẫn hiển thị riêng ở trang Đánh giá dịch vụ. |
+| CS02 | Theo đặc tả gốc | Trung bình điểm dễ xử lý (CES) | Khảo sát SUPPORT có điểm | Ngày phản hồi | điểm/5 | Giữ nguyên, chờ đặc tả gốc |
+| CS03 | Mean CS1–CS4 | Tạm dùng điểm hài lòng tổng thể | Khảo sát QUALITY | Ngày phản hồi | điểm/5 | Chưa căn chỉnh: bảng hỏi minh họa không có CS1–CS4 (ACAD-01) |
+
+## Ảnh hưởng đến dữ liệu demo
+
+- Fixture `seed/demo.ts` của database mới có cam kết, tuyến, thời điểm phát hiện, thời điểm kết luận và loại sự cố, nên đủ 18 KPI có giá trị (release Edge kiểm tra).
+- Database demo đã tạo trước SESSION-030 không được ghi lùi dữ liệu. RES01, TIM01, TIM02 hiển thị N/A cho đến khi có dữ liệu mới hoặc Reset Demo (DEMO-03). REL01/REL02 bỏ các phản ánh cũ thiếu thời điểm kết luận.
+- Các giá trị thay đổi so với công thức cũ: REL03 chuyển từ tổng sang trung bình; CS01 chuyển từ tỷ lệ (%) sang điểm; RES01–RES03 đổi quần thể đo.
+
+## Cần người dùng quyết định
+
+1. Duyệt quy tắc đo ở bảng trên, đặc biệt: sự kiện "cần cập nhật chủ động" (RES01), danh sách sự cố đủ điều kiện (RES02), định nghĩa lượt liên hệ (RES03), xếp `DISMISSED` vào giao đúng (REL01) và cách tổng hợp nhiều tuyến (TIM02).
+2. Cung cấp đặc tả gốc cho SEC01, SEC02, TA01, TA02, CS02 và bảng hỏi chính thức (ACAD-01) cho SEC03, TIM03, TA03, CS03.

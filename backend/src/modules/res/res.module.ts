@@ -192,6 +192,7 @@ class ResService {
           orderId: order.id,
           assigneeId: order.supportId,
           subject: "Hỗ trợ đơn có nguy cơ giao trễ",
+          incident: "DELAY",
           messages: {
             create: {
               authorId: user.id,

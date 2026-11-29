@@ -26,3 +26,18 @@ export async function loadShippingOptions(
 }
 
 export const dayMs = 86_400_000;
+
+// KPI_TIM01: the first ETA an order receives is its original delivery
+// commitment. Later ETA changes never move it, and orders that already had an
+// ETA before the field existed keep an unknown (null) commitment.
+export function firstCommitment(
+  previous: {
+    estimatedDeliveryAt: Date | null;
+    committedDeliveryAt: Date | null;
+  },
+  eta: Date,
+) {
+  return !previous.committedDeliveryAt && !previous.estimatedDeliveryAt
+    ? { committedDeliveryAt: eta }
+    : {};
+}

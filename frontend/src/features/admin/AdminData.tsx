@@ -52,6 +52,8 @@ type AdminOrder = {
   deliveryMethod: Method;
   neededBy: string | null;
   estimatedDeliveryAt: string | null;
+  committedDeliveryAt: string | null;
+  route: string | null;
   supportId: string | null;
   logisticsId: string | null;
   customer: { id: string; user: { name: string; email: string } };
@@ -395,6 +397,9 @@ function OrderForm({
           variant: locked ? order?.variant : value("variant"),
           quantity: locked ? order?.quantity : Number(value("quantity")),
           recipientRef: locked ? order?.recipientRef : value("recipientRef"),
+          route: locked
+            ? order?.route
+            : value("route").trim().toUpperCase() || null,
           totalVnd: locked ? order?.totalVnd : Number(value("totalVnd")),
           supportId: value("supportId") || null,
           logisticsId: value("logisticsId") || null,
@@ -481,6 +486,17 @@ function OrderForm({
           name="recipientRef"
           defaultValue={order?.recipientRef ?? ""}
           maxLength={80}
+          disabled={locked}
+          required={!order}
+        />
+      </label>
+      <label>
+        Tuyến giao (ví dụ CN-HCM)
+        <Input
+          name="route"
+          defaultValue={order?.route ?? ""}
+          pattern="[A-Za-z0-9]{2,10}(-[A-Za-z0-9]{2,10}){1,3}"
+          title="Mã nơi đi và nơi đến, cách nhau bằng dấu gạch ngang"
           disabled={locked}
           required={!order}
         />
@@ -607,9 +623,11 @@ function Orders() {
                     {moneyLabel(order.totalVnd)}
                   </summary>
                   <p>
-                    {methodLabels[order.deliveryMethod]} · Tạo{" "}
+                    {methodLabels[order.deliveryMethod]} · Tuyến{" "}
+                    {order.route ?? "chưa có"} · Tạo{" "}
                     {dateLabel(order.createdAt)} · ETA{" "}
-                    {dateLabel(order.estimatedDeliveryAt)}
+                    {dateLabel(order.estimatedDeliveryAt)} · Cam kết ban đầu{" "}
+                    {dateLabel(order.committedDeliveryAt)}
                   </p>
                   {order.status === "DELIVERED" ? (
                     <small>

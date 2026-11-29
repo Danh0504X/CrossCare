@@ -1104,10 +1104,17 @@ test("KPI returns all 18 values with scoped access, inclusive dates, samples and
   const start = new Date("2031-05-01T00:00:00+07:00");
   const next = new Date("2031-05-02T00:00:00+07:00");
   const day = 86400000;
+  const at = (minutes) => new Date(start.getTime() + minutes * 60000);
   await db.transaction(async (tx) => {
     await tx.accessReview.updateMany({
       where: { id: { in: reviewIds } },
       data: { createdAt: start },
+    });
+    // A target saved while KPI_CS01 was a percentage no longer applies.
+    await tx.kpiTarget.upsert({
+      where: { id: "KPI_CS01" },
+      create: { id: "KPI_CS01", value: 0.8 },
+      update: { value: 0.8 },
     });
     const customerId = (
       await tx.customer.findUniqueOrThrow({
@@ -1122,23 +1129,62 @@ test("KPI returns all 18 values with scoped access, inclusive dates, samples and
         {
           ...delivered,
           id: "KPI-A",
+          route: "CN-HCM",
           createdAt: new Date(start.getTime() - 2 * day),
           estimatedDeliveryAt: start,
+          committedDeliveryAt: start,
         },
         {
           ...delivered,
           id: "KPI-B",
+          route: "CN-HCM",
           createdAt: new Date(start.getTime() - 4 * day),
-          estimatedDeliveryAt: new Date(start.getTime() - day),
+          estimatedDeliveryAt: start,
+          committedDeliveryAt: new Date(start.getTime() - day),
         },
-        { ...order, id: "KPI-C", status: "CONFIRMED", createdAt: start },
+        // Delivered later on the committed day: on time at day level.
+        {
+          ...delivered,
+          id: "KPI-E",
+          route: "CN-HN",
+          createdAt: new Date(start.getTime() - day),
+          deliveredAt: at(20 * 60),
+          estimatedDeliveryAt: start,
+          committedDeliveryAt: start,
+        },
+        // History before KPI-02: ETA, alert and verification without the
+        // recorded commitment, route, detection time or review time.
+        {
+          ...delivered,
+          id: "KPI-LEGACY",
+          createdAt: new Date(start.getTime() - 3 * day),
+          estimatedDeliveryAt: start,
+          delayAlertId: "kpi-legacy-alert",
+        },
+        { ...delivered, id: "KPI-P", createdAt: start },
+        {
+          ...order,
+          id: "KPI-C",
+          status: "CONFIRMED",
+          createdAt: start,
+          delayAlertId: "kpi-alert-c",
+          delayAlertRaisedAt: start,
+        },
         {
           ...order,
           id: "KPI-D",
           status: "CONFIRMED",
-          createdAt: new Date(next.getTime() - 1),
+          createdAt: start,
+          delayAlertId: "kpi-alert-d",
+          delayAlertRaisedAt: at(120),
         },
-        { ...delivered, id: "KPI-OUT", createdAt: next, deliveredAt: next },
+        {
+          ...delivered,
+          id: "KPI-OUT",
+          route: "CN-HCM",
+          createdAt: next,
+          deliveredAt: next,
+        },
       ],
     });
     await tx.serviceNotification.createMany({
@@ -1148,8 +1194,29 @@ test("KPI returns all 18 values with scoped access, inclusive dates, samples and
           recipientId: "customer",
           text: "Cập nhật chủ động",
           proactive: true,
+          createdAt: at(60),
         },
-        { orderId: "KPI-D", recipientId: "customer", text: "Cập nhật tự động" },
+        // Sent before the risk was detected: not an update about it.
+        {
+          orderId: "KPI-D",
+          recipientId: "customer",
+          text: "Cập nhật cũ",
+          proactive: true,
+          createdAt: start,
+        },
+        {
+          orderId: "KPI-D",
+          recipientId: "customer",
+          text: "Cập nhật tự động",
+          createdAt: at(180),
+        },
+        {
+          orderId: "KPI-LEGACY",
+          recipientId: "customer",
+          text: "Cập nhật chủ động cũ",
+          proactive: true,
+          createdAt: start,
+        },
       ],
     });
     await tx.orderReceipt.createMany({
@@ -1159,32 +1226,79 @@ test("KPI returns all 18 values with scoped access, inclusive dates, samples and
           orderId: "KPI-B",
           result: "WRONG",
           reviewStatus: "VERIFIED",
+          reviewedAt: start,
           ticketId: "kpi-verified-ticket",
           detail: "Sai hàng",
           createdAt: start,
         },
+        {
+          orderId: "KPI-E",
+          result: "MISSING",
+          reviewStatus: "DISMISSED",
+          reviewedAt: start,
+          detail: "Không xác nhận",
+          createdAt: start,
+        },
+        {
+          orderId: "KPI-LEGACY",
+          result: "MISSING",
+          reviewStatus: "VERIFIED",
+          ticketId: "kpi-legacy-ticket",
+          detail: "Thiếu hàng",
+          createdAt: start,
+        },
+        {
+          orderId: "KPI-P",
+          result: "WRONG",
+          reviewStatus: "PENDING",
+          ticketId: "kpi-pending-ticket",
+          detail: "Chờ xác minh",
+          createdAt: start,
+        },
       ],
+    });
+    const message = (authorId, minutes) => ({
+      authorId,
+      text: "Trao đổi " + minutes,
+      createdAt: at(minutes),
+    });
+    const option = (costVnd, status = "ACCEPTED") => ({
+      kind: "RESHIP",
+      description: "Gửi lại",
+      costVnd,
+      status,
     });
     const support = await tx.supportTicket.create({
       data: {
         id: "kpi-verified-ticket",
         orderId: "KPI-B",
         subject: "Khắc phục lỗi",
+        incident: "RECEIPT",
         status: "RESOLVED",
         createdAt: start,
         resolvedAt: start,
-        options: {
-          create: {
-            kind: "RESHIP",
-            description: "Gửi lại",
-            costVnd: 45000,
-            status: "ACCEPTED",
-          },
+        options: { create: option(45000) },
+        messages: {
+          create: [message("customer", 1), message("manager", 2)],
         },
+      },
+    });
+    // Legacy ticket without an incident tag still counts through its link.
+    const legacy = await tx.supportTicket.create({
+      data: {
+        id: "kpi-legacy-ticket",
+        orderId: "KPI-LEGACY",
+        subject: "Thiếu hàng",
+        status: "RESOLVED",
+        createdAt: start,
+        resolvedAt: start,
+        options: { create: option(15000) },
         messages: {
           create: [
-            { authorId: "customer", text: "Cần hỗ trợ" },
-            { authorId: "manager", text: "Đã tiếp nhận" },
+            message("customer", 1),
+            message("customer", 2),
+            message("support", 3),
+            message("customer", 4),
           ],
         },
       },
@@ -1193,8 +1307,29 @@ test("KPI returns all 18 values with scoped access, inclusive dates, samples and
       data: {
         orderId: "KPI-C",
         subject: "Chủ động",
+        incident: "DELAY",
         createdAt: start,
-        messages: { create: { authorId: "manager", text: "Đã cập nhật" } },
+        messages: { create: message("manager", 1) },
+      },
+    });
+    await tx.supportTicket.create({
+      data: {
+        id: "kpi-pending-ticket",
+        orderId: "KPI-P",
+        subject: "Chờ xác minh",
+        incident: "RECEIPT",
+        createdAt: start,
+        options: { create: option(10000, "APPROVED") },
+        messages: { create: message("customer", 1) },
+      },
+    });
+    await tx.supportTicket.create({
+      data: {
+        orderId: "KPI-A",
+        subject: "Câu hỏi chung",
+        createdAt: start,
+        options: { create: option(5000, "APPROVED") },
+        messages: { create: message("customer", 1) },
       },
     });
     await tx.securityIncident.createMany({
@@ -1239,8 +1374,13 @@ test("KPI returns all 18 values with scoped access, inclusive dates, samples and
     const answers = Object.fromEntries(
       Object.entries(
         answersOf(3, {
+          SEC1: 5,
           SEC2: 5,
-          TIM4: 4,
+          SEC3: 4,
+          SEC4: 2,
+          SEC5: 1,
+          TIM2: 2,
+          TIM4: 5,
           TA1: 1,
           TA2: 2,
           TA3: 3,
@@ -1256,7 +1396,7 @@ test("KPI returns all 18 values with scoped access, inclusive dates, samples and
           kind: "PURCHASE",
           contextKey: "KPI-A",
           orderId: "KPI-A",
-          satisfaction: 5,
+          satisfaction: 1,
           createdAt: start,
         },
         {
@@ -1265,6 +1405,15 @@ test("KPI returns all 18 values with scoped access, inclusive dates, samples and
           contextKey: support.id,
           ticketId: support.id,
           satisfaction: 2,
+          effort: 4,
+          createdAt: start,
+        },
+        {
+          userId: "customer",
+          kind: "SUPPORT",
+          contextKey: legacy.id,
+          ticketId: legacy.id,
+          satisfaction: 5,
           effort: 4,
           createdAt: start,
         },
@@ -1290,23 +1439,31 @@ test("KPI returns all 18 values with scoped access, inclusive dates, samples and
     report.metrics.map((row) => [row.id, [row.value, row.sample]]),
   );
   expect(byId).toEqual({
+    // C updated after detection; D only before it; the legacy alert has no
+    // detection time and stays outside the sample.
     KPI_RES01: [0.5, 2],
-    KPI_RES02: [0.5, 2],
-    KPI_RES03: [0.5, 2],
-    KPI_REL01: [0.5, 2],
-    KPI_REL02: [0.5, 2],
-    KPI_REL03: [45000, 1],
+    // Verified receipt, legacy linked receipt and delay incident are eligible;
+    // the pending receipt and the general question are not.
+    KPI_RES02: [2 / 3, 3],
+    // 1 contact + 2 contacts over two resolved tickets.
+    KPI_RES03: [1.5, 2],
+    // A correct, E dismissed, B verified error; the unreviewed legacy and the
+    // pending report are outside the sample.
+    KPI_REL01: [2 / 3, 3],
+    KPI_REL02: [1 / 3, 3],
+    KPI_REL03: [30000, 2],
     KPI_SEC01: [0.5, 2],
     KPI_SEC02: [1, 2],
-    KPI_SEC03: [5, 1],
-    KPI_TIM01: [0.5, 2],
+    KPI_SEC03: [4, 1],
+    // A and E on the committed day, B late; legacy has no commitment.
+    KPI_TIM01: [2 / 3, 3],
     KPI_TIM02: [1, 2],
-    KPI_TIM03: [4, 1],
+    KPI_TIM03: [2, 1],
     KPI_TA01: [0.5, 2],
     KPI_TA02: [0.5, 2],
-    KPI_TA03: [3, 1],
-    KPI_CS01: [0.5, 2],
-    KPI_CS02: [4, 1],
+    KPI_TA03: [2.5, 1],
+    KPI_CS01: [3.5, 2],
+    KPI_CS02: [4, 2],
     KPI_CS03: [3, 1],
   });
   expect(report.questionnaire).toMatchObject({
@@ -1315,7 +1472,19 @@ test("KPI returns all 18 values with scoped access, inclusive dates, samples and
   });
   expect(report.metrics.find((row) => row.id === "KPI_SEC03")).toMatchObject({
     module: "SEC",
-    variables: ["SEC2"],
+    variables: ["SEC1", "SEC2", "SEC3", "SEC4"],
+  });
+  expect(report.metrics.find((row) => row.id === "KPI_TIM02")).toMatchObject({
+    breakdown: [
+      { route: "CN-HCM", sample: 2, value: 1 },
+      { route: "CN-HN", sample: 1, value: null },
+    ],
+  });
+  expect(report.metrics.find((row) => row.id === "KPI_CS01")).toMatchObject({
+    unit: "score",
+    target: 4,
+    targetSource: "SUGGESTED",
+    status: "NOT_MET",
   });
   expect(new Set(report.metrics.map((row) => row.module))).toEqual(
     new Set(["RES", "REL", "SEC", "TIM", "TA", "CS"]),
@@ -1331,8 +1500,18 @@ test("KPI returns all 18 values with scoped access, inclusive dates, samples and
   );
   expect(one.metrics.find((row) => row.id === "KPI_TIM02")).toMatchObject({
     value: null,
-    sample: 1,
+    sample: 0,
     status: "INSUFFICIENT",
+    breakdown: [{ route: "CN-HCM", sample: 1, value: null }],
+  });
+  expect(one.metrics.find((row) => row.id === "KPI_TIM01")).toMatchObject({
+    value: null,
+    sample: 0,
+    status: "INSUFFICIENT",
+  });
+  await db.kpiTarget.updateMany({
+    where: { id: "KPI_CS01" },
+    data: { value: 4 },
   });
 });
 
@@ -1600,9 +1779,13 @@ test("RES records one explicit receipt verdict on the linked REL report and coun
     ).toHaveLength(1);
   }
   const after = await metrics();
-  expect(metric(after, "02").sample).toBe(metric(before, "02").sample + 1);
-  expect(metric(after, "03").value).toBe(
-    (metric(before, "03").value ?? 0) + 23000,
+  // REL02 counts every concluded report: one verified and one dismissed.
+  expect(metric(after, "02").sample).toBe(metric(before, "02").sample + 2);
+  // REL03 averages per verified incident: one more incident adding 23 000 VND.
+  const total = (row) => (row.value ?? 0) * row.sample;
+  expect(metric(after, "03").sample).toBe(metric(before, "03").sample + 1);
+  expect(total(metric(after, "03"))).toBeCloseTo(
+    total(metric(before, "03")) + 23000,
   );
 });
 
@@ -1901,6 +2084,12 @@ test("only Admin can manage accounts and existing tokens follow status and role 
       select: { id: true },
     }),
   ).toHaveLength(1);
+  // Either request may win the race; restore the seeded Admin so later tests
+  // run against the same accounts.
+  await db.user.updateMany({
+    where: { id: "admin" },
+    data: { role: "ADMIN", isActive: true },
+  });
 });
 
 test("only Admin manages master data without rewriting order history", async () => {
@@ -1974,6 +2163,7 @@ test("only Admin manages master data without rewriting order history", async () 
     variant: "Trắng",
     quantity: 2,
     recipientRef: "RCV-01",
+    route: "CN-HCM",
     totalVnd: 250000,
     deliveryMethod: "EXPRESS",
     supportId: "support",
@@ -1982,6 +2172,10 @@ test("only Admin manages master data without rewriting order history", async () 
   expect(
     (await post("admin/orders", admin, { ...order, variant: "" })).status,
   ).toBe(400);
+  for (const route of [undefined, "HCM", "cn hcm"])
+    expect(
+      (await post("admin/orders", admin, { ...order, route })).status,
+    ).toBe(400);
   expect(
     (await post("admin/orders", admin, { ...order, status: "DELIVERED" }))
       .status,
@@ -2027,10 +2221,14 @@ test("only Admin manages master data without rewriting order history", async () 
     select: {
       status: true,
       estimatedDeliveryAt: true,
+      committedDeliveryAt: true,
+      route: true,
       shipmentEvents: { select: { status: true } },
     },
   });
   expect(stored.status).toBe("CONFIRMED");
+  expect(stored.route).toBe("CN-HCM");
+  expect(stored.committedDeliveryAt).toEqual(stored.estimatedDeliveryAt);
   expect(stored.shipmentEvents).toEqual([{ status: "CONFIRMED" }]);
   expect(stored.estimatedDeliveryAt.getTime()).toBeGreaterThanOrEqual(
     before + 2 * 86400000,
@@ -2050,6 +2248,7 @@ test("only Admin manages master data without rewriting order history", async () 
     variant: "Đen",
     quantity: 1,
     recipientRef: "RCV-02",
+    route: "CN-HCM",
     totalVnd: 125000,
     supportId: null,
     logisticsId: "logistics",
@@ -2215,4 +2414,88 @@ test("Admin oversees business modules read-only while Manager keeps approvals", 
     (await post("tim/requests/any/review", manager, { decision: "APPROVED" }))
       .status,
   ).toBe(404);
+});
+
+test("TIM keeps the first ETA as the original commitment and tickets record their incident", async () => {
+  const logistics = await tokenFor("logistics");
+  const base = {
+    customerId: "customer-demo",
+    productId: "BAG",
+    totalVnd: 1000,
+    status: "CONFIRMED",
+    logisticsId: "logistics",
+  };
+  await db.order.createMany({
+    data: [
+      { ...base, id: "COMMIT-NEW" },
+      {
+        ...base,
+        id: "COMMIT-LEGACY",
+        estimatedDeliveryAt: new Date("2031-06-01T10:00:00.000Z"),
+      },
+    ],
+  });
+  const eta = (id, date) =>
+    post("tim/shipments/" + id + "/eta", logistics, { date });
+  const first = "2031-06-10T10:00:00.000Z";
+  const revised = "2031-06-12T10:00:00.000Z";
+  const read = (id) =>
+    db.order.findUniqueOrThrow({
+      where: { id },
+      select: { estimatedDeliveryAt: true, committedDeliveryAt: true },
+    });
+  expect((await eta("COMMIT-NEW", first)).status).toBe(201);
+  expect(await read("COMMIT-NEW")).toEqual({
+    estimatedDeliveryAt: new Date(first),
+    committedDeliveryAt: new Date(first),
+  });
+  expect((await eta("COMMIT-NEW", revised)).status).toBe(201);
+  expect(await read("COMMIT-NEW")).toEqual({
+    estimatedDeliveryAt: new Date(revised),
+    committedDeliveryAt: new Date(first),
+  });
+  // An order that had an ETA before commitments were recorded stays unknown.
+  expect((await eta("COMMIT-LEGACY", revised)).status).toBe(201);
+  expect((await read("COMMIT-LEGACY")).committedDeliveryAt).toBeNull();
+
+  // Tickets opened or linked by the incident flows (fixtures inserted
+  // directly by earlier tests are excluded by the order filter).
+  const linked = (
+    await db.orderReceipt.findMany({
+      where: { ticketId: { not: null } },
+      select: { orderId: true, ticketId: true },
+    })
+  )
+    .filter((row) => !row.orderId.startsWith("KPI-"))
+    .map((row) => row.ticketId);
+  const tagged = await db.supportTicket.findMany({
+    where: {
+      OR: [
+        {
+          subject: {
+            in: [
+              "Hỗ trợ đơn có nguy cơ giao trễ",
+              "Hỗ trợ sai lệch trước vận chuyển",
+            ],
+          },
+        },
+        { id: { in: linked }, subject: "Khách báo nhận sai hàng" },
+      ],
+    },
+    select: { subject: true, incident: true },
+  });
+  expect(
+    new Set(tagged.map((row) => row.subject + ":" + row.incident)),
+  ).toEqual(
+    new Set([
+      "Hỗ trợ đơn có nguy cơ giao trễ:DELAY",
+      "Hỗ trợ sai lệch trước vận chuyển:VERIFICATION",
+      "Khách báo nhận sai hàng:RECEIPT",
+    ]),
+  );
+  const alerted = await db.order.findMany({
+    where: { delayAlertId: { not: null }, id: { in: ["CC-1001"] } },
+    select: { delayAlertRaisedAt: true },
+  });
+  expect(alerted).toEqual([{ delayAlertRaisedAt: expect.any(Date) }]);
 });

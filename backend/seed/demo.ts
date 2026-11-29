@@ -69,6 +69,7 @@ async function seedDemo() {
         logisticsId: "logistics",
         totalVnd: 429000,
         status: "DELIVERED" as const,
+        route: "CN-HCM",
       };
       await tx.order.createMany({
         data: [
@@ -77,6 +78,7 @@ async function seedDemo() {
             id: "DEMO-701",
             createdAt: date(24),
             estimatedDeliveryAt: date(26),
+            committedDeliveryAt: date(26),
             deliveredAt: date(26),
           },
           {
@@ -84,6 +86,11 @@ async function seedDemo() {
             id: "DEMO-702",
             createdAt: date(24),
             estimatedDeliveryAt: date(27),
+            committedDeliveryAt: date(27),
+            // Delivery risk detected on the committed day; the customer was
+            // informed proactively the same day (KPI_RES01).
+            delayAlertId: "demo-alert-702",
+            delayAlertRaisedAt: date(27),
             deliveredAt: date(28),
           },
         ],
@@ -116,6 +123,8 @@ async function seedDemo() {
             orderId: "DEMO-702",
             result: "MISSING",
             reviewStatus: "VERIFIED",
+            reviewedAt: date(28),
+            reviewedById: "support",
             ticketId: "demo-ticket-702",
             detail: "Thiếu phụ kiện mẫu",
             createdAt: date(28),
@@ -128,6 +137,7 @@ async function seedDemo() {
           orderId: "DEMO-702",
           assigneeId: "support",
           subject: "Thiếu phụ kiện",
+          incident: "RECEIPT",
           status: "RESOLVED",
           createdAt: date(28),
           resolvedAt: date(29),

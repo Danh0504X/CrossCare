@@ -39,6 +39,8 @@ import { dayMs, loadShippingOptions } from "../tim/shipping-options";
 
 const text = /\S/;
 const skuPattern = /^[A-Z0-9][A-Z0-9-]{1,39}$/;
+// A delivery lane such as CN-HCM (origin-destination), used by KPI_TIM02.
+const routePattern = /^[A-Z0-9]{2,10}(-[A-Z0-9]{2,10}){1,3}$/;
 
 class SellerDto {
   @IsString() @Matches(text) @MaxLength(120) name!: string;
@@ -63,6 +65,7 @@ class FulfillmentDto {
   @IsOptional() @IsString() @MaxLength(80) variant!: string | null;
   @IsInt() @Min(1) @Max(99) quantity!: number;
   @IsOptional() @IsString() @MaxLength(80) recipientRef!: string | null;
+  @IsOptional() @IsString() @Matches(routePattern) route!: string | null;
   @IsInt() @Min(0) @Max(1_000_000_000) totalVnd!: number;
   @IsOptional() @IsString() @MaxLength(80) supportId!: string | null;
   @IsOptional() @IsString() @MaxLength(80) logisticsId!: string | null;
@@ -174,6 +177,8 @@ const orderFields = {
   deliveryMethod: true,
   neededBy: true,
   estimatedDeliveryAt: true,
+  committedDeliveryAt: true,
+  route: true,
   supportId: true,
   logisticsId: true,
   customer: {
@@ -385,9 +390,14 @@ class AdminDataController {
   createOrder(@Req() req: AuthenticatedRequest, @Body() dto: CreateOrderDto) {
     const variant = optional(dto.variant);
     const recipientRef = optional(dto.recipientRef);
+    const route = optional(dto.route);
     if (!variant || !recipientRef)
       throw new BadRequestException(
         "Cần nhập biến thể và mã người nhận để REL kiểm chứng đơn",
+      );
+    if (!route)
+      throw new BadRequestException(
+        "Cần nhập tuyến giao để đo độ ổn định thời gian giao",
       );
     return this.db.transaction(async (tx) => {
       const customer = await tx.customer.findFirst({
@@ -424,6 +434,9 @@ class AdminDataController {
           deliveryMethod: dto.deliveryMethod,
           createdAt: new Date(now),
           estimatedDeliveryAt: new Date(now + option.days * dayMs),
+          // The first ETA is the original commitment measured by KPI_TIM01.
+          committedDeliveryAt: new Date(now + option.days * dayMs),
+          route,
           neededBy: dto.neededBy ? new Date(dto.neededBy) : null,
         },
       });
@@ -478,7 +491,9 @@ class AdminDataController {
       const logisticsId = dto.logisticsId ?? null;
       const variant = optional(dto.variant);
       const recipientRef = optional(dto.recipientRef);
+      const route = optional(dto.route);
       const fulfillmentChanged =
+        route !== current.route ||
         dto.productId !== current.product.id ||
         variant !== current.variant ||
         dto.quantity !== current.quantity ||
@@ -501,6 +516,7 @@ class AdminDataController {
           variant,
           quantity: dto.quantity,
           recipientRef,
+          route,
           totalVnd: dto.totalVnd,
           supportId,
           logisticsId,

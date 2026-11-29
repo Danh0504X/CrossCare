@@ -30,6 +30,13 @@ export const TicketStatus = {
   RESOLVED: "RESOLVED",
 } as const;
 export type TicketStatus = keyof typeof TicketStatus;
+// KPI-02: the service failure a ticket was opened for, recorded at creation.
+export const TicketIncident = {
+  DELAY: "DELAY",
+  VERIFICATION: "VERIFICATION",
+  RECEIPT: "RECEIPT",
+} as const;
+export type TicketIncident = keyof typeof TicketIncident;
 export const RecoveryKind = {
   RETURN: "RETURN",
   RESHIP: "RESHIP",
@@ -161,9 +168,12 @@ export interface Models {
     totalVnd: number;
     createdAt: Date;
     estimatedDeliveryAt: Date | null;
+    committedDeliveryAt: Date | null;
+    route: string | null;
     deliveredAt: Date | null;
     neededBy: Date | null;
     delayAlertId: string | null;
+    delayAlertRaisedAt: Date | null;
     delayAlertActive: boolean;
     delayTicketId: string | null;
     deliveryMethod: DeliveryMethod;
@@ -203,6 +213,7 @@ export interface Models {
     assigneeId: string | null;
     assignee: Models["user"] | null;
     subject: string;
+    incident: TicketIncident | null;
     status: TicketStatus;
     resolvedAt: Date | null;
     createdAt: Date;
@@ -608,9 +619,12 @@ export const modelDefinitions = {
       totalVnd: { type: "Number" },
       createdAt: { type: "Date", default: "now()" },
       estimatedDeliveryAt: { type: "Date", nullable: true },
+      committedDeliveryAt: { type: "Date", nullable: true },
+      route: { type: "String", nullable: true },
       deliveredAt: { type: "Date", nullable: true },
       neededBy: { type: "Date", nullable: true },
       delayAlertId: { type: "String", nullable: true },
+      delayAlertRaisedAt: { type: "Date", nullable: true },
       delayAlertActive: { type: "Boolean", default: "false" },
       delayTicketId: { type: "String", nullable: true },
       deliveryMethod: {
@@ -763,6 +777,11 @@ export const modelDefinitions = {
       orderId: { type: "String" },
       assigneeId: { type: "String", nullable: true },
       subject: { type: "String" },
+      incident: {
+        type: "String",
+        enum: ["DELAY", "VERIFICATION", "RECEIPT"],
+        nullable: true,
+      },
       status: {
         type: "String",
         enum: ["OPEN", "ACCEPTED", "RESOLVED"],

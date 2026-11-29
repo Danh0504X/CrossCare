@@ -21,27 +21,27 @@ export const definitions = {
     defaultTarget: 0.8,
     minimumSample: 1,
     formula:
-      "Đơn có ít nhất một thông báo chủ động / số đơn được tạo trong kỳ.",
+      "Đơn được khách nhận thông báo chủ động từ lúc phát hiện nguy cơ giao trễ / đơn phát hiện nguy cơ giao trễ trong kỳ (theo thời điểm phát hiện). Đơn cũ thiếu thời điểm phát hiện nằm ngoài mẫu.",
   },
   KPI_RES02: {
     module: "RES",
-    label: "Tỷ lệ cung cấp phương án thay thế",
+    label: "Tỷ lệ sự cố được cung cấp phương án",
     unit: "percent",
     direction: "min",
     defaultTarget: 0.8,
     minimumSample: 1,
     formula:
-      "Hồ sơ có phương án đã duyệt, được chọn hoặc bị khách từ chối / số hồ sơ tạo trong kỳ.",
+      "Sự cố đủ điều kiện có phương án đã duyệt, được chọn hoặc bị khách từ chối / sự cố đủ điều kiện tạo trong kỳ. Sự cố đủ điều kiện là hồ sơ mở từ cảnh báo giao trễ, cảnh báo kiểm chứng trước vận chuyển hoặc phản ánh sai/thiếu đã xác minh.",
   },
   KPI_RES03: {
     module: "RES",
-    label: "Số lần liên hệ trung bình",
+    label: "Số lượt liên hệ trung bình trên hồ sơ đã xử lý",
     unit: "contacts",
     direction: "max",
     defaultTarget: 2,
     minimumSample: 1,
     formula:
-      "Tổng lượt nhắn của khách, kể cả tin mở hồ sơ / số hồ sơ tạo trong kỳ.",
+      "Lượt liên hệ của khách / hồ sơ hoàn tất trong kỳ (theo thời điểm hoàn tất). Các tin liên tiếp của khách khi chưa có phản hồi của nhân viên tính là một lượt.",
   },
   KPI_REL01: {
     module: "REL",
@@ -51,26 +51,27 @@ export const definitions = {
     defaultTarget: 0.95,
     minimumSample: 1,
     formula:
-      "Kết quả nhận đúng / phản hồi nhận hàng trong kỳ. Một phản hồi được lưu cho mỗi đơn.",
+      "Đơn có kết quả nhận hàng xác định trong kỳ được giao đúng lần đầu (khách xác nhận đúng, hoặc phản ánh sai/thiếu được kết luận không xác nhận) / đơn có kết quả xác định. Phản ánh chờ xác minh và đơn chưa có kết quả nằm ngoài mẫu.",
   },
   KPI_REL02: {
     module: "REL",
-    label: "Tỷ lệ sai sót đơn hàng",
+    label: "Tỷ lệ đơn có sai sót đã xác minh",
     unit: "percent",
     direction: "max",
     defaultTarget: 0.05,
     minimumSample: 1,
-    formula: "Kết quả sai hoặc thiếu / phản hồi nhận hàng trong kỳ.",
+    formula:
+      "Đơn có phản ánh sai/thiếu được xác minh / đơn có kết quả nhận hàng xác định trong kỳ. Kỳ đo theo thời điểm xác nhận của khách hoặc thời điểm kết luận xác minh.",
   },
   KPI_REL03: {
     module: "REL",
-    label: "Chi phí khắc phục sai sót",
+    label: "Chi phí khắc phục trung bình",
     unit: "vnd",
     direction: "max",
     defaultTarget: 100000,
     minimumSample: 1,
     formula:
-      "Tổng chi phí phương án đã chọn của hồ sơ hoàn tất trên đơn có báo sai hoặc thiếu.",
+      "Tổng chi phí phương án được khách chấp nhận / số sự cố sai/thiếu đã xác minh có hồ sơ liên kết hoàn tất trong kỳ. Mỗi đơn là một sự cố.",
   },
   KPI_SEC01: {
     module: "SEC",
@@ -99,28 +100,28 @@ export const definitions = {
     defaultTarget: 4,
     minimumSample: 1,
     formula:
-      "Điểm trung bình biến quan sát SEC2 (cảm nhận an toàn khi cung cấp dữ liệu) của bảng hỏi đang dùng.",
-    variables: ["SEC2"],
+      "Trung bình điểm các biến quan sát SEC1–SEC4 của bảng hỏi đang dùng.",
+    variables: ["SEC1", "SEC2", "SEC3", "SEC4"],
   },
   KPI_TIM01: {
     module: "TIM",
-    label: "Tỷ lệ giao đúng hạn",
+    label: "Tỷ lệ giao đúng ngày cam kết ban đầu",
     unit: "percent",
     direction: "min",
     defaultTarget: 0.9,
     minimumSample: 1,
     formula:
-      "Đơn giao không muộn hơn ETA / đơn có cả ETA và ngày giao thực tế trong kỳ.",
+      "Đơn giao không muộn hơn ngày cam kết ban đầu (theo ngày giờ Việt Nam) / đơn đã giao trong kỳ có ngày cam kết ban đầu. Cam kết là ETA đầu tiên của đơn, không đổi khi sửa ETA; đơn cũ thiếu cam kết nằm ngoài mẫu.",
   },
   KPI_TIM02: {
     module: "TIM",
-    label: "Độ lệch chuẩn thời gian giao",
+    label: "Độ lệch chuẩn thời gian giao theo tuyến",
     unit: "days",
     direction: "max",
     defaultTarget: 2,
     minimumSample: 2,
     formula:
-      "Độ lệch chuẩn tổng thể của số ngày từ tạo đơn đến giao, tính theo ngày giao trong kỳ. Cần ít nhất hai đơn.",
+      "Độ lệch chuẩn tổng thể số ngày từ tạo đơn đến giao của từng tuyến, theo ngày giao trong kỳ; tuyến cần ít nhất hai đơn. Giá trị báo cáo là tuyến có độ lệch lớn nhất, kèm chi tiết từng tuyến. Đơn chưa có tuyến nằm ngoài mẫu.",
   },
   KPI_TIM03: {
     module: "TIM",
@@ -129,9 +130,8 @@ export const definitions = {
     direction: "min",
     defaultTarget: 4,
     minimumSample: 1,
-    formula:
-      "Điểm trung bình biến quan sát TIM4 (phương thức giao phù hợp) của bảng hỏi đang dùng.",
-    variables: ["TIM4"],
+    formula: "Điểm trung bình biến quan sát TIM2 của bảng hỏi đang dùng.",
+    variables: ["TIM2"],
   },
   KPI_TA01: {
     module: "TA",
@@ -161,18 +161,18 @@ export const definitions = {
     defaultTarget: 4,
     minimumSample: 1,
     formula:
-      "Trung bình điểm của các biến quan sát TA1–TA5 trong bảng hỏi đang dùng.",
-    variables: ["TA1", "TA2", "TA3", "TA4", "TA5"],
+      "Trung bình điểm các biến quan sát TA1–TA4 của bảng hỏi đang dùng.",
+    variables: ["TA1", "TA2", "TA3", "TA4"],
   },
   KPI_CS01: {
     module: "CS",
-    label: "CSAT",
-    unit: "percent",
+    label: "Điểm hài lòng sau hỗ trợ",
+    unit: "score",
     direction: "min",
-    defaultTarget: 0.8,
+    defaultTarget: 4,
     minimumSample: 1,
     formula:
-      "Phản hồi sau mua hoặc hỗ trợ có điểm hài lòng 4–5 / tổng phản hồi của hai nhóm.",
+      "Điểm hài lòng trung bình (1–5) của khảo sát sau hỗ trợ tạo trong kỳ. CSAT được giữ là chỉ tiêu quản trị riêng trong trang Đánh giá dịch vụ.",
   },
   KPI_CS02: {
     module: "CS",
@@ -191,7 +191,7 @@ export const definitions = {
     defaultTarget: 4,
     minimumSample: 1,
     formula:
-      "Điểm trung bình câu hài lòng tổng thể trong khảo sát chất lượng của bảng hỏi đang dùng.",
+      "Tạm dùng điểm trung bình câu hài lòng tổng thể trong khảo sát chất lượng. Định nghĩa duyệt là Mean CS1–CS4; bảng hỏi đang dùng chưa có các biến này (chờ ACAD-01).",
   },
 } as const satisfies Record<string, KpiDefinition>;
 

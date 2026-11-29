@@ -1,5 +1,10 @@
 # Changelog
 
+## SESSION-030 · 2026-11-30
+
+- KPI-02: căn chỉnh RES01–03, REL01–03, TIM01–02 và CS01 theo định nghĩa duyệt; SEC03, TIM03, TA03 đọc biến SEC1–SEC4, TIM2, TA1–TA4.
+- Lưu ngày cam kết giao ban đầu, tuyến giao, thời điểm phát hiện nguy cơ trễ và loại sự cố của ticket. Báo cáo KPI hiển thị chi tiết TIM02 theo tuyến.
+
 ## SESSION-029 · 2026-11-30
 
 - Thêm trang và API Dữ liệu nền cho Admin: nhà bán, sản phẩm, khách hàng, đối tác vận chuyển, đơn hàng và phương thức giao nhận. Bản ghi có lịch sử được lưu trữ thay vì xóa; CRUD không ghi trạng thái đơn, kiểm chứng hay phê duyệt.

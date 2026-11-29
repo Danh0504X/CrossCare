@@ -479,6 +479,7 @@ async function verifyBrowser(base) {
       .locator('input[name="variant"]')
       .fill("Kiểm thử phát hành");
     await createOrder.locator('input[name="recipientRef"]').fill("RCV-RELEASE");
+    await createOrder.locator('input[name="route"]').fill("CN-HCM");
     await createOrder.locator('input[name="totalVnd"]').fill("199000");
     await createOrder
       .locator('select[name="deliveryMethod"]')
@@ -583,6 +584,8 @@ async function run() {
       (await adminOrders.json()).filter(
         (row) =>
           row.variant === "Kiểm thử phát hành" &&
+          row.route === "CN-HCM" &&
+          row.committedDeliveryAt === row.estimatedDeliveryAt &&
           row.status === "CONFIRMED" &&
           !row.locked,
       ).length,

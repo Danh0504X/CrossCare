@@ -63,7 +63,13 @@ export async function updateDeliveryAlert(
   const delayAlertId = randomUUID();
   await tx.order.update({
     where: { id },
-    data: { delayAlertId, delayAlertActive: true, delayTicketId: null },
+    // KPI_RES01 counts this order as needing a proactive update from this moment.
+    data: {
+      delayAlertId,
+      delayAlertActive: true,
+      delayAlertRaisedAt: new Date(),
+      delayTicketId: null,
+    },
   });
   const recipients = await tx.user.findMany({
     where: {

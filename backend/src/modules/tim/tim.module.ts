@@ -33,7 +33,11 @@ import { AuthModule, JwtGuard, RoleGuard, Roles } from "../auth/auth.module";
 import { orderScope } from "../orders/orders.module";
 import { hasDeliveryRisk, updateDeliveryAlert } from "../res/delivery-delay";
 import { notifyStaff } from "../../shared/notifications/notify";
-import { dayMs, loadShippingOptions } from "./shipping-options";
+import {
+  dayMs,
+  firstCommitment,
+  loadShippingOptions,
+} from "./shipping-options";
 
 const day = dayMs;
 
@@ -163,17 +167,30 @@ export class TimService implements OnApplicationBootstrap, OnModuleDestroy {
     date: string,
   ) {
     await this.db.transaction(async (tx) => {
+      const where = {
+        id,
+        AND: [orderScope(user)],
+        status: { not: OrderStatus.DELIVERED },
+      };
+      const previous = await tx.order.findFirst({
+        where,
+        select: { estimatedDeliveryAt: true, committedDeliveryAt: true },
+      });
+      if (!previous)
+        throw new NotFoundException("Đơn không khả dụng để cập nhật");
+      await tx.order.serializeWrite({ id });
+      const value = new Date(date);
       const result = await tx.order.updateMany({
-        where: {
-          id,
-          AND: [orderScope(user)],
-          status: { not: OrderStatus.DELIVERED },
+        where,
+        data: {
+          [field]: value,
+          ...(field === "estimatedDeliveryAt"
+            ? firstCommitment(previous, value)
+            : {}),
         },
-        data: { [field]: new Date(date) },
       });
       if (!result.count)
         throw new NotFoundException("Đơn không khả dụng để cập nhật");
-      await tx.order.serializeWrite({ id });
       await updateDeliveryAlert(tx, id, Date.now());
     });
   }
@@ -331,11 +348,17 @@ export class TimService implements OnApplicationBootstrap, OnModuleDestroy {
       });
       if (!updated.count) throw new ConflictException("Yêu cầu đã được xử lý");
       if (decision === "APPROVED") {
+        const eta = new Date(Date.now() + option.days * day);
+        const previous = await tx.order.findUniqueOrThrow({
+          where: { id: request.orderId },
+          select: { estimatedDeliveryAt: true, committedDeliveryAt: true },
+        });
         await tx.order.update({
           where: { id: request.orderId },
           data: {
             deliveryMethod: request.method,
-            estimatedDeliveryAt: new Date(Date.now() + option.days * day),
+            estimatedDeliveryAt: eta,
+            ...firstCommitment(previous, eta),
           },
         });
         await updateDeliveryAlert(tx, request.orderId, Date.now());

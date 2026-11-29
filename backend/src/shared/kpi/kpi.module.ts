@@ -60,7 +60,11 @@ class AccessReviewDto {
   @IsString() @Matches(/\S/) @MaxLength(500) note!: string;
 }
 
-type Measurement = { value: number | null; sample: number };
+type Measurement = {
+  value: number | null;
+  sample: number;
+  breakdown?: { route: string; sample: number; value: number | null }[];
+};
 const measurement = (value: number | null, sample: number): Measurement => ({
   value,
   sample,
@@ -83,6 +87,20 @@ function periodFilter(period: PeriodDto): Record<string, unknown> | undefined {
   };
 }
 
+// Calendar day in Vietnam time, for date-level delivery commitments.
+const localDay = (value: Date) =>
+  new Date(value.getTime() + 7 * 3_600_000).toISOString().slice(0, 10);
+
+function validTarget(unit: (typeof definitions)[KpiId]["unit"], value: number) {
+  return !(
+    (unit === "percent" && value > 1) ||
+    (unit === "score" && (value < 1 || value > 5)) ||
+    ((unit === "count" || unit === "vnd") && !Number.isInteger(value)) ||
+    value < 0 ||
+    value > 1e12
+  );
+}
+
 function deviation(values: number[]) {
   const avg = mean(values);
   return values.length < 2 || avg === null
@@ -99,9 +117,11 @@ class KpiService {
 
   async report(period: PeriodDto) {
     const date = periodFilter(period);
+    const recorded = { not: null, ...date };
     const [
-      orders,
+      alerted,
       tickets,
+      resolved,
       receipts,
       recoveries,
       access,
@@ -113,58 +133,74 @@ class KpiService {
     ] = await this.db.transaction((tx) =>
       Promise.all([
         tx.order.findMany({
-          where: { createdAt: date },
+          where: { delayAlertRaisedAt: recorded },
           select: {
+            delayAlertRaisedAt: true,
+            customer: { select: { userId: true } },
             notifications: {
               where: { proactive: true },
-              take: 1,
-              select: { id: true },
+              select: { recipientId: true, createdAt: true },
             },
           },
         }),
         tx.supportTicket.findMany({
           where: { createdAt: date },
           select: {
+            id: true,
+            incident: true,
             options: {
               where: { status: { in: ["APPROVED", "ACCEPTED", "DECLINED"] } },
               take: 1,
               select: { id: true },
             },
-            _count: {
+            order: {
               select: {
-                messages: { where: { author: { role: Role.CUSTOMER } } },
+                delayTicketId: true,
+                verification: { select: { alertTicketId: true } },
+                receipt: { select: { ticketId: true, reviewStatus: true } },
               },
+            },
+          },
+        }),
+        tx.supportTicket.findMany({
+          where: { status: "RESOLVED", resolvedAt: recorded },
+          select: {
+            messages: {
+              orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+              select: { author: { select: { role: true } } },
             },
           },
         }),
         tx.orderReceipt.findMany({
           where: {
-            createdAt: date,
-            OR: [{ result: "CORRECT" }, { reviewStatus: "VERIFIED" }],
+            OR: [
+              { result: "CORRECT", createdAt: date },
+              {
+                result: { in: ["WRONG", "MISSING"] },
+                reviewStatus: { in: ["VERIFIED", "DISMISSED"] },
+                reviewedAt: recorded,
+              },
+            ],
           },
-          select: { result: true },
+          select: { result: true, reviewStatus: true },
         }),
-        tx.recoveryOption.findMany({
+        tx.supportTicket.findMany({
           where: {
-            status: "ACCEPTED",
-            ticket: {
-              status: "RESOLVED",
-              resolvedAt: date,
-              order: {
-                receipt: {
-                  result: { in: ["WRONG", "MISSING"] },
-                  reviewStatus: "VERIFIED",
-                },
+            status: "RESOLVED",
+            resolvedAt: recorded,
+            order: {
+              receipt: {
+                result: { in: ["WRONG", "MISSING"] },
+                reviewStatus: "VERIFIED",
               },
             },
           },
           select: {
-            costVnd: true,
-            ticketId: true,
-            ticket: {
-              select: {
-                order: { select: { receipt: { select: { ticketId: true } } } },
-              },
+            id: true,
+            order: { select: { receipt: { select: { ticketId: true } } } },
+            options: {
+              where: { status: "ACCEPTED" },
+              select: { costVnd: true },
             },
           },
         }),
@@ -177,11 +213,12 @@ class KpiService {
           select: { status: true },
         }),
         tx.order.findMany({
-          where: { status: "DELIVERED", deliveredAt: { not: null, ...date } },
+          where: { status: "DELIVERED", deliveredAt: recorded },
           select: {
             createdAt: true,
             deliveredAt: true,
-            estimatedDeliveryAt: true,
+            committedDeliveryAt: true,
+            route: true,
           },
         }),
         tx.productContent.findMany({
@@ -216,40 +253,82 @@ class KpiService {
       );
       return measurement(sample > 0 ? mean(means) : null, sample);
     };
-    const correct = receipts.filter((row) => row.result === "CORRECT").length;
-    const comparable = delivered.filter(
-      (order) => order.deliveredAt && order.estimatedDeliveryAt,
-    );
-    const durations = delivered.flatMap((order) =>
-      order.deliveredAt && order.deliveredAt >= order.createdAt
-        ? [(order.deliveredAt.getTime() - order.createdAt.getTime()) / dayMs]
-        : [],
-    );
-    const localized = contents.filter((row) => row.localizationPassed !== null);
-    const linkedRecoveries = recoveries.filter(
-      (row) => row.ticketId === row.ticket.order.receipt?.ticketId,
-    );
-    const measurements: Record<KpiId, Measurement> = {
-      KPI_RES01: ratio(
-        orders.filter((row) => row.notifications.length).length,
-        orders.length,
+
+    // RES01: an order needs a proactive update once a delivery risk is
+    // detected; it counts as updated when its customer received a proactive
+    // notice at or after that moment.
+    const updated = alerted.filter((order) =>
+      order.notifications.some(
+        (notice) =>
+          notice.recipientId === order.customer.userId &&
+          notice.createdAt >= order.delayAlertRaisedAt!,
       ),
+    );
+    // RES02: eligible incidents are tickets opened for a recorded service
+    // failure; a wrong/missing receipt qualifies only once it was verified.
+    const eligible = tickets.filter((ticket) => {
+      const receipt = ticket.order.receipt;
+      const verifiedReceipt =
+        receipt?.ticketId === ticket.id && receipt.reviewStatus === "VERIFIED";
+      if (ticket.incident === "RECEIPT") return verifiedReceipt;
+      return Boolean(
+        ticket.incident ||
+        ticket.order.delayTicketId === ticket.id ||
+        ticket.order.verification?.alertTicketId === ticket.id ||
+        verifiedReceipt,
+      );
+    });
+    // RES03: consecutive customer messages without a staff reply in between
+    // form one contact.
+    const contacts = resolved.reduce(
+      (total, ticket) =>
+        total +
+        ticket.messages.filter(
+          (message, index) =>
+            message.author.role === Role.CUSTOMER &&
+            ticket.messages[index - 1]?.author.role !== Role.CUSTOMER,
+        ).length,
+      0,
+    );
+    const firstTime = receipts.filter(
+      (row) => row.result === "CORRECT" || row.reviewStatus === "DISMISSED",
+    ).length;
+    const incidentCosts = recoveries
+      .filter((ticket) => ticket.id === ticket.order.receipt?.ticketId)
+      .map((ticket) =>
+        ticket.options.reduce((sum, option) => sum + option.costVnd, 0),
+      );
+    const committed = delivered.filter((order) => order.committedDeliveryAt);
+    const durations = new Map<string, number[]>();
+    for (const order of delivered)
+      if (order.route && order.deliveredAt! >= order.createdAt)
+        durations.set(order.route, [
+          ...(durations.get(order.route) ?? []),
+          (order.deliveredAt!.getTime() - order.createdAt.getTime()) / dayMs,
+        ]);
+    const routes = [...durations]
+      .map(([route, values]) => ({
+        route,
+        sample: values.length,
+        value: deviation(values),
+      }))
+      .sort((a, b) => a.route.localeCompare(b.route));
+    const measured = routes.filter((row) => row.value !== null);
+    const support = responses.filter((row) => row.kind === "SUPPORT");
+    const localized = contents.filter((row) => row.localizationPassed !== null);
+    const measurements: Record<KpiId, Measurement> = {
+      KPI_RES01: ratio(updated.length, alerted.length),
       KPI_RES02: ratio(
-        tickets.filter((row) => row.options.length).length,
-        tickets.length,
+        eligible.filter((row) => row.options.length).length,
+        eligible.length,
       ),
       KPI_RES03: measurement(
-        mean(tickets.map((row) => row._count.messages)),
-        tickets.length,
+        resolved.length ? contacts / resolved.length : null,
+        resolved.length,
       ),
-      KPI_REL01: ratio(correct, receipts.length),
-      KPI_REL02: ratio(receipts.length - correct, receipts.length),
-      KPI_REL03: measurement(
-        linkedRecoveries.length
-          ? linkedRecoveries.reduce((sum, row) => sum + row.costVnd, 0)
-          : null,
-        linkedRecoveries.length,
-      ),
+      KPI_REL01: ratio(firstTime, receipts.length),
+      KPI_REL02: ratio(receipts.length - firstTime, receipts.length),
+      KPI_REL03: measurement(mean(incidentCosts), incidentCosts.length),
       KPI_SEC01: ratio(
         access.filter((row) => row.compliant).length,
         access.length,
@@ -262,11 +341,21 @@ class KpiService {
       ),
       KPI_SEC03: variableScore(definitions.KPI_SEC03.variables),
       KPI_TIM01: ratio(
-        comparable.filter((row) => row.deliveredAt! <= row.estimatedDeliveryAt!)
-          .length,
-        comparable.length,
+        committed.filter(
+          (row) =>
+            localDay(row.deliveredAt!) <= localDay(row.committedDeliveryAt!),
+        ).length,
+        committed.length,
       ),
-      KPI_TIM02: measurement(deviation(durations), durations.length),
+      KPI_TIM02: {
+        ...measurement(
+          measured.length
+            ? Math.max(...measured.map((row) => row.value!))
+            : null,
+          measured.reduce((sum, row) => sum + row.sample, 0),
+        ),
+        breakdown: routes,
+      },
       KPI_TIM03: variableScore(definitions.KPI_TIM03.variables),
       KPI_TA01: ratio(
         contents.filter((row) => meetsResolution(row.width, row.height)).length,
@@ -277,11 +366,24 @@ class KpiService {
         localized.length,
       ),
       KPI_TA03: variableScore(definitions.KPI_TA03.variables),
-      KPI_CS01: measurement(surveyed.csat, surveyed.csatCount),
+      KPI_CS01: measurement(
+        mean(support.map((row) => row.satisfaction)),
+        support.length,
+      ),
       KPI_CS02: measurement(surveyed.ces, surveyed.cesCount),
       KPI_CS03: measurement(surveyed.overall, surveyed.overallCount),
     };
-    const byId = new Map(targets.map((item) => [item.id, item.value]));
+    // A custom target saved under an earlier unit of the same KPI no longer
+    // applies; the suggested target is used until an Admin saves a new one.
+    const byId = new Map(
+      targets
+        .filter(
+          (item) =>
+            kpiIds.includes(item.id as KpiId) &&
+            validTarget(definitions[item.id as KpiId].unit, item.value),
+        )
+        .map((item) => [item.id, item.value]),
+    );
     return {
       period: {
         from: period.from ?? null,
@@ -292,13 +394,14 @@ class KpiService {
       questionnaire: surveyed.questionnaire,
       metrics: kpiIds.map((id) => {
         const definition = definitions[id];
-        const { value, sample } = measurements[id];
+        const { value, sample, breakdown } = measurements[id];
         const target = byId.get(id) ?? definition.defaultTarget;
         return {
           id,
           ...definition,
           value,
           sample,
+          ...(breakdown ? { breakdown } : {}),
           target,
           targetSource: byId.has(id) ? "CUSTOM" : "SUGGESTED",
           status:
@@ -319,13 +422,7 @@ class KpiService {
   async target(id: string, value: number) {
     if (!kpiIds.includes(id as KpiId))
       throw new NotFoundException("Không tìm thấy KPI");
-    const unit = definitions[id as KpiId].unit;
-    if (
-      (unit === "percent" && value > 1) ||
-      (unit === "score" && (value < 1 || value > 5)) ||
-      ((unit === "count" || unit === "vnd") && !Number.isInteger(value)) ||
-      value > 1e12
-    ) {
+    if (!validTarget(definitions[id as KpiId].unit, value)) {
       throw new BadRequestException("Ngưỡng vượt phạm vi của đơn vị KPI");
     }
     await this.db.kpiTarget.upsert({
