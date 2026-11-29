@@ -39,4 +39,4 @@ Ngày 2026-11-30, Asia/Saigon. Bắt đầu tại HEAD `29c3aa7` (chứa SESSION
 
 ## Git
 
-Người dùng xác nhận commit trong phiên (ADR-032). SESSION-028 commit riêng tại `f43bec7`, chỉ gồm phần SESSION-028 của các tệp Project Memory dùng chung. ADMIN-01 commit sau đó; hash ghi trong [COMMIT_HISTORY](../COMMIT_HISTORY.md) sau khi xác minh bằng Git. Không push.
+Người dùng xác nhận commit trong phiên (ADR-032). SESSION-028 commit riêng tại `f43bec7`, chỉ gồm phần SESSION-028 của các tệp Project Memory dùng chung. ADMIN-01 commit sau đó; commit tại `2871ed1`, đã xác minh bằng `git log` và ghi vào [COMMIT_HISTORY](../COMMIT_HISTORY.md). Không push.
