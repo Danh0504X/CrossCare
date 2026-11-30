@@ -1,5 +1,11 @@
 # Commit Draft
 
+## SESSION-039 · Chẩn đoán độ trễ đăng nhập
+
+`docs(memory): record login latency diagnosis`
+
+Ghi lại hai request xác thực nối tiếp, số đo scrypt local và điều kiện cần để kiểm chứng độ trễ bản deploy. [Nhật ký](sessions/SESSION-039.md)
+
 ## SESSION-038 · Xóa tài khoản và tài khoản demo cố định
 
 ```text
