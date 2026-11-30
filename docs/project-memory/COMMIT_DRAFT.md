@@ -1,5 +1,11 @@
 # Commit Draft
 
+## SESSION-035 · Phiên bản Node
+
+`fix(deploy): pin Node 24 for Vercel builds`
+
+Ghim Node 24.x trong manifest và lockfile, cập nhật runbook và nhật ký.
+
 ## SESSION-034 · Bàn giao 08-D và 08-E
 
 `feat(crosscare): complete demo admin flow and deployment handoff`

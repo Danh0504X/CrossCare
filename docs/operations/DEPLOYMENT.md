@@ -54,6 +54,8 @@ Hai hosting project cần dùng repository root làm Root Directory để npm t�
 
    Root [`vercel.json`](../../vercel.json) áp dụng SPA fallback về `index.html`, để tải lại các URL frontend trực tiếp vẫn hoạt động. Đặt `FRONTEND_ORIGIN` trên Render bằng đúng domain Vercel Production đang dùng.
 
+   CrossCare ghim Node `24.x` trong `package.json` ở thư mục gốc. Sau khi phát hành commit mới, kiểm tra Vercel dùng đúng commit và Root Directory. Khi chẩn đoán phiên bản, có thể tạm dùng Build Command `node -v && npm run build -w frontend` để thấy phiên bản trong log.
+
 4. Sau deploy, kiểm tra `https://<ten-backend>.onrender.com/api/health`, mở trang Vercel, đăng nhập và tải lại một route sâu như `/business/kpi`. Seed chỉ chạy có chủ đích trên database demo, không chạy trong build.
 
 Khi đổi URI sang Atlas, database đích sẽ khác local. Dùng seed chỉ khi muốn tạo dữ liệu demo mới, hoặc dùng sao lưu và phục hồi MongoDB để chuyển dữ liệu hiện tại.
