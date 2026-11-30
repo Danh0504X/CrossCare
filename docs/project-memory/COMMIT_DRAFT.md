@@ -1,5 +1,9 @@
 # Commit Draft
 
+## SESSION-036 · Cài đặt workspace trên Vercel
+
+`fix(deploy): configure Vercel workspace installation and build`
+
 ## SESSION-035 · Phiên bản Node
 
 `fix(deploy): pin Node 24 for Vercel builds`

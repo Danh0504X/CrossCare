@@ -52,7 +52,7 @@ Hai hosting project cần dùng repository root làm Root Directory để npm t�
    | Output Directory     | `frontend/dist`                                       |
    | Environment Variable | `VITE_API_URL=https://<ten-backend>.onrender.com/api` |
 
-   Root [`vercel.json`](../../vercel.json) áp dụng SPA fallback về `index.html`, để tải lại các URL frontend trực tiếp vẫn hoạt động. Đặt `FRONTEND_ORIGIN` trên Render bằng đúng domain Vercel Production đang dùng.
+   Root [`vercel.json`](../../vercel.json) khai báo lệnh cài đặt, lệnh build và thư mục output ở bảng trên, đồng thời áp dụng SPA fallback về `index.html`, để tải lại các URL frontend trực tiếp vẫn hoạt động. Đặt `FRONTEND_ORIGIN` trên Render bằng đúng domain Vercel Production đang dùng.
 
    CrossCare ghim Node `24.x` trong `package.json` ở thư mục gốc. Sau khi phát hành commit mới, kiểm tra Vercel dùng đúng commit và Root Directory. Khi chẩn đoán phiên bản, có thể tạm dùng Build Command `node -v && npm run build -w frontend` để thấy phiên bản trong log.
 
