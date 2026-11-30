@@ -3,6 +3,8 @@ import { Empty, ErrorState, Loading } from "@/components/State";
 import { Input, Select } from "@/components/ui/controls";
 import { Card, Status } from "@/components/ui/surfaces";
 import { isOperator, useAuth } from "@/features/auth/auth";
+import { PageHeading } from "@/layouts/PortalChrome";
+import { ListFilter, useListFilter } from "./ListFilter";
 import {
   dateLabel,
   OperationButton,
@@ -11,6 +13,11 @@ import {
   useOperationQuery,
 } from "./operations";
 
+const orderStatusLabels = {
+  CONFIRMED: "Đã xác nhận",
+  IN_TRANSIT: "Đang vận chuyển",
+  DELIVERED: "Đã giao",
+};
 const receiptLabels = {
   CORRECT: "Nhận đúng",
   WRONG: "Sai hàng",
@@ -341,6 +348,11 @@ export function ReliabilityPage() {
   const manager = user?.role === "ADMIN" || user?.role === "MANAGER";
   const orders = useOperationQuery<Order[]>("/rel/orders");
   const sellers = useOperationQuery<Seller[]>("/rel/sellers", manager);
+  const filter = useListFilter(
+    orders.data ?? [],
+    (order) => [order.id, order.product.sku, order.product.name],
+    (order) => order.status,
+  );
   if (orders.isPending) return <Loading />;
   if (orders.isError)
     return (
@@ -351,12 +363,19 @@ export function ReliabilityPage() {
         }}
       />
     );
-  const visibleOrders = orders.data.filter(
+  const visibleOrders = filter.shown.filter(
     (order) => !selected || order.id === selected,
   );
   return (
     <>
-      <h1>Độ tin cậy đơn hàng</h1>
+      <PageHeading
+        title="Độ tin cậy đơn hàng"
+        description={
+          customer
+            ? "Xác nhận đã nhận đúng hàng hoặc báo sai, thiếu để được hỗ trợ."
+            : "Kiểm chứng đóng gói trước vận chuyển và xác minh phản ánh nhận hàng."
+        }
+      />
       {manager && (
         <Card className="operation-card">
           <h2>Chất lượng nhà bán</h2>
@@ -393,10 +412,17 @@ export function ReliabilityPage() {
           </ul>
         </Card>
       )}
-      {selected && (
+      {selected ? (
         <Link to={customer ? "/customer/rel" : "/business/rel"}>
           Xem tất cả đơn
         </Link>
+      ) : (
+        <ListFilter
+          label="Tìm theo mã đơn hoặc sản phẩm"
+          statuses={orderStatusLabels}
+          filter={filter}
+          total={orders.data.length}
+        />
       )}
       {visibleOrders.length ? (
         visibleOrders.map((order) => (

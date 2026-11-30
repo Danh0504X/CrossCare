@@ -7,7 +7,7 @@ export function CustomerLayout() {
     <div className="customer-layout">
       <div className="customer-top">
         <Brand />
-        <PortalHeader title="Customer Portal" />
+        <PortalHeader portal="customer" />
       </div>
       <PortalNavigation portal="customer" />
       <main className="page">

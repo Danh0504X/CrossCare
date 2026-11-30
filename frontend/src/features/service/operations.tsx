@@ -65,7 +65,11 @@ export function OperationForm({
           {mutation.error.message}
         </p>
       )}
-      {mutation.isSuccess && <small role="status">Đã lưu</small>}
+      {mutation.isSuccess && (
+        <small className="form-success" role="status">
+          Đã lưu
+        </small>
+      )}
     </form>
   );
 }
@@ -92,6 +96,11 @@ export function OperationButton({
       {mutation.isError && (
         <small className="form-error" role="alert">
           {mutation.error.message}
+        </small>
+      )}
+      {mutation.isSuccess && (
+        <small className="form-success" role="status">
+          Đã lưu
         </small>
       )}
     </span>

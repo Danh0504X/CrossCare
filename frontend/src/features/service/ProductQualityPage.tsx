@@ -1,4 +1,5 @@
 import { Empty, ErrorState, Loading } from "@/components/State";
+import { PageHeading } from "@/layouts/PortalChrome";
 import { Input, Select } from "@/components/ui/controls";
 import { Card, Status } from "@/components/ui/surfaces";
 import { useAuth } from "@/features/auth/auth";
@@ -252,7 +253,14 @@ export function ProductQualityPage() {
   const version = versions.find((item) => item.active);
   return (
     <>
-      <h1>Thông tin sản phẩm</h1>
+      <PageHeading
+        title="Thông tin sản phẩm"
+        description={
+          customer
+            ? "Thông tin và hình ảnh sản phẩm bằng tiếng Việt. Bạn có thể góp ý nếu ảnh mờ hoặc nội dung khó hiểu."
+            : "Duyệt nội dung tiếng Việt, kiểm tra ảnh và so sánh phản hồi theo phiên bản hiển thị."
+        }
+      />
       {!customer && (
         <Card className="operation-card">
           <h2>

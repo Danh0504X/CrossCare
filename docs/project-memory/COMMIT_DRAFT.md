@@ -17,6 +17,12 @@ Refs: PHASE-008, SESSION-010
 
 [Nhật ký phiên](sessions/SESSION-010.md) · [Lịch sử commit](COMMIT_HISTORY.md)
 
+## SESSION-031 · UX-01 vòng 1
+
+`feat(ui): add role-based overview and refine portal usability`
+
+Tổng quan theo vai trò, khung điều hướng/header, bộ lọc danh sách, bảng KPI gọn, phản hồi thao tác, công cụ chụp giao diện và làm mới trường KPI cho fixture demo. Typecheck, lint, Jest 25/25, release đạt.
+
 ## SESSION-030 · KPI-02 căn chỉnh định nghĩa
 
 `feat(kpi): align operational KPI definitions with approved scope`

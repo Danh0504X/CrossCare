@@ -17,6 +17,7 @@
     "format": "prettier --write .",
     "test": "npm test -w backend",
     "test:release": "node scripts/verify-release.mjs",
+    "ui:capture": "node scripts/capture-ui.mjs",
     "mongo:local": "node scripts/start-local-mongo.mjs",
     "demo:setup": "node scripts/setup-demo.mjs"
   },

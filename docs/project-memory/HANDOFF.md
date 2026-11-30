@@ -1,5 +1,9 @@
 # Handoff · SESSION-011
 
+## Phase 08-D · SESSION-031
+
+Người dùng tạm dừng phát triển sâu KPI (chỉ cần dùng được cho demo) và chuyển sang UX-01. Vòng 1 đã có Tổng quan theo vai trò, khung điều hướng/header mới, bộ lọc TIM/REL/RES, bảng KPI gọn và phản hồi thao tác. Dùng `npm run ui:capture` để chụp trước/sau. Tiếp theo trong UX-01: form trong thẻ đơn đang xử lý (ISS-15), hộp xác nhận (ISS-16), trung tâm thông báo, giữ dữ liệu khi mất kết nối (ISS-20), lịch sử khảo sát (ISS-21), thuật ngữ (ISS-23). Database demo cũ: chạy lại `npm run demo:setup` để điền trường KPI cho fixture. [Nhật ký](sessions/SESSION-031.md)
+
 ## Phase 08-C · SESSION-030
 
 KPI-02 đã căn chỉnh 9 KPI vận hành theo định nghĩa §4 và đổi biến nguồn SEC03/TIM03/TA03; đơn có thêm cam kết giao ban đầu, tuyến, thời điểm phát hiện nguy cơ trễ và ticket có loại sự cố. Việc tiếp theo: người dùng duyệt quy tắc đo trong [đối chiếu KPI](../requirements/KPI_DEFINITION_ALIGNMENT.md#cần-người-dùng-quyết-định); sau đó chuyển 08-D (UX-01). Database demo cũ cần Reset Demo (DEMO-03) để RES01/TIM01/TIM02 có mẫu. [Nhật ký](sessions/SESSION-030.md)

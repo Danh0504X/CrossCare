@@ -1,4 +1,5 @@
 import { Link, Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { PageHeading } from "@/layouts/PortalChrome";
 import { lazy, Suspense } from "react";
 import { Empty, ErrorState, Loading } from "@/components/State";
 import { portalFor, useAuth, type Portal } from "@/features/auth/auth";
@@ -75,13 +76,15 @@ function ModulePage({ feature }: { feature: (typeof modules)[number] }) {
   );
 }
 
-function NotFound() {
-  return (
-    <main className="page">
+// Inside a portal the layout already renders <main> (ISS-18).
+function NotFound({ inPortal = false }: { inPortal?: boolean }) {
+  const content = (
+    <>
       <h1>Không tìm thấy trang</h1>
       <Link to="/">Về trang chính</Link>
-    </main>
+    </>
   );
+  return inPortal ? content : <main className="page">{content}</main>;
 }
 
 export function AppRoutes() {
@@ -165,7 +168,10 @@ export function AppRoutes() {
               path="orders"
               element={
                 <>
-                  <h1>Danh sách đơn hàng</h1>
+                  <PageHeading
+                    title="Danh sách đơn hàng"
+                    description="Đơn hàng trong phạm vi tài khoản, kèm trạng thái và tổng tiền."
+                  />
                   <Orders />
                 </>
               }
@@ -177,7 +183,7 @@ export function AppRoutes() {
                 element={<ModulePage feature={feature} />}
               />
             ))}
-            <Route path="*" element={<NotFound />} />
+            <Route path="*" element={<NotFound inPortal />} />
           </Route>
         </Route>
       ))}

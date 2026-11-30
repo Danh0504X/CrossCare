@@ -3,6 +3,8 @@ import { Empty, ErrorState, Loading } from "@/components/State";
 import { Input, Select } from "@/components/ui/controls";
 import { Card, Status } from "@/components/ui/surfaces";
 import { isOperator, useAuth } from "@/features/auth/auth";
+import { PageHeading } from "@/layouts/PortalChrome";
+import { ListFilter, useListFilter } from "./ListFilter";
 import { AuthenticatedImage } from "./AuthenticatedImage";
 import {
   dateLabel,
@@ -338,6 +340,11 @@ export function SupportPage() {
   const manager = user?.role === "MANAGER";
   const operator = isOperator(user?.role);
   const tickets = useOperationQuery<Ticket[]>("/res/tickets");
+  const filter = useListFilter(
+    tickets.data ?? [],
+    (ticket) => [ticket.orderId, ticket.subject],
+    (ticket) => ticket.status,
+  );
   const shipments = useOperationQuery<Shipments>("/tim/shipments");
   const assignees = useOperationQuery<Assignee[]>("/res/assignees", manager);
   const alerts = useOperationQuery<DelayAlert[]>(
@@ -358,7 +365,7 @@ export function SupportPage() {
       />
     );
   const orders = shipments.data?.orders ?? [];
-  const visibleTickets = tickets.data?.filter(
+  const visibleTickets = filter.shown.filter(
     (ticket) => !selectedTicket || ticket.id === selectedTicket,
   );
   const selectOrder = (
@@ -383,7 +390,14 @@ export function SupportPage() {
   );
   return (
     <>
-      <h1>Hỗ trợ khách hàng</h1>
+      <PageHeading
+        title="Hỗ trợ khách hàng"
+        description={
+          customer
+            ? "Gửi yêu cầu hỗ trợ, trao đổi bằng chứng và chọn phương án xử lý."
+            : "Tiếp nhận hồ sơ, xác minh bằng chứng và đề xuất phương án phục hồi."
+        }
+      />
       {!customer &&
         (Boolean(alerts.data?.length) || selectedAlert || alerts.isError) && (
           <Card className="operation-card">
@@ -480,10 +494,19 @@ export function SupportPage() {
           )}
         </Card>
       )}
-      {selectedTicket && (
+      {selectedTicket ? (
         <Link to={customer ? "/customer/res" : "/business/res"}>
           Xem tất cả hồ sơ
         </Link>
+      ) : (
+        Boolean(tickets.data?.length) && (
+          <ListFilter
+            label="Tìm theo mã đơn hoặc tiêu đề"
+            statuses={ticketLabels}
+            filter={filter}
+            total={tickets.data?.length ?? 0}
+          />
+        )
       )}
       {visibleTickets?.length ? (
         visibleTickets.map((ticket) => (

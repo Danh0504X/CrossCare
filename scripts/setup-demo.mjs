@@ -78,10 +78,10 @@ console.log(`
 Hoàn tất. Cấu hình database được đọc qua MONGO_URL.
 
 Tài khoản demo:
-  admin@crosscare.test      Quản trị viên       Business Portal
-  manager@crosscare.test    Quản lý             Business Portal
-  support@crosscare.test    Nhân viên CSKH      Business Portal
-  logistics@crosscare.test  Đối tác vận chuyển  Business Portal
-  customer@crosscare.test   Khách hàng          Customer Portal
+  admin@crosscare.test      Quản trị viên       Cổng nghiệp vụ
+  manager@crosscare.test    Quản lý             Cổng nghiệp vụ
+  support@crosscare.test    Nhân viên CSKH      Cổng nghiệp vụ
+  logistics@crosscare.test  Đối tác vận chuyển  Cổng nghiệp vụ
+  customer@crosscare.test   Khách hàng          Cổng khách hàng
 Màn hình đăng nhập tự điền mật khẩu cho tài khoản demo local khi chọn vai trò.
 Chạy: "npm run dev -w backend" và, ở terminal khác, "npm run dev -w frontend".`);

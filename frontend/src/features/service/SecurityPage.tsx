@@ -1,4 +1,5 @@
 import { Link, useSearchParams } from "react-router-dom";
+import { PageHeading } from "@/layouts/PortalChrome";
 import { Empty, ErrorState, Loading } from "@/components/State";
 import { Input, Select } from "@/components/ui/controls";
 import { Card, Status } from "@/components/ui/surfaces";
@@ -220,7 +221,14 @@ export function SecurityPage() {
   );
   return (
     <>
-      <h1>An toàn và riêng tư</h1>
+      <PageHeading
+        title="An toàn và riêng tư"
+        description={
+          customer
+            ? "Chọn mục đích được phép sử dụng dữ liệu và báo sự cố an toàn."
+            : "Phiên bản chính sách, thống kê đồng ý và xử lý báo cáo sự cố."
+        }
+      />
       <PolicyCard policies={policies.data} customer={customer} />
       {customer && (
         <Card className="operation-card">

@@ -3,6 +3,8 @@ import { Empty, ErrorState, Loading } from "@/components/State";
 import { Input, Select } from "@/components/ui/controls";
 import { Card, Status } from "@/components/ui/surfaces";
 import { useAuth } from "@/features/auth/auth";
+import { PageHeading } from "@/layouts/PortalChrome";
+import { ListFilter, useListFilter } from "./ListFilter";
 import {
   dateLabel,
   endOfDay,
@@ -38,6 +40,7 @@ function ShipmentCard({
     (request) => request.status === "PENDING",
   );
   const path = "/tim/shipments/" + order.id;
+  const canRequest = customer && open && !pending;
   return (
     <Card className="operation-card">
       <div className="operation-heading">
@@ -50,9 +53,11 @@ function ShipmentCard({
         <p>
           Giao dự kiến <strong>{dateLabel(order.estimatedDeliveryAt)}</strong>
         </p>
-        <p>
-          Cần nhận trước <strong>{dateLabel(order.neededBy)}</strong>
-        </p>
+        {(open || order.neededBy) && (
+          <p>
+            Cần nhận trước <strong>{dateLabel(order.neededBy)}</strong>
+          </p>
+        )}
         <p>
           Giao thực tế <strong>{dateLabel(order.deliveredAt)}</strong>
         </p>
@@ -120,66 +125,70 @@ function ShipmentCard({
           </label>
         </OperationForm>
       )}
-      <section className="operation-section">
-        <h3>Điều phối giao nhận</h3>
-        {order.deliveryRequests.length ? (
-          <ul className="operation-list">
-            {order.deliveryRequests.map((request) => (
-              <li key={request.id}>
-                <strong>{methodLabels[request.method]}</strong> ·{" "}
-                {reviewLabels[request.status]}
-                {canManage && open && request.status === "PENDING" && (
-                  <div className="operation-actions">
-                    <OperationButton
-                      path={"/tim/requests/" + request.id + "/review"}
-                      data={{ decision: "APPROVED" }}
-                    >
-                      Duyệt
-                    </OperationButton>
-                    <OperationButton
-                      path={"/tim/requests/" + request.id + "/review"}
-                      data={{ decision: "REJECTED" }}
-                    >
-                      Từ chối
-                    </OperationButton>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p>Chưa có yêu cầu đổi phương thức.</p>
-        )}
-        {customer && open && !pending && (
-          <OperationForm
-            label="Gửi yêu cầu đổi phương thức"
-            submit={(form) => ({
-              path: path + "/requests",
-              data: { method: form.get("method") },
-            })}
-          >
-            <label>
-              Phương thức mới
-              <Select name="method" required defaultValue="">
-                <option value="" disabled>
-                  Chọn phương thức
-                </option>
-                {(Object.keys(methodLabels) as (keyof typeof methodLabels)[])
-                  .filter(
-                    (method) =>
-                      method !== order.deliveryMethod && options[method].active,
-                  )
-                  .map((method) => (
-                    <option key={method} value={method}>
-                      {methodLabels[method]} · {options[method].days} ngày ·{" "}
-                      {moneyLabel(options[method].feeVnd)}
-                    </option>
-                  ))}
-              </Select>
-            </label>
-          </OperationForm>
-        )}
-      </section>
+      {/* Completed orders without requests skip the empty section (ISS-15). */}
+      {(order.deliveryRequests.length > 0 || canRequest) && (
+        <section className="operation-section">
+          <h3>Điều phối giao nhận</h3>
+          {order.deliveryRequests.length ? (
+            <ul className="operation-list">
+              {order.deliveryRequests.map((request) => (
+                <li key={request.id}>
+                  <strong>{methodLabels[request.method]}</strong> ·{" "}
+                  {reviewLabels[request.status]}
+                  {canManage && open && request.status === "PENDING" && (
+                    <div className="operation-actions">
+                      <OperationButton
+                        path={"/tim/requests/" + request.id + "/review"}
+                        data={{ decision: "APPROVED" }}
+                      >
+                        Duyệt
+                      </OperationButton>
+                      <OperationButton
+                        path={"/tim/requests/" + request.id + "/review"}
+                        data={{ decision: "REJECTED" }}
+                      >
+                        Từ chối
+                      </OperationButton>
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>Chưa có yêu cầu đổi phương thức.</p>
+          )}
+          {canRequest && (
+            <OperationForm
+              label="Gửi yêu cầu đổi phương thức"
+              submit={(form) => ({
+                path: path + "/requests",
+                data: { method: form.get("method") },
+              })}
+            >
+              <label>
+                Phương thức mới
+                <Select name="method" required defaultValue="">
+                  <option value="" disabled>
+                    Chọn phương thức
+                  </option>
+                  {(Object.keys(methodLabels) as (keyof typeof methodLabels)[])
+                    .filter(
+                      (method) =>
+                        method !== order.deliveryMethod &&
+                        options[method].active,
+                    )
+                    .map((method) => (
+                      <option key={method} value={method}>
+                        {methodLabels[method]} · {options[method].days} ngày ·{" "}
+                        {moneyLabel(options[method].feeVnd)}
+                      </option>
+                    ))}
+                </Select>
+              </label>
+            </OperationForm>
+          )}
+        </section>
+      )}
     </Card>
   );
 }
@@ -188,6 +197,11 @@ export function ShipmentPage() {
   const [params] = useSearchParams();
   const orderId = params.get("order");
   const query = useOperationQuery<Shipments>("/tim/shipments");
+  const filter = useListFilter(
+    query.data?.orders ?? [],
+    (order) => [order.id],
+    (order) => order.status,
+  );
   if (query.isPending) return <Loading />;
   if (query.isError)
     return (
@@ -198,12 +212,15 @@ export function ShipmentPage() {
         }}
       />
     );
-  const orders = query.data.orders.filter(
+  const orders = filter.shown.filter(
     (order) => !orderId || order.id === orderId,
   );
   return (
     <>
-      <h1>Vận chuyển và giao nhận</h1>
+      <PageHeading
+        title="Vận chuyển và giao nhận"
+        description="Hành trình, ngày giao dự kiến (ETA) và yêu cầu đổi phương thức giao của từng đơn."
+      />
       <Card className="operation-card">
         <h2>Phương thức giao nhận giả lập</h2>
         <div className="operation-facts">
@@ -219,7 +236,16 @@ export function ShipmentPage() {
           )}
         </div>
       </Card>
-      {orderId && <Link to="?">Xem tất cả đơn vận chuyển</Link>}
+      {orderId ? (
+        <Link to="?">Xem tất cả đơn vận chuyển</Link>
+      ) : (
+        <ListFilter
+          label="Tìm theo mã đơn"
+          statuses={statusLabels}
+          filter={filter}
+          total={query.data.orders.length}
+        />
+      )}
       {orders.length ? (
         orders.map((order) => (
           <ShipmentCard
@@ -230,8 +256,16 @@ export function ShipmentPage() {
         ))
       ) : (
         <Empty
-          title="Chưa có đơn vận chuyển"
-          detail="Danh sách sẽ hiển thị đơn thuộc phạm vi tài khoản."
+          title={
+            query.data.orders.length
+              ? "Không có đơn phù hợp"
+              : "Chưa có đơn vận chuyển"
+          }
+          detail={
+            query.data.orders.length
+              ? "Thử đổi từ khóa hoặc trạng thái."
+              : "Danh sách sẽ hiển thị đơn thuộc phạm vi tài khoản."
+          }
         />
       )}
     </>

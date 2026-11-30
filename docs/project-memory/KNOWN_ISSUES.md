@@ -1,5 +1,7 @@
 # Known Issues
 
+SESSION-031: UX-01 vòng 1 xong; còn ISS-02, 14, 15 (form trong thẻ đơn), 16 (hộp xác nhận), 20, 21, 23. KPI-02 tạm dừng theo yêu cầu người dùng. Database demo cũ cần chạy lại `npm run demo:setup` để fixture có trường KPI.
+
 SESSION-030: KPI-02 đổi công thức RES01–03, REL01–03, TIM01–02, CS01 và biến nguồn SEC03/TIM03/TA03. Database demo tạo trước phiên này không được ghi lùi: RES01, TIM01, TIM02 hiển thị N/A cho đến khi có dữ liệu mới hoặc Reset Demo (DEMO-03). Đơn tạo ở Dữ liệu nền bắt buộc có tuyến. CS03 tạm dùng điểm hài lòng tổng thể vì bảng hỏi minh họa không có CS1–CS4. Quy tắc đo chi tiết chờ người dùng duyệt.
 
 SESSION-029: Dữ liệu nền dành riêng cho Admin. Danh sách tải toàn bộ bản ghi demo, chưa phân trang. Sản phẩm ngừng bán vẫn hiển thị trong TA theo trạng thái nội dung. Đổi CSKH của đơn không tự chuyển ticket đã phân công. Sau khi tách quyền (ADR-034), Admin chỉ đọc ở module nghiệp vụ; thao tác nghiệp vụ trong kịch bản demo phải dùng Manager hoặc vai trò vận hành, còn cấu hình phải dùng Admin. Quyền vẫn khai báo tĩnh theo vai trò, không có permission engine.

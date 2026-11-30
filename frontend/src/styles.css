@@ -4,7 +4,11 @@
   --background: #f3f6fa;
   --foreground: #17263a;
   --card: #fff;
-  --muted-foreground: #52657c;
+  --muted-foreground: #4b5e74;
+  --warning-bg: #fff1d6;
+  --warning-fg: #7a4a0c;
+  --success-fg: #1a603a;
+  --shadow: 0 1px 2px #10263914, 0 2px 8px #1026390a;
   --border: #dbe3ec;
   --primary: #12665d;
   --primary-foreground: #fff;
@@ -32,6 +36,8 @@
 body {
   margin: 0;
   min-width: 320px;
+  line-height: 1.5;
+  background: var(--background);
 }
 h1,
 h2 {
@@ -82,6 +88,9 @@ select {
   line-height: 1;
 }
 .button {
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -123,6 +132,7 @@ select {
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: var(--radius);
+  box-shadow: var(--shadow);
 }
 .auth-layout {
   min-height: 100svh;
@@ -206,7 +216,9 @@ select {
   gap: 0.75rem;
 }
 .profile {
-  display: grid;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
   font-size: 0.86rem;
   padding-inline: 0.3rem;
 }
@@ -245,6 +257,35 @@ small {
   margin: 0.3rem 0;
   border-top: 1px solid #3e5669;
 }
+.nav-label {
+  display: block;
+  margin: 0.9rem 0.65rem 0.2rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #8fa9bc;
+}
+.nav-label:first-child {
+  margin-top: 0;
+}
+.customer-layout .nav-label {
+  display: none;
+}
+.profile-text {
+  display: grid;
+  line-height: 1.25;
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 999px;
+  background: #d8eee8;
+  color: #12564e;
+  font-weight: 750;
+}
 .module-code {
   font-size: 0.72rem;
   font-weight: 750;
@@ -271,6 +312,7 @@ small {
 }
 .customer-layout > .portal-nav {
   overflow-x: auto;
+  scrollbar-width: thin;
   background: var(--card);
   padding: 0.45rem 1rem;
   border-bottom: 1px solid var(--border);
@@ -288,8 +330,16 @@ small {
   gap: calc(3 * var(--space));
 }
 .page-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 0.35rem 1rem;
+}
+.page-heading > div:first-child {
   display: grid;
   gap: 0.35rem;
+  max-width: 52rem;
 }
 .card-heading {
   display: flex;
@@ -342,24 +392,124 @@ td small {
   background: #e9edf3;
   color: #394b61;
 }
+.status-warning {
+  background: var(--warning-bg);
+  color: var(--warning-fg);
+}
+.form-success {
+  color: var(--success-fg);
+  font-weight: 600;
+}
 .module-section {
   display: grid;
   gap: 0.8rem;
 }
 .module-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
   gap: 0.75rem;
 }
 .module-card {
   display: grid;
-  padding: 0.8rem 1rem;
-  gap: 0.3rem;
+  align-content: start;
+  padding: 0.9rem 1rem;
+  gap: 0.25rem;
+  text-decoration: none;
+  transition: border-color 0.15s;
 }
-.module-card a {
+.operation-heading > a {
+  color: var(--primary);
   font-weight: 650;
-  text-decoration: underline;
   text-underline-offset: 0.2rem;
+}
+.module-card:hover {
+  border-color: var(--primary);
+}
+.module-card strong {
+  color: var(--primary);
+}
+.task-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+  gap: 0.75rem;
+}
+.task-card {
+  display: grid;
+  align-content: start;
+  gap: 0.2rem;
+  padding: 0.9rem 1rem;
+  border-left: 4px solid var(--border);
+}
+.task-card.task-open {
+  border-left-color: #d58a1f;
+}
+.task-count {
+  font-size: 1.8rem;
+  font-weight: 750;
+  line-height: 1.1;
+}
+.task-card:not(.task-open) .task-count {
+  color: var(--muted-foreground);
+}
+.task-label {
+  font-weight: 600;
+}
+.task-card a {
+  margin-top: 0.35rem;
+  font-weight: 650;
+  color: var(--primary);
+  text-underline-offset: 0.2rem;
+}
+.kpi-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+.kpi-tile {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.7rem 0.9rem;
+  border-radius: 0.6rem;
+  background: var(--background);
+}
+.kpi-tile strong {
+  font-size: 1.5rem;
+}
+.kpi-tile-MET {
+  background: #e6f4ec;
+  color: var(--success-fg);
+}
+.kpi-tile-NOT_MET {
+  background: var(--warning-bg);
+  color: var(--warning-fg);
+}
+.kpi-attention {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  column-gap: 1rem;
+}
+.kpi-attention > span:first-child {
+  display: grid;
+}
+.list-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.65rem;
+  padding: 0.8rem 1rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.list-filter label {
+  display: grid;
+  gap: 0.3rem;
+  flex: 1 1 12rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.list-filter small {
+  padding-bottom: 0.7rem;
 }
 .state {
   display: grid;
@@ -404,8 +554,31 @@ td small {
     flex-direction: row;
     overflow-x: auto;
   }
-  .business-sidebar .nav-divider {
+  .business-sidebar .nav-divider,
+  .business-sidebar .nav-label {
     display: none;
+  }
+  .portal-title {
+    display: none;
+  }
+  /* Keep the account name for screen readers; show only the avatar. */
+  .profile-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .customer-layout > .portal-nav {
+    mask-image: linear-gradient(to right, #000 85%, transparent);
+  }
+  .kpi-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .kpi-attention {
+    grid-template-columns: minmax(0, 1fr);
   }
   .customer-top {
     display: block;
@@ -422,8 +595,9 @@ td small {
     padding-inline: 0.75rem;
   }
   .header-actions {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     gap: 0.4rem;
+    margin-left: auto;
   }
   .auth-layout {
     grid-template-columns: 1fr;
@@ -498,6 +672,11 @@ td small {
 .operation-action {
   display: grid;
   gap: 0.2rem;
+  justify-self: start;
+}
+.operation-list details > summary {
+  cursor: pointer;
+  font-weight: 600;
 }
 .operation-list {
   display: grid;
@@ -565,7 +744,24 @@ td small {
   min-width: 0;
   height: 17rem;
 }
-.kpi-formula {
-  min-width: 16rem;
+.kpi-name {
+  min-width: 15rem;
+  max-width: 26rem;
   white-space: normal;
+}
+.kpi-name > span {
+  display: block;
+}
+.kpi-formula {
+  font-weight: 400;
+  font-size: 0.84rem;
+}
+.kpi-formula summary {
+  cursor: pointer;
+  color: var(--primary);
+  font-weight: 600;
+}
+.kpi-formula p,
+.kpi-formula small {
+  margin-top: 0.3rem;
 }

@@ -10,7 +10,7 @@ export function BusinessLayout() {
         <PortalNavigation portal="business" />
       </aside>
       <div className="portal-body">
-        <PortalHeader title="Business Portal" />
+        <PortalHeader portal="business" />
         <main className="page">
           <Outlet />
         </main>

@@ -49,15 +49,46 @@ async function seedDemo() {
   await db.onModuleInit();
   try {
     const created = await db.transaction(async (tx) => {
+      const date = (day: number) => new Date(Date.UTC(2026, 10, day, 4));
       if (
         await tx.order.findUnique({
           where: { id: "DEMO-701" },
           select: { id: true },
         })
-      )
+      ) {
+        // Fixtures installed before KPI-02 lack the fields the aligned KPIs
+        // read. Fill only those still empty on the demo fixture records.
+        for (const [id, committed] of [
+          ["DEMO-701", 26],
+          ["DEMO-702", 27],
+        ] as const) {
+          await tx.order.updateMany({
+            where: { id, committedDeliveryAt: null },
+            data: { committedDeliveryAt: date(committed) },
+          });
+          await tx.order.updateMany({
+            where: { id, route: null },
+            data: { route: "CN-HCM" },
+          });
+        }
+        await tx.order.updateMany({
+          where: { id: "DEMO-702", delayAlertRaisedAt: null },
+          data: {
+            delayAlertId: "demo-alert-702",
+            delayAlertRaisedAt: date(27),
+          },
+        });
+        await tx.orderReceipt.updateMany({
+          where: { orderId: "DEMO-702", reviewedAt: null },
+          data: { reviewedAt: date(28), reviewedById: "support" },
+        });
+        await tx.supportTicket.updateMany({
+          where: { id: "demo-ticket-702", incident: null },
+          data: { incident: "RECEIPT" },
+        });
         return false;
+      }
       const image = demoImage();
-      const date = (day: number) => new Date(Date.UTC(2026, 10, day, 4));
       const customer = await tx.customer.findUniqueOrThrow({
         where: { userId: "customer" },
         select: { id: true },
@@ -299,7 +330,7 @@ async function seedDemo() {
     console.log(
       created
         ? "Demo showcase fixture installed."
-        : "Demo showcase fixture already installed.",
+        : "Demo showcase fixture already installed; KPI fields refreshed.",
     );
   } finally {
     await db.onModuleDestroy();

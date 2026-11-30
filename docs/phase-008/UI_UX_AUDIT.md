@@ -84,3 +84,20 @@ Mức độ: **P0** chặn nghiệm thu hoặc gây hiểu sai khi bảo vệ; *
 | Customer  | [desktop-customer-overview.png](evidence/session-008/desktop-customer-overview.png) | [mobile-customer-rel.png](evidence/session-008/mobile-customer-rel.png) |
 
 Thư mục `docs/phase-008/evidence/` còn 11 ảnh có sẵn trước phiên này (ngày 29/11/2026, 01:33). Các ảnh đó được giữ nguyên và không dùng làm bằng chứng của báo cáo vì không xác định được dữ liệu và phiên chụp.
+
+## Tiến độ khắc phục · UX-01 vòng 1 (SESSION-031)
+
+Người dùng yêu cầu tạm dừng phát triển sâu KPI và bắt đầu cải thiện UX/UI toàn hệ thống. Ảnh trước/sau được chụp bằng `npm run ui:capture` (năm vai trò × desktop 1366 px và mobile 390 px, database demo mới). Ảnh đại diện: [session-031](evidence/session-031/).
+
+| ID | Trạng thái | Thay đổi |
+| --- | --- | --- |
+| ISS-07 | FIXED | Tổng quan theo vai trò: thẻ "việc cần xử lý" (Manager: phân công, duyệt phương án, cảnh báo trễ, điều chỉnh đơn, đổi phương thức, góp ý; Support; Logistics; Customer: phương án chờ chọn, xác nhận nhận hàng, khảo sát chờ đánh giá; Admin: hàng giám sát) và khối chỉ tiêu chất lượng cho Admin/Manager liệt kê KPI chưa đạt. Dùng API sẵn có. |
+| ISS-13 | FIXED | Công thức thu gọn dưới tên chỉ số, bảng không còn bị cắt; biểu đồ chỉ gồm tỷ lệ "càng cao càng tốt"; "Chưa đạt" dùng tông cảnh báo. |
+| ISS-15 | PARTIAL | Bộ lọc mã đơn/trạng thái cho TIM, REL, RES; thẻ đơn đã giao ẩn mục điều phối trống. Form vẫn hiển thị trực tiếp trong thẻ đơn đang xử lý. |
+| ISS-16 | PARTIAL | Nút thao tác một bước hiển thị "Đã lưu". Chưa có hộp xác nhận cho thao tác không hoàn tác. |
+| ISS-17 | FIXED | Lỗi kiểm tra dữ liệu dạng danh sách và lỗi 401/403/413/5xx có thông điệp tiếng Việt. |
+| ISS-18 | FIXED | Trang 404 trong portal không còn lồng thẻ `main`. |
+| ISS-19 | FIXED | Header chỉ hiện nhãn vai trò khi khác tên tài khoản; có avatar chữ cái đầu; mobile chỉ giữ avatar (tên vẫn có cho trình đọc màn hình). |
+| ISS-24 | FIXED | Nút một bước không còn giãn toàn chiều rộng. |
+| Khác | FIXED | Tiêu đề portal tiếng Việt ("Cổng nghiệp vụ", "Cổng khách hàng"); sidebar chia nhóm Chung/Nghiệp vụ/Quản trị; mọi trang có tiêu đề kèm mô tả mục đích; thẻ module có mô tả và cả thẻ là liên kết; header mobile một dòng. |
+| ISS-02, ISS-14, ISS-20, ISS-21, ISS-23 | OPEN | Mô tả thông báo theo vai trò, định dạng ô ngày theo ngôn ngữ trình duyệt, giữ dữ liệu cũ khi mất kết nối, lịch sử khảo sát theo hồ sơ, giải thích thuật ngữ. |

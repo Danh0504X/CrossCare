@@ -17,6 +17,8 @@ MongoDB local cần replica set để chạy transaction. `npm run mongo:local` 
 
 Nếu dùng Atlas, bỏ qua `npm run mongo:local` và đặt `MONGO_URL` trong `backend/.env` thành URI Atlas có tên database, ví dụ `mongodb+srv://<user>:<password>@<cluster>/crosscare_demo?retryWrites=true&w=majority`. Thay các giá trị mẫu, giữ `JWT_SECRET` hiện tại và không đưa URI có thông tin xác thực vào Git. Chỉ chạy `npm run demo:setup` khi muốn seed đúng database demo đã chọn.
 
+Chạy lại `npm run demo:setup` trên database demo đã có sẽ điền các trường KPI còn thiếu của đơn mẫu DEMO-701/702 mà không ghi đè dữ liệu khác. `npm run ui:capture` (cần build frontend/backend và MongoDB local) chụp giao diện năm vai trò ở desktop và mobile vào `.playwright/ui-capture`.
+
 Trong terminal thứ hai, chạy `npm run dev` để khởi động frontend. Lệnh này tương đương `npm run dev -w frontend`; backend chạy riêng ở terminal thứ nhất và được build trước khi start. Mở [CrossCare local](http://127.0.0.1:5173), [Swagger](http://127.0.0.1:3000/docs) hoặc [Health API](http://127.0.0.1:3000/api/health). Nếu đổi cổng, cập nhật `FRONTEND_ORIGIN` hoặc `VITE_API_URL` tương ứng.
 
 ## Tài khoản demo

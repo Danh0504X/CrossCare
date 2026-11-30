@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { PageHeading } from "@/layouts/PortalChrome";
 import { Link } from "react-router-dom";
 import { Empty, ErrorState, Loading } from "@/components/State";
 import { Button, Input, Select } from "@/components/ui/controls";
@@ -735,7 +736,10 @@ export function AdminData() {
   const [section, setSection] = useState<Section>("orders");
   return (
     <>
-      <h1>Dữ liệu nền</h1>
+      <PageHeading
+        title="Dữ liệu nền"
+        description="Nhà bán, sản phẩm, đơn hàng, đối tác vận chuyển và phương thức giao nhận. Bản ghi có lịch sử được lưu trữ thay vì xóa."
+      />
       <nav className="operation-actions" aria-label="Nhóm dữ liệu nền">
         {sections.map(([id, label]) => (
           <Button

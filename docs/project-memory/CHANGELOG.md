@@ -1,5 +1,11 @@
 # Changelog
 
+## SESSION-031 · 2026-11-30
+
+- Trang Tổng quan theo vai trò với việc cần xử lý và chỉ tiêu chất lượng; điều hướng chia nhóm, header tiếng Việt gọn trên mobile; tiêu đề trang có mô tả.
+- Bộ lọc mã đơn và trạng thái cho Vận chuyển, Độ tin cậy, Hỗ trợ; bảng KPI gọn hơn; thông báo "Đã lưu" và lỗi tiếng Việt rõ hơn.
+- `npm run ui:capture` chụp giao diện năm vai trò; `demo:setup` làm mới trường KPI của fixture demo đã có.
+
 ## SESSION-030 · 2026-11-30
 
 - KPI-02: căn chỉnh RES01–03, REL01–03, TIM01–02 và CS01 theo định nghĩa duyệt; SEC03, TIM03, TA03 đọc biến SEC1–SEC4, TIM2, TA1–TA4.

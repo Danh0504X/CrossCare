@@ -1,4 +1,5 @@
 import { Link, useSearchParams } from "react-router-dom";
+import { PageHeading } from "@/layouts/PortalChrome";
 import { Empty, ErrorState, Loading } from "@/components/State";
 import { Input, Select } from "@/components/ui/controls";
 import { Card, Table } from "@/components/ui/surfaces";
@@ -535,7 +536,14 @@ export function SatisfactionPage() {
       : feedback.data;
   return (
     <>
-      <h1>Đánh giá dịch vụ</h1>
+      <PageHeading
+        title="Đánh giá dịch vụ"
+        description={
+          customer
+            ? "Đánh giá trải nghiệm mua hàng và hỗ trợ, hoặc gửi góp ý để CrossCare cải thiện."
+            : "Kết quả khảo sát, góp ý cần xem xét và nhiệm vụ cải thiện."
+        }
+      />
       {customer && surveys.data && <CustomerSurveys data={surveys.data} />}
       {manager && summary.data && <BusinessSummary data={summary.data} />}
       {customer && (

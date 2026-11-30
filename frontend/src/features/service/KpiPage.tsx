@@ -13,12 +13,15 @@ import { Empty, ErrorState, Loading } from "@/components/State";
 import { Button, Input, Select } from "@/components/ui/controls";
 import { Card, Status, Table } from "@/components/ui/surfaces";
 import { useAuth } from "@/features/auth/auth";
+import { dateLabel, OperationForm, useOperationQuery } from "./operations";
 import {
-  dateLabel,
-  moneyLabel,
-  OperationForm,
-  useOperationQuery,
-} from "./operations";
+  display,
+  kpiStatuses,
+  kpiTones,
+  percent,
+  unitLabel,
+  type KpiMetric,
+} from "./kpiFormat";
 
 const groups = {
   RES: "Hỗ trợ",
@@ -28,27 +31,8 @@ const groups = {
   TA: "Thông tin sản phẩm",
   CS: "Hài lòng",
 };
-const statuses = {
-  INSUFFICIENT: "Chưa đủ dữ liệu",
-  MET: "Đạt ngưỡng",
-  NOT_MET: "Chưa đạt",
-};
-type Metric = {
-  id: string;
-  module: keyof typeof groups;
-  label: string;
-  formula: string;
-  unit: "percent" | "score" | "count" | "contacts" | "days" | "vnd";
-  value: number | null;
-  sample: number;
-  minimumSample: number;
-  target: number;
-  targetSource: "CUSTOM" | "SUGGESTED";
-  direction: "min" | "max";
-  status: keyof typeof statuses;
-  variables?: string[];
-  breakdown?: { route: string; sample: number; value: number | null }[];
-};
+const statuses = kpiStatuses;
+type Metric = KpiMetric;
 type Report = {
   period: { from: string | null; to: string | null };
   questionnaire: { id: string; label: string; official: boolean };
@@ -62,27 +46,6 @@ type Review = {
   createdAt: string;
   reviewer: { name: string };
 };
-
-const decimals = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 });
-const percent = new Intl.NumberFormat("vi-VN", {
-  style: "percent",
-  maximumFractionDigits: 2,
-});
-const unitLabel = {
-  percent: "%",
-  score: "điểm",
-  count: "vụ",
-  contacts: "lượt",
-  days: "ngày",
-  vnd: "VND",
-};
-
-function display(value: number | null, unit: Metric["unit"]) {
-  if (value === null) return "–";
-  if (unit === "percent") return percent.format(value);
-  if (unit === "vnd") return moneyLabel(value);
-  return decimals.format(value) + " " + unitLabel[unit];
-}
 
 function download(report: Report, metrics: Metric[]) {
   const quote = (value: string | number | null) =>
@@ -131,7 +94,14 @@ function download(report: Report, metrics: Metric[]) {
 
 function Results({ metrics }: { metrics: Metric[] }) {
   const chart = metrics
-    .filter((metric) => metric.unit === "percent" && metric.value !== null)
+    // Only "higher is better" rates share one axis; lower-is-better rates
+    // such as REL02 would read as good when the bar is short.
+    .filter(
+      (metric) =>
+        metric.unit === "percent" &&
+        metric.direction === "min" &&
+        metric.value !== null,
+    )
     .map((metric) => ({
       id: metric.id,
       actual: metric.value! * 100,
@@ -141,7 +111,7 @@ function Results({ metrics }: { metrics: Metric[] }) {
     <>
       {chart.length > 0 && (
         <Card className="operation-card">
-          <h2>So sánh KPI tỷ lệ với ngưỡng</h2>
+          <h2>Tỷ lệ cần đạt tối thiểu so với ngưỡng</h2>
           <div className="kpi-chart">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
@@ -185,14 +155,38 @@ function Results({ metrics }: { metrics: Metric[] }) {
               <th scope="col">Mẫu</th>
               <th scope="col">Ngưỡng</th>
               <th scope="col">Trạng thái</th>
-              <th scope="col">Công thức</th>
             </tr>
           </thead>
           <tbody>
             {metrics.map((metric) => (
               <tr key={metric.id}>
-                <th scope="row">
-                  {metric.id} · {metric.label}
+                <th scope="row" className="kpi-name">
+                  <span>
+                    {metric.id} · {metric.label}
+                  </span>
+                  <details className="kpi-formula">
+                    <summary>Công thức</summary>
+                    <p>{metric.formula}</p>
+                    {metric.variables && (
+                      <small>Biến nguồn: {metric.variables.join(", ")}</small>
+                    )}
+                    {metric.breakdown && metric.breakdown.length > 0 && (
+                      <small>
+                        Theo tuyến:{" "}
+                        {metric.breakdown
+                          .map(
+                            (row) =>
+                              row.route +
+                              " " +
+                              display(row.value, metric.unit) +
+                              " (" +
+                              row.sample +
+                              " đơn)",
+                          )
+                          .join(" · ")}
+                      </small>
+                    )}
+                  </details>
                 </th>
                 <td>{display(metric.value, metric.unit)}</td>
                 <td>
@@ -210,39 +204,9 @@ function Results({ metrics }: { metrics: Metric[] }) {
                   </small>
                 </td>
                 <td>
-                  <Status
-                    tone={
-                      metric.status === "MET"
-                        ? "positive"
-                        : metric.status === "NOT_MET"
-                          ? "active"
-                          : "neutral"
-                    }
-                  >
+                  <Status tone={kpiTones[metric.status]}>
                     {statuses[metric.status]}
                   </Status>
-                </td>
-                <td className="kpi-formula">
-                  {metric.formula}
-                  {metric.variables && (
-                    <small>Biến nguồn: {metric.variables.join(", ")}</small>
-                  )}
-                  {metric.breakdown && metric.breakdown.length > 0 && (
-                    <small>
-                      Theo tuyến:{" "}
-                      {metric.breakdown
-                        .map(
-                          (row) =>
-                            row.route +
-                            " " +
-                            display(row.value, metric.unit) +
-                            " (" +
-                            row.sample +
-                            " đơn)",
-                        )
-                        .join(" · ")}
-                    </small>
-                  )}
                 </td>
               </tr>
             ))}
@@ -413,20 +377,22 @@ export function KpiPage() {
   return (
     <>
       <div className="page-heading">
-        <h1>Báo cáo KPI</h1>
-        <p>Dữ liệu vận hành giả lập · Kỳ báo cáo theo giờ Việt Nam</p>
-        <p>
-          Mã KPI_… là chỉ tiêu quản trị vận hành, khác mã biến quan sát của bảng
-          hỏi (ví dụ SEC2). Kết quả minh họa khả năng đo lường, không phải kết
-          quả nghiên cứu của khóa luận.
-          {report.data &&
-            !report.data.questionnaire.official &&
-            " KPI dựa trên khảo sát dùng " +
-              report.data.questionnaire.label.toLowerCase() +
-              " (" +
-              report.data.questionnaire.id +
-              ")."}
-        </p>
+        <div>
+          <h1>Báo cáo KPI</h1>
+          <p>Dữ liệu vận hành giả lập · Kỳ báo cáo theo giờ Việt Nam</p>
+          <p>
+            Mã KPI_… là chỉ tiêu quản trị vận hành, khác mã biến quan sát của
+            bảng hỏi (ví dụ SEC2). Kết quả minh họa khả năng đo lường, không
+            phải kết quả nghiên cứu của khóa luận.
+            {report.data &&
+              !report.data.questionnaire.official &&
+              " KPI dựa trên khảo sát dùng " +
+                report.data.questionnaire.label.toLowerCase() +
+                " (" +
+                report.data.questionnaire.id +
+                ")."}
+          </p>
+        </div>
       </div>
       <Card className="operation-card">
         <form className="operation-form" onSubmit={apply}>

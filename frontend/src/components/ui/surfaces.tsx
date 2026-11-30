@@ -19,7 +19,7 @@ export function Status({
   tone,
   children,
 }: {
-  tone: "positive" | "active" | "neutral";
+  tone: "positive" | "active" | "neutral" | "warning";
   children: ReactNode;
 }) {
   return <span className={`status status-${tone}`}>{children}</span>;

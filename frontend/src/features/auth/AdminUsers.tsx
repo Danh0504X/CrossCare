@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { PageHeading } from "@/layouts/PortalChrome";
 import { Empty, ErrorState, Loading } from "@/components/State";
 import { Input, Select } from "@/components/ui/controls";
 import { Card } from "@/components/ui/surfaces";
@@ -115,7 +116,10 @@ export function AdminUsers() {
   );
   return (
     <>
-      <h1>Quản lý tài khoản</h1>
+      <PageHeading
+        title="Quản lý tài khoản"
+        description="Tạo tài khoản, đổi vai trò và kích hoạt hoặc vô hiệu hóa. Tài khoản có dữ liệu nghiệp vụ được giữ lại."
+      />
       <Card className="operation-card">
         <h2>Tạo tài khoản</h2>
         <AccountForm />
