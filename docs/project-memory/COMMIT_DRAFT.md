@@ -1,5 +1,9 @@
 # Commit Draft
 
+## SESSION-037 · Tự điền mật khẩu demo
+
+`fix(demo): autofill role passwords and synchronize seed hashes`
+
 ## SESSION-036 · Cài đặt workspace trên Vercel
 
 `fix(deploy): configure Vercel workspace installation and build`

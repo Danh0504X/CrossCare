@@ -9,6 +9,10 @@ import { chromium } from "playwright";
 import mongoose from "mongoose";
 
 const require = createRequire(import.meta.url);
+const { demoPasswords } = require("tsx/cjs/api").require(
+  "../backend/seed/demo-credentials.ts",
+  import.meta.url,
+);
 const backend = fileURLToPath(new URL("../backend/", import.meta.url));
 const frontend = fileURLToPath(new URL("../frontend/dist/", import.meta.url));
 const uri = new URL(
@@ -23,7 +27,6 @@ if (
 uri.pathname = "/crosscare_release_" + randomBytes(12).toString("hex");
 const source = uri.toString();
 const credentials = {
-  DEMO_PASSWORD: randomBytes(24).toString("hex"),
   JWT_SECRET: randomBytes(32).toString("hex"),
 };
 
@@ -120,8 +123,15 @@ async function verifyBrowser(base) {
       const page = await browser.newPage({ viewport });
       const response = await page.goto(base + path);
       assert.equal(response.status(), 200);
-      await page.getByLabel("Email").fill(name + "@crosscare.test");
-      await page.getByLabel("Mật khẩu").fill(credentials.DEMO_PASSWORD);
+      const email = name + "@crosscare.test";
+      await page
+        .getByLabel("Bạn muốn đăng nhập bằng tài khoản demo nào?")
+        .selectOption(email);
+      assert.equal(await page.getByLabel("Email").inputValue(), email);
+      assert.equal(
+        await page.getByLabel("Mật khẩu").inputValue(),
+        demoPasswords[name],
+      );
       await page
         .getByRole("button", { name: "Đăng nhập", exact: true })
         .click();
@@ -582,7 +592,7 @@ async function verifyBrowser(base) {
       .fill("release-account@crosscare.test");
     await createAccount
       .locator('input[name="password"]')
-      .fill(credentials.DEMO_PASSWORD);
+      .fill("crosscare-release-account");
     await createAccount.getByRole("button", { name: "Tạo tài khoản" }).click();
     await admin.getByLabel("Tìm theo tên hoặc email").fill("release-account");
     await admin
@@ -676,7 +686,7 @@ async function token(base, account = "manager") {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       email: account + "@crosscare.test",
-      password: credentials.DEMO_PASSWORD,
+      password: demoPasswords[account],
     }),
   });
   assert.equal(result.status, 200);

@@ -60,6 +60,20 @@ Hai hosting project cần dùng repository root làm Root Directory để npm t�
 
 Khi đổi URI sang Atlas, database đích sẽ khác local. Dùng seed chỉ khi muốn tạo dữ liệu demo mới, hoặc dùng sao lưu và phục hồi MongoDB để chuyển dữ liệu hiện tại.
 
+## Đồng bộ tài khoản demo trên Atlas
+
+Bản frontend tự điền mật khẩu công khai theo vai trò. Atlas hiện có có thể vẫn giữ hash từ bản trước. Chạy seed nền **một lần** trên đúng database demo sau khi cập nhật mã. Lệnh đối chiếu ID, email và vai trò trước khi cập nhật hash của tài khoản mẫu. Tài khoản tự tạo dùng mật khẩu riêng.
+
+Từ shell của backend có `MONGO_URL` trỏ đúng Atlas demo, chạy từ thư mục gốc repo:
+
+```bash
+ALLOW_DEMO_SEED=true npm run db:seed -w backend
+```
+
+Nếu chạy trên máy local bằng PowerShell, nạp `MONGO_URL` của database demo vào môi trường cục bộ, đặt `$env:ALLOW_DEMO_SEED = 'true'` và chạy `npm run db:seed -w backend`. Cần các dev dependencies để chạy seed. Với database mới cần dữ liệu nghiệp vụ mẫu, tiếp tục chạy `npm run db:seed:demo -w backend` với cấu hình demo tương ứng.
+
+Chỉ dùng bộ tài khoản công khai này trên môi trường trình diễn. Các biến `DEMO_PASSWORD` và `VITE_DEMO_AUTOFILL` có thể gỡ khỏi cấu hình demo.
+
 ## Sao lưu và khôi phục
 
 Đối với MongoDB đang vận hành, dùng backup của môi trường đích hoặc MongoDB Database Tools. Phục hồi vào database riêng trước, kiểm tra health, đăng nhập, quyền và 18 KPI rồi mới đổi URI. Kết nối Atlas và health local đã được xác minh. Backup/restore Atlas và triển khai Render/Vercel chưa được kiểm nghiệm trong phiên này.

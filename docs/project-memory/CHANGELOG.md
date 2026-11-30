@@ -1,5 +1,9 @@
 # Changelog
 
+## SESSION-037 · 2026-11-30
+
+- Chọn vai trò tự điền email và mật khẩu demo trong cả bản dev và bản build. Seed đồng bộ hash cho năm tài khoản mẫu theo ID, email và vai trò.
+
 ## SESSION-034 · 2026-11-30
 
 - Admin có thể xác nhận tạo bản demo từ snapshot tại trang Dữ liệu nền. Tên database kết quả dùng để chuyển kết nối tại môi trường vận hành.

@@ -11,6 +11,10 @@ import { chromium } from "playwright";
 import mongoose from "mongoose";
 
 const require = createRequire(import.meta.url);
+const { demoPasswords } = require("tsx/cjs/api").require(
+  "../backend/seed/demo-credentials.ts",
+  import.meta.url,
+);
 const backend = fileURLToPath(new URL("../backend/", import.meta.url));
 const frontend =
   process.env.UI_CAPTURE_DIST ??
@@ -25,7 +29,6 @@ if (!["127.0.0.1", "localhost"].includes(uri.hostname))
 uri.pathname = "/crosscare_capture_" + randomBytes(8).toString("hex");
 const env = {
   ...process.env,
-  DEMO_PASSWORD: randomBytes(24).toString("hex"),
   JWT_SECRET: randomBytes(32).toString("hex"),
   MONGO_URL: uri.toString(),
 };
@@ -104,7 +107,7 @@ try {
       };
       await capture("login", "Đăng nhập");
       await page.getByLabel("Email").fill(role + "@crosscare.test");
-      await page.getByLabel("Mật khẩu").fill(env.DEMO_PASSWORD);
+      await page.getByLabel("Mật khẩu").fill(demoPasswords[role]);
       await page
         .getByRole("button", { name: "Đăng nhập", exact: true })
         .click();

@@ -17,6 +17,7 @@ let testUri;
 let app;
 let db;
 let baseUrl;
+const { demoPasswords } = require("../dist/seed/demo-credentials.js");
 const password = "crosscare-fixture-password";
 
 beforeAll(async () => {
@@ -33,7 +34,6 @@ beforeAll(async () => {
   testUri = uri.toString();
   process.env.MONGO_URL = testUri;
   process.env.JWT_SECRET = "crosscare-test-signing-secret-only";
-  process.env.DEMO_PASSWORD = password;
 
   const options = { env: { ...process.env, NODE_ENV: "test" } };
   const tsx = require.resolve("tsx/cli");
@@ -96,19 +96,42 @@ afterAll(async () => {
   }
 });
 
-function login(email) {
+function login(email, candidate = password) {
   return fetch(baseUrl + "/api/auth/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify({ email, password: candidate }),
   });
 }
 
 async function tokenFor(name) {
-  const response = await login(name + "@crosscare.test");
+  const response = await login(
+    name + "@crosscare.test",
+    demoPasswords[name === "other" ? "customer" : name],
+  );
   expect(response.status).toBe(200);
   return (await response.json()).accessToken;
 }
+
+test("demo seed rotates an existing demo hash and leaves custom accounts alone", async () => {
+  const { hashPassword } = require("../dist/src/modules/auth/password.js");
+  const email = "manager@crosscare.test";
+  const previousHash = await hashPassword(password);
+  await db.user.updateMany({
+    where: { email },
+    data: { passwordHash: previousHash },
+  });
+  expect((await login(email)).status).toBe(200);
+  const custom = await db.user.findUnique({ where: { id: "customer-other" } });
+  execFileSync(process.execPath, [require.resolve("tsx/cli"), "seed/seed.ts"], {
+    env: { ...process.env, NODE_ENV: "test" },
+  });
+  expect((await login(email)).status).toBe(401);
+  expect((await login(email, demoPasswords.manager)).status).toBe(200);
+  expect(await db.user.findUnique({ where: { id: "customer-other" } })).toEqual(
+    custom,
+  );
+});
 
 function authenticated(path, token) {
   return fetch(baseUrl + "/api/" + path, {
@@ -787,7 +810,9 @@ test("disabling an account blocks login and access with its existing token", asy
     where: { id: "customer-other" },
     data: { isActive: false },
   });
-  expect((await login("other@crosscare.test")).status).toBe(401);
+  expect(
+    (await login("other@crosscare.test", demoPasswords.customer)).status,
+  ).toBe(401);
   expect((await authenticated("auth/me", token)).status).toBe(401);
   expect((await authenticated("orders", token)).status).toBe(401);
 });

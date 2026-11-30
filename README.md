@@ -33,7 +33,7 @@ Trong terminal thứ hai, chạy `npm run dev` để khởi động frontend. L�
 
 Admin quản lý tài khoản, dữ liệu nền (nhà bán, sản phẩm, đơn hàng, phương thức giao nhận) và cấu hình hệ thống: mở/đóng khảo sát, phiên bản chính sách SEC, phiên bản giao diện TA và ngưỡng KPI. Admin xem các module nghiệp vụ để giám sát nhưng không phê duyệt hay xử lý hồ sơ. Manager phê duyệt, xử lý nghiệp vụ và nhiệm vụ cải thiện cùng CSKH và đối tác vận chuyển.
 
-Màn hình đăng nhập tự điền email và mật khẩu khi chọn vai trò trên bản chạy Vite dev. Với database local mặc định `crosscare_demo` trên `127.0.0.1:27018`, chạy lại `npm run demo:setup` để cập nhật mật khẩu của năm tài khoản demo đã seed. MongoDB lưu mật khẩu dưới dạng hash. Database dùng cấu hình khác tiếp tục dùng `DEMO_PASSWORD` khi seed. Với bản build trình diễn trỏ vào database dùng mật khẩu demo mặc định, đặt `VITE_DEMO_AUTOFILL=true` khi build.
+Màn hình đăng nhập tự điền email và mật khẩu công khai của vai trò demo đã chọn. MongoDB chỉ lưu hash. Chạy lại seed nền trên database demo để đồng bộ hash cho năm tài khoản mẫu hiện có. [Hướng dẫn cho Render và Atlas](docs/operations/DEPLOYMENT.md#đồng-bộ-tài-khoản-demo-trên-atlas)
 
 `npm run build` biên dịch hai workspace. `npm run typecheck`, `npm run lint` và `npm test` kiểm tra TypeScript, lint và kiểm thử backend. Chạy build trước Jest. Khi chỉnh backend, chạy lại `npm run dev -w backend` để biên dịch bản mới. Frontend có hot reload.
 

@@ -1,5 +1,9 @@
 # Handoff · SESSION-011
 
+## SESSION-037 · Đăng nhập demo hosted
+
+Sau khi deploy mã mới, đồng bộ hash trên Atlas demo theo [runbook](../operations/DEPLOYMENT.md#đồng-bộ-tài-khoản-demo-trên-atlas). [Nhật ký](sessions/SESSION-037.md)
+
 ## Phase 08-E · SESSION-034
 
 Admin có thể tạo bản demo riêng từ snapshot đã cấu hình. Việc kích hoạt bản demo vẫn do quản trị viên môi trường chọn qua `MONGO_URL`. Ô nhập ngày dùng định dạng Việt Nam. [Cấu hình Render/Vercel](../operations/DEPLOYMENT.md#tách-frontend-vercel-và-backend-render) · [Nhật ký](sessions/SESSION-034.md)

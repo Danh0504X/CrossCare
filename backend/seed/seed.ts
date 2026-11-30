@@ -3,7 +3,7 @@ import { OrderStatus, Role } from "../src/database/models";
 import { Database } from "../src/database/database.module";
 import { hashPassword, verifyPassword } from "../src/modules/auth/password";
 import { defaultShippingOptions } from "../src/modules/tim/shipping-options";
-import { demoPassword } from "./demo-credentials";
+import { demoPasswords } from "./demo-credentials";
 
 async function seed() {
   // A hosted demo (for example on Render) may opt in explicitly; real deployments must not.
@@ -14,15 +14,6 @@ async function seed() {
     throw new Error(
       "Demo seed is disabled in production. Set ALLOW_DEMO_SEED=true only for a demo database.",
     );
-  const localDemo =
-    process.env.NODE_ENV !== "production" &&
-    /^mongodb:\/\/127\.0\.0\.1:27018\/crosscare_(?:demo|snapshot_[0-9a-f]{16})(?:\?|$)/.test(
-      process.env.MONGO_URL ?? "",
-    );
-  const password = localDemo ? demoPassword : process.env.DEMO_PASSWORD;
-  if (!password || password.length < 12 || password.length > 128)
-    throw new Error("DEMO_PASSWORD must contain 12–128 characters");
-  const passwordHash = await hashPassword(password);
   const db = new Database();
   await db.onModuleInit();
   try {
@@ -90,6 +81,8 @@ async function seed() {
         ["customer", "Khách hàng demo", Role.CUSTOMER],
       ] as const) {
         const email = id + "@crosscare.test";
+        const password = demoPasswords[id];
+        const passwordHash = await hashPassword(password);
         const user = await tx.user.upsert({
           where: { id },
           create: {
@@ -102,7 +95,6 @@ async function seed() {
           update: {},
         });
         if (
-          localDemo &&
           user.email === email &&
           user.role === role &&
           !(await verifyPassword(password, user.passwordHash))

@@ -2,19 +2,24 @@ import { useState, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Button, Input, Select } from "@/components/ui/controls";
 import { api, ApiError } from "@/services/api";
-import { demoPassword } from "../../../../backend/seed/demo-credentials";
+import { demoPasswords } from "../../../../backend/seed/demo-credentials";
 import { useAuth } from "./auth";
 
-const autofillDemoPassword =
-  import.meta.env.DEV || import.meta.env.VITE_DEMO_AUTOFILL === "true";
-
 const demoAccounts = [
-  { role: "Khách hàng", email: "customer@crosscare.test" },
-  { role: "Quản lý chất lượng", email: "manager@crosscare.test" },
-  { role: "Nhân viên CSKH", email: "support@crosscare.test" },
-  { role: "Đối tác vận chuyển", email: "logistics@crosscare.test" },
-  { role: "Quản trị viên", email: "admin@crosscare.test" },
-];
+  { role: "Khách hàng", id: "customer", email: "customer@crosscare.test" },
+  {
+    role: "Quản lý chất lượng",
+    id: "manager",
+    email: "manager@crosscare.test",
+  },
+  { role: "Nhân viên CSKH", id: "support", email: "support@crosscare.test" },
+  {
+    role: "Đối tác vận chuyển",
+    id: "logistics",
+    email: "logistics@crosscare.test",
+  },
+  { role: "Quản trị viên", id: "admin", email: "admin@crosscare.test" },
+] as const;
 
 export function Login() {
   const { setToken } = useAuth();
@@ -46,7 +51,10 @@ export function Login() {
           disabled={login.isPending}
           onChange={(event) => {
             setEmail(event.target.value);
-            setPassword(autofillDemoPassword ? demoPassword : "");
+            const account = demoAccounts.find(
+              ({ email }) => email === event.target.value,
+            );
+            setPassword(account ? demoPasswords[account.id] : "");
             login.reset();
           }}
         >
