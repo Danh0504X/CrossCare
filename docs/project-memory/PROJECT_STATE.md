@@ -1,5 +1,11 @@
 # Project State
 
+- Phase 08-E bổ sung Reset Demo tại Dữ liệu nền cho Admin và xử lý định dạng ô ngày. Thiết lập split deploy Render/Vercel đã sẵn sàng cho nhà vận hành nhập. [SESSION-034](sessions/SESSION-034.md)
+
+- Người dùng nghiệm thu Phase 08-D vòng 2 và xác nhận bắt đầu 08-E. DEMO-03 có lệnh tạo snapshot và tạo bản demo mới trên MongoDB local. [SESSION-033](sessions/SESSION-033.md)
+
+- Phase 08-D vòng 2 được triển khai trong SESSION-032. Các thay đổi gồm biểu mẫu thu gọn, xác nhận thao tác, thông báo có phân trang, giữ dữ liệu khi lỗi làm mới và lịch sử khảo sát có hồ sơ liên quan. UX-01 đã được người dùng nghiệm thu trong phiên kế tiếp. KPI-02 ở mức demo. [Nhật ký](sessions/SESSION-032.md)
+
 - Persistence dùng MongoDB/Mongoose. Hai portal dùng cùng API. Môi trường phát triển có thể dùng local replica set hoặc Atlas qua `MONGO_URL` với database path. Kết nối Atlas local đã được kiểm tra; Render/Vercel chưa triển khai thật. [Runbook](../operations/DEPLOYMENT.md)
 - Root `npm run dev` khởi chạy frontend; backend chạy riêng bằng `npm run dev -w backend`. [SESSION-028](sessions/SESSION-028.md)
 

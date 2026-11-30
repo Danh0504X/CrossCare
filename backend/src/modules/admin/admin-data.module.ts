@@ -10,6 +10,8 @@ import {
   Param,
   Post,
   Req,
+  ServiceUnavailableException,
+  Logger,
   UseGuards,
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
@@ -213,6 +215,39 @@ function hasHistory(order: {
 @Controller("admin")
 class AdminDataController {
   constructor(private readonly db: Database) {}
+
+  private restoringDemo = false;
+
+  @Get("demo-reset")
+  demoResetSettings() {
+    return { snapshot: this.db.demoSnapshot() };
+  }
+
+  @Post("demo-reset")
+  async resetDemo() {
+    const snapshot = this.db.demoSnapshot();
+    if (!snapshot)
+      throw new ServiceUnavailableException(
+        "Chưa cấu hình snapshot cho môi trường demo.",
+      );
+    if (this.restoringDemo)
+      throw new ConflictException("Một bản demo đang được chuẩn bị.");
+    this.restoringDemo = true;
+    try {
+      return { database: await this.db.restoreDemo(snapshot) };
+    } catch (error) {
+      Logger.warn(
+        "Demo snapshot restoration failed: " +
+          (error instanceof Error ? error.name : "unknown"),
+        AdminDataController.name,
+      );
+      throw new ServiceUnavailableException(
+        "Không thể tạo bản demo. Kiểm tra snapshot và quyền MongoDB.",
+      );
+    } finally {
+      this.restoringDemo = false;
+    }
+  }
 
   @Get("sellers")
   async sellers() {

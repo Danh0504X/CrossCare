@@ -1,4 +1,4 @@
-import { Empty, ErrorState, Loading } from "@/components/State";
+import { Empty, ErrorState, Loading, RefreshWarning } from "@/components/State";
 import { PageHeading } from "@/layouts/PortalChrome";
 import { Input, Select } from "@/components/ui/controls";
 import { Card, Status } from "@/components/ui/surfaces";
@@ -113,8 +113,9 @@ function ProductCard({
           <p className="product-specifications">{content.specifications}</p>
           {!customer && (
             <p>
-              SKU {content.product.sku} · {content.mime} · {content.width} ×{" "}
-              {content.height} px · {Math.ceil(content.byteLength / 1024)} KiB ·{" "}
+              Mã sản phẩm {content.product.sku} · {content.mime} ·{" "}
+              {content.width} × {content.height} px ·{" "}
+              {Math.ceil(content.byteLength / 1024)} KiB ·{" "}
               {content.meetsResolution
                 ? "Đạt độ phân giải"
                 : "Chưa đạt độ phân giải"}
@@ -128,6 +129,15 @@ function ProductCard({
       {user?.role === "MANAGER" && content.status === "DRAFT" && (
         <OperationForm
           label="Lưu kết quả duyệt"
+          confirm={(form) => ({
+            action:
+              form.get("decision") === "PUBLISHED"
+                ? "Công bố nội dung sản phẩm"
+                : "Từ chối nội dung sản phẩm",
+            subject: content.product.name,
+            consequence:
+              "Quyết định công bố hoặc từ chối được ghi nhận cho nội dung này.",
+          })}
           submit={(form) => ({
             path: path + "/review",
             data: {
@@ -240,7 +250,7 @@ export function ProductQualityPage() {
   const admin = user?.role === "ADMIN";
   const catalog = useOperationQuery<Catalog>("/ta/catalog");
   if (catalog.isPending) return <Loading />;
-  if (catalog.isError)
+  if (!catalog.data)
     return (
       <ErrorState
         detail="Không thể tải nội dung sản phẩm."
@@ -253,6 +263,7 @@ export function ProductQualityPage() {
   const version = versions.find((item) => item.active);
   return (
     <>
+      <RefreshWarning queries={[catalog]} />
       <PageHeading
         title="Thông tin sản phẩm"
         description={
@@ -354,7 +365,7 @@ export function ProductQualityPage() {
                     </strong>
                     <p>
                       {numbers?.count ?? 0} phản hồi · Điểm{" "}
-                      {numbers?.mean?.toFixed(2) ?? "Chưa có dữ liệu"} · Ảnh mờ{" "}
+                      {numbers?.mean?.toFixed(2) ?? "Chưa đủ dữ liệu"} · Ảnh mờ{" "}
                       {numbers?.blurry ?? 0} · Khó hiểu {numbers?.unclear ?? 0}
                     </p>
                     {admin && !item.active && (

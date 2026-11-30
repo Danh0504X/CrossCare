@@ -1,7 +1,7 @@
 import { Link, useSearchParams } from "react-router-dom";
-import { Empty, ErrorState, Loading } from "@/components/State";
+import { Empty, ErrorState, Loading, RefreshWarning } from "@/components/State";
 import { Input, Select } from "@/components/ui/controls";
-import { Card, Status } from "@/components/ui/surfaces";
+import { Card, ResponsiveRecords, Status } from "@/components/ui/surfaces";
 import { isOperator, useAuth } from "@/features/auth/auth";
 import { PageHeading } from "@/layouts/PortalChrome";
 import { ListFilter, useListFilter } from "./ListFilter";
@@ -90,6 +90,11 @@ function TicketCard({
           {ticketLabels[ticket.status]}
         </Status>
       </div>
+      {customer && ticket.status === "RESOLVED" && (
+        <Link to={"/customer/cs?" + new URLSearchParams({ ticket: ticket.id })}>
+          Xem đánh giá sau hỗ trợ
+        </Link>
+      )}
       <p>
         Đơn {ticket.orderId} · Phụ trách{" "}
         {ticket.assignee?.name ?? "Chưa phân công"}
@@ -111,7 +116,14 @@ function TicketCard({
           {receipt.reviewNote && <p>{receipt.reviewNote}</p>}
           {operator && receipt.reviewStatus === "PENDING" && (
             <OperationForm
+              compact
               label="Lưu kết luận xác minh"
+              confirm={() => ({
+                action: "Xác nhận kết quả kiểm chứng",
+                subject: ticket.id,
+                consequence:
+                  "Kết luận được ghi nhận cho hồ sơ hỗ trợ và đơn liên quan.",
+              })}
               submit={(form) => ({
                 path: path + "/receipt-review",
                 data: {
@@ -140,6 +152,7 @@ function TicketCard({
       )}
       {manager && ticket.status !== "RESOLVED" && assignees.length > 0 && (
         <OperationForm
+          compact
           label="Phân công"
           submit={(form) => ({
             path: path + "/assignee",
@@ -187,6 +200,7 @@ function TicketCard({
         </ol>
         {ticket.status !== "RESOLVED" && (customer || operator) && (
           <OperationForm
+            compact
             label="Gửi phản hồi"
             submit={(form) => ({
               path: path + "/messages",
@@ -210,6 +224,7 @@ function TicketCard({
         )}
         {ticket.status !== "RESOLVED" && (customer || operator) && (
           <OperationForm
+            compact
             label="Gửi ảnh bằng chứng"
             submit={(form) => ({ path: path + "/evidence", data: form })}
           >
@@ -246,12 +261,24 @@ function TicketCard({
                     <div className="operation-actions">
                       <OperationButton
                         path={"/res/options/" + option.id + "/review"}
+                        confirm={{
+                          action: "Phê duyệt phương án phục hồi",
+                          subject: ticket.id + " · " + kindLabels[option.kind],
+                          consequence:
+                            "Khách hàng có thể xem và chọn phương án này.",
+                        }}
                         data={{ decision: "APPROVED" }}
                       >
                         Duyệt phương án
                       </OperationButton>
                       <OperationButton
                         path={"/res/options/" + option.id + "/review"}
+                        confirm={{
+                          action: "Từ chối phương án phục hồi",
+                          subject: ticket.id + " · " + kindLabels[option.kind],
+                          consequence:
+                            "Phương án chuyển sang Bị từ chối và khách hàng không thể chọn.",
+                        }}
                         data={{ decision: "REJECTED" }}
                       >
                         Từ chối duyệt
@@ -264,12 +291,24 @@ function TicketCard({
                     <div className="operation-actions">
                       <OperationButton
                         path={"/res/options/" + option.id + "/choose"}
+                        confirm={{
+                          action: "Chọn phương án phục hồi",
+                          subject: ticket.id + " · " + kindLabels[option.kind],
+                          consequence:
+                            "Hồ sơ chuyển sang Đã chọn phương án để tiếp tục xử lý.",
+                        }}
                         data={{ decision: "ACCEPTED" }}
                       >
                         Chọn phương án
                       </OperationButton>
                       <OperationButton
                         path={"/res/options/" + option.id + "/choose"}
+                        confirm={{
+                          action: "Từ chối phương án phục hồi",
+                          subject: ticket.id + " · " + kindLabels[option.kind],
+                          consequence:
+                            "Phương án chuyển sang Khách đã từ chối.",
+                        }}
                         data={{ decision: "DECLINED" }}
                       >
                         Từ chối phương án
@@ -284,6 +323,7 @@ function TicketCard({
         )}
         {operator && ticket.status === "OPEN" && (
           <OperationForm
+            compact
             label="Đề xuất phương án"
             submit={(form) => ({
               path: path + "/options",
@@ -322,7 +362,15 @@ function TicketCard({
           </OperationForm>
         )}
         {operator && ticket.status === "ACCEPTED" && (
-          <OperationButton path={path + "/resolve"}>
+          <OperationButton
+            path={path + "/resolve"}
+            confirm={{
+              action: "Hoàn tất hồ sơ hỗ trợ",
+              subject: ticket.id,
+              consequence:
+                "Hồ sơ chuyển sang Đã hoàn tất. Khách hàng có thể được mời đánh giá.",
+            }}
+          >
             Hoàn tất xử lý giả lập
           </OperationButton>
         )}
@@ -349,13 +397,13 @@ export function SupportPage() {
   const assignees = useOperationQuery<Assignee[]>("/res/assignees", manager);
   const alerts = useOperationQuery<DelayAlert[]>(
     "/res/delay-alerts",
-    !customer,
+    manager || operator || user?.role === "ADMIN",
   );
   const queries = manager
     ? [tickets, shipments, assignees]
     : [tickets, shipments];
   if (queries.some((query) => query.isPending)) return <Loading />;
-  if (queries.some((query) => query.isError))
+  if (queries.some((query) => query.isLoadingError))
     return (
       <ErrorState
         detail="Không thể tải hồ sơ hỗ trợ."
@@ -365,9 +413,9 @@ export function SupportPage() {
       />
     );
   const orders = shipments.data?.orders ?? [];
-  const visibleTickets = filter.shown.filter(
-    (ticket) => !selectedTicket || ticket.id === selectedTicket,
-  );
+  const visibleTickets = (
+    selectedTicket ? (tickets.data ?? []) : filter.shown
+  ).filter((ticket) => !selectedTicket || ticket.id === selectedTicket);
   const selectOrder = (
     <label>
       Đơn hàng
@@ -390,6 +438,7 @@ export function SupportPage() {
   );
   return (
     <>
+      <RefreshWarning queries={queries} />
       <PageHeading
         title="Hỗ trợ khách hàng"
         description={
@@ -403,8 +452,12 @@ export function SupportPage() {
           <Card className="operation-card">
             <h2>Cảnh báo giao trễ</h2>
             {alerts.isPending && <p role="status">Đang tải cảnh báo…</p>}
-            {alerts.isError && (
-              <p role="alert">Không thể tải cảnh báo giao trễ.</p>
+            <RefreshWarning queries={[alerts]} />
+            {alerts.isLoadingError && (
+              <ErrorState
+                detail="Không thể tải cảnh báo giao trễ."
+                retry={() => void alerts.refetch()}
+              />
             )}
             {selectedAlert &&
               alerts.data &&
@@ -419,8 +472,8 @@ export function SupportPage() {
                     <small> · Cảnh báo từ thông báo</small>
                   )}
                   <p>
-                    ETA {dateLabel(alert.estimatedDeliveryAt)} · Cần nhận{" "}
-                    {dateLabel(alert.neededBy)}
+                    Giao dự kiến {dateLabel(alert.estimatedDeliveryAt)} · Cần
+                    nhận {dateLabel(alert.neededBy)}
                   </p>
                   {alert.delayTicketId ? (
                     <p>Đã tạo hồ sơ hỗ trợ</p>
@@ -509,13 +562,43 @@ export function SupportPage() {
         )
       )}
       {visibleTickets?.length ? (
-        visibleTickets.map((ticket) => (
-          <TicketCard
-            key={ticket.id}
-            ticket={ticket}
-            assignees={assignees.data ?? []}
-          />
-        ))
+        selectedTicket ? (
+          visibleTickets.map((ticket) => (
+            <TicketCard
+              key={ticket.id}
+              ticket={ticket}
+              assignees={assignees.data ?? []}
+            />
+          ))
+        ) : (
+          <ResponsiveRecords
+            label="Hồ sơ hỗ trợ"
+            headings={["Hồ sơ hỗ trợ", "Trạng thái", "Thao tác"]}
+            rows={visibleTickets.map((ticket) => ({
+              id: ticket.id,
+              label: ticket.subject,
+              status: (
+                <Status tone="neutral">{ticketLabels[ticket.status]}</Status>
+              ),
+              link: (
+                <Link
+                  to={"?" + new URLSearchParams({ ticket: ticket.id })}
+                  aria-label={"Mở " + ticket.id}
+                >
+                  Mở chi tiết
+                </Link>
+              ),
+            }))}
+          >
+            {visibleTickets.map((ticket) => (
+              <TicketCard
+                key={ticket.id}
+                ticket={ticket}
+                assignees={assignees.data ?? []}
+              />
+            ))}
+          </ResponsiveRecords>
+        )
       ) : (
         <Empty
           title={

@@ -126,7 +126,7 @@ class CsService {
       }),
       this.db.supportTicket.findMany({
         where: { status: "RESOLVED", order: { customer: { userId: user.id } } },
-        select: { id: true, subject: true },
+        select: { id: true, subject: true, orderId: true },
       }),
       this.db.surveyResponse.findMany({
         where: { userId: user.id },

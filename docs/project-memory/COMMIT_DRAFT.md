@@ -1,4 +1,34 @@
-# Commit Draft · SESSION-010
+# Commit Draft
+
+## SESSION-034 · Bàn giao 08-D và 08-E
+
+`feat(crosscare): complete demo admin flow and deployment handoff`
+
+Gồm thay đổi đã nghiệm thu của SESSION-032, snapshot local SESSION-033, Reset Demo dành cho Admin, biểu mẫu ngày và runbook Render/Vercel. Người dùng yêu cầu tạo commit local trong phiên này.
+
+## SESSION-033 · 08-E DEMO-03 local
+
+`feat(demo): restore isolated demo databases from local snapshots`
+
+Phạm vi gồm `scripts/demo-snapshot.mjs`, fixture seed, lệnh npm và tài liệu liên quan SESSION-033. Các thay đổi từ SESSION-032 vẫn đang ở working tree để người dùng review và tự commit. Xem riêng hunk tài liệu của từng phiên.
+
+## SESSION-032 · UX-01 vòng 2
+
+Người dùng review và tự commit.
+
+```text
+feat(ui): refine service workflows and add notification inbox
+
+Collapse service forms and confirm consequential actions.
+Add a scoped notification inbox, preserve loaded data on refresh errors,
+and include business context in customer survey history.
+
+Refs: PHASE-08-D, UX-01, SESSION-032
+```
+
+Phạm vi review: mã nguồn frontend/backend, bài kiểm thử Jest/Edge, công cụ chụp giao diện, bằng chứng SESSION-032 và các cập nhật Project Memory, truy vết yêu cầu. [Nhật ký](sessions/SESSION-032.md)
+
+## SESSION-010 · Thiết lập dữ liệu demo
 
 Chưa commit; chờ người dùng xác nhận.
 

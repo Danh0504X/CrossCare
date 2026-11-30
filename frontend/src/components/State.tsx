@@ -39,3 +39,30 @@ export function ErrorState({
     </Card>
   );
 }
+
+type RefreshQuery = {
+  isRefetchError: boolean;
+  isFetching: boolean;
+  refetch: () => void | Promise<unknown>;
+};
+
+export function RefreshWarning({ queries }: { queries: RefreshQuery[] }) {
+  const failed = queries.filter((query) => query.isRefetchError);
+  if (!failed.length) return null;
+  return (
+    <div className="refresh-warning">
+      <p role="status">
+        Không thể làm mới. Dữ liệu đang hiển thị có thể chưa cập nhật.
+      </p>
+      <Button
+        variant="secondary"
+        disabled={failed.some((query) => query.isFetching)}
+        onClick={() => {
+          for (const query of failed) void query.refetch();
+        }}
+      >
+        Thử lại
+      </Button>
+    </div>
+  );
+}

@@ -1,5 +1,23 @@
 # Changelog
 
+## SESSION-034 · 2026-11-30
+
+- Admin có thể xác nhận tạo bản demo từ snapshot tại trang Dữ liệu nền. Tên database kết quả dùng để chuyển kết nối tại môi trường vận hành.
+- Ô ngày dùng định dạng `dd/mm/yyyy`, kiểm tra ngày có thật và gửi ISO theo hợp đồng hiện có.
+- Cập nhật thông số triển khai Render/Vercel cho npm workspaces và Node 24.
+
+## SESSION-033 · 2026-11-30
+
+- Bổ sung `demo:snapshot` để tạo snapshot MongoDB local và `demo:reset` để tạo một bản demo độc lập, có dữ liệu và chỉ mục của snapshot.
+- Bổ sung mốc giao hàng và kiểm chứng trước khi giao cho ba đơn đã giao trong bộ dữ liệu snapshot mới.
+
+## SESSION-032 · 2026-11-30
+
+- Vận chuyển, Độ tin cậy và Hỗ trợ có bảng ở màn hình lớn, danh sách thẻ trên điện thoại và form mở theo thao tác. Điều hướng tự xuống dòng trên màn hình hẹp.
+- Thêm xác nhận cho các quyết định nghiệp vụ, đổi vai trò, vô hiệu hóa tài khoản và lưu trữ dữ liệu nền.
+- Hai portal có danh sách thông báo gần đây và trung tâm thông báo với bộ lọc, phân trang và thao tác đánh dấu đã đọc.
+- Giữ lại dữ liệu đã tải khi làm mới thất bại và hiển thị nút thử lại. Bổ sung mã đơn, hồ sơ, thời gian, trạng thái, điểm và phiên bản trong lịch sử khảo sát.
+
 ## SESSION-031 · 2026-11-30
 
 - Trang Tổng quan theo vai trò với việc cần xử lý và chỉ tiêu chất lượng; điều hướng chia nhóm, header tiếng Việt gọn trên mobile; tiêu đề trang có mô tả.

@@ -16,7 +16,7 @@ async function seed() {
     );
   const localDemo =
     process.env.NODE_ENV !== "production" &&
-    /^mongodb:\/\/127\.0\.0\.1:27018\/crosscare_demo(?:\?|$)/.test(
+    /^mongodb:\/\/127\.0\.0\.1:27018\/crosscare_(?:demo|snapshot_[0-9a-f]{16})(?:\?|$)/.test(
       process.env.MONGO_URL ?? "",
     );
   const password = localDemo ? demoPassword : process.env.DEMO_PASSWORD;

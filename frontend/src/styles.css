@@ -311,8 +311,7 @@ small {
   margin-right: 0.5rem;
 }
 .customer-layout > .portal-nav {
-  overflow-x: auto;
-  scrollbar-width: thin;
+  flex-wrap: wrap;
   background: var(--card);
   padding: 0.45rem 1rem;
   border-bottom: 1px solid var(--border);
@@ -352,6 +351,8 @@ small {
   font-size: 0.85rem;
 }
 .table-scroll {
+  min-width: 0;
+  max-width: 100%;
   overflow-x: auto;
 }
 table {
@@ -521,10 +522,12 @@ td small {
   position: fixed;
   inset: 0;
   background: #10263999;
-  z-index: 10;
+  z-index: 20;
 }
 .dialog {
-  z-index: 11;
+  z-index: 21;
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
   position: fixed;
   top: 50%;
   left: 50%;
@@ -552,7 +555,7 @@ td small {
   }
   .business-sidebar .portal-nav {
     flex-direction: row;
-    overflow-x: auto;
+    flex-wrap: wrap;
   }
   .business-sidebar .nav-divider,
   .business-sidebar .nav-label {
@@ -571,8 +574,8 @@ td small {
     white-space: nowrap;
   }
 
-  .customer-layout > .portal-nav {
-    mask-image: linear-gradient(to right, #000 85%, transparent);
+  .portal-nav a {
+    padding: 0.45rem 0.5rem;
   }
   .kpi-summary {
     grid-template-columns: minmax(0, 1fr);
@@ -613,6 +616,7 @@ td small {
 }
 .operation-card {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   padding: clamp(1rem, 3vw, 1.5rem);
   overflow-wrap: anywhere;
@@ -764,4 +768,132 @@ td small {
 .kpi-formula p,
 .kpi-formula small {
   margin-top: 0.3rem;
+}
+
+.operation-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  flex: 1 1 100%;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.compact-action .operation-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+}
+
+.compact-action .operation-fields > label {
+  width: 100%;
+}
+
+.compact-action {
+  margin-block: 0.5rem;
+}
+
+.compact-action summary {
+  cursor: pointer;
+  width: fit-content;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid currentColor;
+  border-radius: 0.4rem;
+}
+
+summary:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+.refresh-warning {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  padding: 0.65rem 1rem;
+  border-inline-start: 3px solid currentColor;
+}
+
+.notice-dropdown {
+  position: relative;
+}
+
+.notice-dropdown > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.notice-dropdown > summary::-webkit-details-marker {
+  display: none;
+}
+
+.notice-bell {
+  display: inline-block;
+  position: relative;
+  width: 0.85rem;
+  height: 0.85rem;
+  border: 2px solid currentColor;
+  border-radius: 50% 50% 20% 20%;
+}
+
+.notice-bell::after {
+  content: "";
+  position: absolute;
+  width: 0.25rem;
+  height: 2px;
+  background: currentColor;
+  bottom: -5px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.notice-panel {
+  position: absolute;
+  z-index: 15;
+  inset-inline-end: 0;
+  top: calc(100% + 0.5rem);
+  width: min(25rem, calc(100vw - 2rem));
+  max-height: min(34rem, 70dvh);
+  overflow: auto;
+  padding: 1rem;
+}
+
+@media (max-width: 640px) {
+  .portal-header {
+    position: relative;
+  }
+  .notice-dropdown {
+    position: static;
+  }
+  .notice-panel {
+    inset-inline-end: 1rem;
+  }
+}
+
+.record-cards {
+  display: none;
+}
+@media (max-width: 767px) {
+  .record-table {
+    display: none;
+  }
+  .record-cards {
+    display: grid;
+    gap: 1rem;
+  }
+}
+
+.notice-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.55rem;
+}
+
+.notice-unread {
+  font-weight: 650;
 }

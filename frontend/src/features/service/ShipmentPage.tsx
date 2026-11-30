@@ -1,7 +1,7 @@
 import { Link, useSearchParams } from "react-router-dom";
-import { Empty, ErrorState, Loading } from "@/components/State";
-import { Input, Select } from "@/components/ui/controls";
-import { Card, Status } from "@/components/ui/surfaces";
+import { Empty, ErrorState, Loading, RefreshWarning } from "@/components/State";
+import { DateInput, Input, Select } from "@/components/ui/controls";
+import { Card, ResponsiveRecords, Status } from "@/components/ui/surfaces";
 import { useAuth } from "@/features/auth/auth";
 import { PageHeading } from "@/layouts/PortalChrome";
 import { ListFilter, useListFilter } from "./ListFilter";
@@ -89,7 +89,8 @@ function ShipmentCard({
       </section>
       {open && (customer || canManage) && (
         <OperationForm
-          label={customer ? "Lưu ngày cần nhận" : "Cập nhật ETA"}
+          compact
+          label={customer ? "Lưu ngày cần nhận" : "Cập nhật ngày giao dự kiến"}
           submit={(form) => ({
             path: path + (customer ? "/need" : "/eta"),
             data: { date: endOfDay(form.get("date")) },
@@ -97,13 +98,24 @@ function ShipmentCard({
         >
           <label>
             {customer ? "Ngày cần nhận" : "Ngày giao dự kiến"}
-            <Input name="date" type="date" required />
+            <DateInput name="date" required />
           </label>
         </OperationForm>
       )}
       {open && canManage && (
         <OperationForm
+          compact
           label="Ghi mốc vận chuyển"
+          confirm={(form) =>
+            form.get("status") === "DELIVERED"
+              ? {
+                  action: "Xác nhận giao hàng",
+                  subject: order.id,
+                  consequence:
+                    "Đơn chuyển sang Đã giao và khách hàng có thể được mời đánh giá.",
+                }
+              : undefined
+          }
           submit={(form) => ({
             path: path + "/events",
             data: { status: form.get("status"), detail: form.get("detail") },
@@ -159,6 +171,7 @@ function ShipmentCard({
           )}
           {canRequest && (
             <OperationForm
+              compact
               label="Gửi yêu cầu đổi phương thức"
               submit={(form) => ({
                 path: path + "/requests",
@@ -203,7 +216,7 @@ export function ShipmentPage() {
     (order) => order.status,
   );
   if (query.isPending) return <Loading />;
-  if (query.isError)
+  if (!query.data)
     return (
       <ErrorState
         detail="Không thể tải thông tin vận chuyển."
@@ -212,11 +225,12 @@ export function ShipmentPage() {
         }}
       />
     );
-  const orders = filter.shown.filter(
+  const orders = (orderId ? query.data.orders : filter.shown).filter(
     (order) => !orderId || order.id === orderId,
   );
   return (
     <>
+      <RefreshWarning queries={[query]} />
       <PageHeading
         title="Vận chuyển và giao nhận"
         description="Hành trình, ngày giao dự kiến (ETA) và yêu cầu đổi phương thức giao của từng đơn."
@@ -247,13 +261,43 @@ export function ShipmentPage() {
         />
       )}
       {orders.length ? (
-        orders.map((order) => (
-          <ShipmentCard
-            key={order.id}
-            order={order}
-            options={query.data.options}
-          />
-        ))
+        orderId ? (
+          orders.map((order) => (
+            <ShipmentCard
+              key={order.id}
+              order={order}
+              options={query.data.options}
+            />
+          ))
+        ) : (
+          <ResponsiveRecords
+            label="Đơn vận chuyển"
+            headings={["Đơn vận chuyển", "Trạng thái", "Thao tác"]}
+            rows={orders.map((order) => ({
+              id: order.id,
+              label: order.id,
+              status: (
+                <Status tone="neutral">{statusLabels[order.status]}</Status>
+              ),
+              link: (
+                <Link
+                  to={"?" + new URLSearchParams({ order: order.id })}
+                  aria-label={"Mở " + order.id}
+                >
+                  Mở chi tiết
+                </Link>
+              ),
+            }))}
+          >
+            {orders.map((order) => (
+              <ShipmentCard
+                key={order.id}
+                order={order}
+                options={query.data.options}
+              />
+            ))}
+          </ResponsiveRecords>
+        )
       ) : (
         <Empty
           title={

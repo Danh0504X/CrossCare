@@ -1,6 +1,6 @@
 import { Link, useSearchParams } from "react-router-dom";
 import { PageHeading } from "@/layouts/PortalChrome";
-import { Empty, ErrorState, Loading } from "@/components/State";
+import { Empty, ErrorState, Loading, RefreshWarning } from "@/components/State";
 import { Input, Select } from "@/components/ui/controls";
 import { Card, Status } from "@/components/ui/surfaces";
 import { useAuth } from "@/features/auth/auth";
@@ -206,7 +206,7 @@ export function SecurityPage() {
   const policies = useOperationQuery<Policy[]>("/sec/policies");
   const incidents = useOperationQuery<Incident[]>("/sec/incidents");
   if (policies.isPending || incidents.isPending) return <Loading />;
-  if (policies.isError || incidents.isError)
+  if (!policies.data || !incidents.data)
     return (
       <ErrorState
         detail="Không thể tải thông tin an toàn và riêng tư."
@@ -221,6 +221,7 @@ export function SecurityPage() {
   );
   return (
     <>
+      <RefreshWarning queries={[policies, incidents]} />
       <PageHeading
         title="An toàn và riêng tư"
         description={

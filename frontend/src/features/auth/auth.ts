@@ -31,6 +31,8 @@ export const AuthContext = createContext<{
   user?: User;
   pending: boolean;
   error: boolean;
+  refreshFailed: boolean;
+  refreshing: boolean;
   retry: () => void;
   setToken: (token: string | null) => void;
 } | null>(null);

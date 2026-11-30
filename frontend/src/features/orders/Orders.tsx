@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Empty, ErrorState, Loading } from "@/components/State";
+import { Empty, ErrorState, Loading, RefreshWarning } from "@/components/State";
 import { Button } from "@/components/ui/controls";
 import { Card, Status, Table } from "@/components/ui/surfaces";
 import { useAuth } from "@/features/auth/auth";
@@ -44,25 +44,30 @@ export function Orders() {
         </Card>
       );
     }
-    return (
-      <ErrorState
-        detail="Không thể kết nối hoặc đọc danh sách đơn hàng."
-        retry={() => {
-          void orders.refetch();
-        }}
-      />
-    );
+    if (!orders.data)
+      return (
+        <ErrorState
+          detail="Không thể kết nối hoặc đọc danh sách đơn hàng."
+          retry={() => {
+            void orders.refetch();
+          }}
+        />
+      );
   }
-  if (!orders.data.length)
+  if (!orders.data?.length)
     return (
-      <Empty
-        title="Chưa có đơn hàng"
-        detail="Danh sách chỉ hiển thị đơn trong phạm vi tài khoản."
-      />
+      <>
+        <RefreshWarning queries={[orders]} />
+        <Empty
+          title="Chưa có đơn hàng"
+          detail="Danh sách chỉ hiển thị đơn trong phạm vi tài khoản."
+        />
+      </>
     );
 
   return (
     <Card className="order-card">
+      <RefreshWarning queries={[orders]} />
       <div className="card-heading">
         <h2>Đơn hàng</h2>
         <span>{orders.data.length} đơn</span>

@@ -1,7 +1,7 @@
 import { Link, useSearchParams } from "react-router-dom";
-import { Empty, ErrorState, Loading } from "@/components/State";
+import { Empty, ErrorState, Loading, RefreshWarning } from "@/components/State";
 import { Input, Select } from "@/components/ui/controls";
-import { Card, Status } from "@/components/ui/surfaces";
+import { Card, ResponsiveRecords, Status } from "@/components/ui/surfaces";
 import { isOperator, useAuth } from "@/features/auth/auth";
 import { PageHeading } from "@/layouts/PortalChrome";
 import { ListFilter, useListFilter } from "./ListFilter";
@@ -145,7 +145,7 @@ function OrderCard({ order, customer }: { order: Order; customer: boolean }) {
       </div>
       <div className="operation-facts">
         <p>
-          SKU <strong>{order.product.sku}</strong>
+          Mã sản phẩm <strong>{order.product.sku}</strong>
         </p>
         <p>
           Biến thể <strong>{order.variant || "Mặc định"}</strong>
@@ -162,7 +162,7 @@ function OrderCard({ order, customer }: { order: Order; customer: boolean }) {
       </div>
       {verification && (
         <p>
-          Đã đối chiếu {dateLabel(verification.checkedAt)} · SKU{" "}
+          Đã đối chiếu {dateLabel(verification.checkedAt)} · Mã sản phẩm{" "}
           {verification.sku} · Biến thể {verification.variant || "Mặc định"} ·{" "}
           {verification.quantity} sản phẩm · Mã nhận {verification.recipientRef}
         </p>
@@ -179,8 +179,9 @@ function OrderCard({ order, customer }: { order: Order; customer: boolean }) {
                   {check.matches ? "Đã khớp" : "Có sai lệch"}
                 </strong>
                 <p>
-                  SKU {check.sku} · Biến thể {check.variant || "Mặc định"} ·{" "}
-                  {check.quantity} sản phẩm · Mã nhận {check.recipientRef}
+                  Mã sản phẩm {check.sku} · Biến thể{" "}
+                  {check.variant || "Mặc định"} · {check.quantity} sản phẩm · Mã
+                  nhận {check.recipientRef}
                 </p>
                 {!!check.differences?.length && (
                   <p>Sai lệch ở {check.differences.join(", ")}</p>
@@ -218,14 +219,20 @@ function OrderCard({ order, customer }: { order: Order; customer: boolean }) {
       )}
       {canModify && operator && (
         <OperationForm
+          compact
           label="Đối chiếu hàng thực tế"
+          confirm={() => ({
+            action: "Xác nhận kết quả kiểm chứng",
+            subject: order.id,
+            consequence: "Kết quả đối chiếu được lưu vào lịch sử đơn.",
+          })}
           submit={(form) => ({
             path: path + "/verify",
             data: { ...fields(form), sku: form.get("sku") },
           })}
         >
           <label>
-            SKU thực tế
+            Mã sản phẩm thực tế
             <Input name="sku" required maxLength={80} />
           </label>
           <DetailInputs />
@@ -233,6 +240,7 @@ function OrderCard({ order, customer }: { order: Order; customer: boolean }) {
       )}
       {canModify && customer && !pending && (
         <OperationForm
+          compact
           key={JSON.stringify([
             order.variant,
             order.quantity,
@@ -309,6 +317,7 @@ function OrderCard({ order, customer }: { order: Order; customer: boolean }) {
       )}
       {customer && order.status === "DELIVERED" && !order.receipt && (
         <OperationForm
+          compact
           label="Gửi kết quả nhận hàng"
           submit={(form) => ({
             path: path + "/receipt",
@@ -354,7 +363,7 @@ export function ReliabilityPage() {
     (order) => order.status,
   );
   if (orders.isPending) return <Loading />;
-  if (orders.isError)
+  if (!orders.data)
     return (
       <ErrorState
         detail="Không thể tải thông tin kiểm chứng."
@@ -363,11 +372,12 @@ export function ReliabilityPage() {
         }}
       />
     );
-  const visibleOrders = filter.shown.filter(
+  const visibleOrders = (selected ? orders.data : filter.shown).filter(
     (order) => !selected || order.id === selected,
   );
   return (
     <>
+      <RefreshWarning queries={[orders, sellers]} />
       <PageHeading
         title="Độ tin cậy đơn hàng"
         description={
@@ -380,7 +390,7 @@ export function ReliabilityPage() {
         <Card className="operation-card">
           <h2>Chất lượng nhà bán</h2>
           {sellers.isPending && <p role="status">Đang tải thống kê…</p>}
-          {sellers.isError && (
+          {sellers.isLoadingError && (
             <ErrorState
               detail="Không thể tải thống kê nhà bán."
               retry={() => {
@@ -403,7 +413,7 @@ export function ReliabilityPage() {
                   Tỷ lệ sai hoặc thiếu trên số phản hồi{" "}
                   <strong>
                     {seller.errorRate === null
-                      ? "Chưa có dữ liệu"
+                      ? "Chưa đủ dữ liệu"
                       : percent.format(seller.errorRate)}
                   </strong>
                 </p>
@@ -425,9 +435,37 @@ export function ReliabilityPage() {
         />
       )}
       {visibleOrders.length ? (
-        visibleOrders.map((order) => (
-          <OrderCard key={order.id} order={order} customer={customer} />
-        ))
+        selected ? (
+          visibleOrders.map((order) => (
+            <OrderCard key={order.id} order={order} customer={customer} />
+          ))
+        ) : (
+          <ResponsiveRecords
+            label="Đơn cần kiểm chứng"
+            headings={["Đơn cần kiểm chứng", "Trạng thái", "Thao tác"]}
+            rows={visibleOrders.map((order) => ({
+              id: order.id,
+              label: order.id,
+              status: (
+                <Status tone="neutral">
+                  {orderStatusLabels[order.status]}
+                </Status>
+              ),
+              link: (
+                <Link
+                  to={"?" + new URLSearchParams({ order: order.id })}
+                  aria-label={"Mở " + order.id}
+                >
+                  Mở chi tiết
+                </Link>
+              ),
+            }))}
+          >
+            {visibleOrders.map((order) => (
+              <OrderCard key={order.id} order={order} customer={customer} />
+            ))}
+          </ResponsiveRecords>
+        )
       ) : (
         <Empty
           title="Chưa có đơn hàng"

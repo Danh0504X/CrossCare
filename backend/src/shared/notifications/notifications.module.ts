@@ -1,10 +1,12 @@
 import {
+  BadRequestException,
   Controller,
   Get,
   Module,
   Param,
   Post,
   Req,
+  Query,
   UseGuards,
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
@@ -21,10 +23,44 @@ class NotificationsController {
 
   @Get()
   list(@Req() req: AuthenticatedRequest) {
+    return this.find(req.user.id, false, 0, 50);
+  }
+
+  @Get("inbox")
+  async inbox(
+    @Req() req: AuthenticatedRequest,
+    @Query("page") requestedPage = "1",
+    @Query("filter") filter = "all",
+  ) {
+    const page = Number(requestedPage);
+    const size = 15;
+    if (
+      !Number.isSafeInteger(page) ||
+      page < 1 ||
+      page > Math.floor(Number.MAX_SAFE_INTEGER / size) ||
+      (filter !== "all" && filter !== "unread")
+    )
+      throw new BadRequestException("Bộ lọc thông báo không hợp lệ.");
+    const rows = await this.find(
+      req.user.id,
+      filter === "unread",
+      (page - 1) * size,
+      size + 1,
+    );
+    return { items: rows.slice(0, size), hasNext: rows.length > size };
+  }
+
+  private find(
+    recipientId: string,
+    unread: boolean,
+    skip: number,
+    take: number,
+  ) {
     return this.db.serviceNotification.findMany({
-      where: { recipientId: req.user.id },
+      where: { recipientId, ...(unread ? { readAt: null } : {}) },
       orderBy: [{ createdAt: "desc" }, { id: "asc" }],
-      take: 50,
+      skip,
+      take,
       select: {
         id: true,
         orderId: true,

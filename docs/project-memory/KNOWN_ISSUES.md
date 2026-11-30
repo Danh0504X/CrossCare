@@ -1,5 +1,11 @@
 # Known Issues
 
+SESSION-034: ISS-14 đã xử lý với định dạng nhập `dd/mm/yyyy`. KI-012 đã có thao tác Reset từ cổng Admin. Đổi database hoạt động cần cập nhật `MONGO_URL` và khởi động lại. DEP-02 chờ xác minh trên hosting thật. KPI-02 và ACAD-01 ở ngoài phạm vi phiên.
+
+SESSION-033: Người dùng đã nghiệm thu 08-D. DEMO-03 đã có quy trình local tạo database mới từ snapshot và dữ liệu giao hàng nhất quán trên snapshot mới. Reset từ giao diện quản trị (KI-012/ISS-04) còn mở. ISS-14 và giới hạn KPI-02 tiếp tục được theo dõi.
+
+SESSION-032: UX-01 chờ nghiệm thu. ISS-14 vẫn phụ thuộc cách Edge và hệ điều hành hiển thị trường ngày. KPI-02 vẫn PARTIAL theo phạm vi demo. Các định nghĩa chờ đặc tả hoặc duyệt quy tắc đo được theo dõi trong Backlog. [Nhật ký](sessions/SESSION-032.md)
+
 SESSION-031: UX-01 vòng 1 xong; còn ISS-02, 14, 15 (form trong thẻ đơn), 16 (hộp xác nhận), 20, 21, 23. KPI-02 tạm dừng theo yêu cầu người dùng. Database demo cũ cần chạy lại `npm run demo:setup` để fixture có trường KPI.
 
 SESSION-030: KPI-02 đổi công thức RES01–03, REL01–03, TIM01–02, CS01 và biến nguồn SEC03/TIM03/TA03. Database demo tạo trước phiên này không được ghi lùi: RES01, TIM01, TIM02 hiển thị N/A cho đến khi có dữ liệu mới hoặc Reset Demo (DEMO-03). Đơn tạo ở Dữ liệu nền bắt buộc có tuyến. CS03 tạm dùng điểm hài lòng tổng thể vì bảng hỏi minh họa không có CS1–CS4. Quy tắc đo chi tiết chờ người dùng duyệt.
@@ -37,5 +43,5 @@ SESSION-018: TIM → CS gửi lời mời khi mốc giao thành công được g
 | KI-009 | Thấp               | OPEN       | npm ls đánh dấu effect 3.22.5, glob 14.0.6 và minimatch 11.0.9 ngoài dải khai báo của một số package cha. npm ci, audit và kiểm thử phát hành dùng đúng lockfile đã vá. Rà lại override với dependency hiện hành khi cập nhật.                                                                         |
 | KI-010 | Trung bình | FIXED | Thông báo nghiệp vụ có người nhận theo quyền và tổng số chưa đọc. Ảnh bằng chứng và quản trị tích hợp ở RES-02 và ADMIN-01. Xem SESSION-025. |
 | KI-011 | Thấp               | OPEN       | Build frontend trong Git Bash khiến MSYS đổi `VITE_API_URL=/api` thành đường dẫn ổ đĩa và giao diện không gọi được API. Build bằng PowerShell hoặc đặt `MSYS_NO_PATHCONV=1`. Backend giữ trang chính trong bộ nhớ nên cần khởi động lại sau khi build lại.                                                        |
-| KI-012 | Thấp               | OPEN       | Chưa có Reset Demo trong ứng dụng. Chuẩn bị bản phục hồi MongoDB riêng theo docs/operations/DEPLOYMENT.md. Xem BACKLOG DEMO-03.                                                                                                                                                                   |
+| KI-012 | Thấp               | FIXED      | Admin có thể tạo bản demo mới từ snapshot. Kích hoạt qua MONGO_URL và khởi động lại backend.                                                                                                                                                                   |
 | KI-013 | Thấp               | PARTIAL    | Đã thêm root `vercel.json` cho SPA, runbook Render/Vercel và lệnh cài/build/start. Backend local kết nối Atlas và health đạt; URI phải có database path (`/crosscare_demo`). Chưa deploy thử trên hosting thật; cần đặt `FRONTEND_ORIGIN` khớp origin Vercel và kiểm thử health/đăng nhập hai origin. |

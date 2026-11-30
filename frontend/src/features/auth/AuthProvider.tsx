@@ -41,7 +41,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         token,
         user: token ? me.data : undefined,
         pending: Boolean(token) && (me.isPending || unauthorized),
-        error: Boolean(token && me.isError && !unauthorized),
+        error: Boolean(token && me.isError && !me.data && !unauthorized),
+        refreshing: me.isFetching,
+        refreshFailed: me.isRefetchError && !unauthorized,
         retry: () => {
           void me.refetch();
         },

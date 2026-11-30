@@ -44,6 +44,7 @@ export type QueryOptions = {
   orderBy?: Row | Row[];
   distinct?: string[];
   take?: number;
+  skip?: number;
 };
 type Related<T, S> = T extends (infer U)[]
   ? Related<U, S>[]
@@ -385,6 +386,7 @@ export class RepositorySet {
       .select(projection)
       .session(this.session ?? null)
       .lean();
+    if (args.skip !== undefined && !args.distinct) query.skip(args.skip);
     if (args.take !== undefined && !args.distinct) query.limit(args.take);
     let rows: Row[] = await query.exec();
     if (args.distinct) {
@@ -396,6 +398,7 @@ export class RepositorySet {
         return true;
       });
     }
+    if (args.skip !== undefined && args.distinct) rows = rows.slice(args.skip);
     if (args.take !== undefined) rows = rows.slice(0, args.take);
     const output: Row[] = [];
     for (const row of rows)

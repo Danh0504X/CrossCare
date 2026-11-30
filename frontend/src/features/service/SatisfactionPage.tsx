@@ -1,8 +1,8 @@
 import { Link, useSearchParams } from "react-router-dom";
 import { PageHeading } from "@/layouts/PortalChrome";
-import { Empty, ErrorState, Loading } from "@/components/State";
+import { Empty, ErrorState, Loading, RefreshWarning } from "@/components/State";
 import { Input, Select } from "@/components/ui/controls";
-import { Card, Table } from "@/components/ui/surfaces";
+import { Card, Status, Table } from "@/components/ui/surfaces";
 import { isOperator, useAuth } from "@/features/auth/auth";
 import {
   dateLabel,
@@ -11,6 +11,11 @@ import {
   useOperationQuery,
 } from "./operations";
 
+const submittedAt = new Intl.DateTimeFormat("vi-VN", {
+  dateStyle: "short",
+  timeStyle: "short",
+  timeZone: "Asia/Ho_Chi_Minh",
+});
 const kinds = {
   PURCHASE: "Sau mua",
   SUPPORT: "Sau hỗ trợ",
@@ -39,7 +44,7 @@ type SurveyData = {
   questionnaire: Questionnaire;
   questions: Question[];
   orders: { id: string; status: string }[];
-  tickets: { id: string; subject: string }[];
+  tickets: { id: string; subject: string; orderId: string }[];
   responses: {
     id: string;
     kind: Kind;
@@ -48,6 +53,7 @@ type SurveyData = {
     satisfaction: number;
     effort: number | null;
     createdAt: string;
+    questionnaireVersion: string | null;
   }[];
 };
 type Summary = {
@@ -272,17 +278,38 @@ function CustomerSurveys({ data }: { data: SurveyData }) {
         <Card className="operation-card">
           <h2>Lịch sử đánh giá</h2>
           <ul className="operation-list">
-            {data.responses.map((row) => (
-              <li key={row.id}>
-                <strong>
-                  {kinds[row.kind]} · {row.satisfaction}/5
-                </strong>
-                <small>
-                  {row.orderId ?? ""} {dateLabel(row.createdAt)}
-                </small>
-                {row.effort != null && <p>Mức độ dễ xử lý {row.effort}/5</p>}
-              </li>
-            ))}
+            {data.responses.map((row) => {
+              const ticket = data.tickets.find(
+                (entry) => entry.id === row.ticketId,
+              );
+              const orderId = row.orderId ?? ticket?.orderId;
+              return (
+                <li key={row.id}>
+                  <div className="operation-heading">
+                    <strong>{kinds[row.kind]}</strong>
+                    <Status tone="positive">Đã gửi</Status>
+                  </div>
+                  <p>
+                    {orderId && <>Đơn {orderId} · </>}
+                    <time dateTime={row.createdAt}>
+                      {submittedAt.format(new Date(row.createdAt))}
+                    </time>
+                  </p>
+                  {row.ticketId && (
+                    <p>
+                      Hồ sơ {row.ticketId}
+                      {ticket && " · " + ticket.subject}
+                    </p>
+                  )}
+                  <p>Điểm hài lòng {row.satisfaction}/5</p>
+                  {row.effort != null && <p>Mức độ dễ xử lý {row.effort}/5</p>}
+                  <small>
+                    Phiên bản bảng hỏi{" "}
+                    {row.questionnaireVersion ?? "Chưa đủ dữ liệu"}
+                  </small>
+                </li>
+              );
+            })}
           </ul>
         </Card>
       )}
@@ -291,7 +318,7 @@ function CustomerSurveys({ data }: { data: SurveyData }) {
 }
 
 const score = (value: number | null) =>
-  value === null ? "Chưa có dữ liệu" : value.toFixed(2);
+  value === null ? "Chưa đủ dữ liệu" : value.toFixed(2);
 const percent = new Intl.NumberFormat("vi-VN", {
   style: "percent",
   maximumFractionDigits: 1,
@@ -311,14 +338,15 @@ function BusinessSummary({ data }: { data: Summary }) {
           Hài lòng trung bình <strong>{score(data.satisfactionMean)}</strong>
         </p>
         <p>
-          CSAT{" "}
+          Tỷ lệ hài lòng (CSAT){" "}
           <strong>
-            {data.csat == null ? "Chưa có dữ liệu" : percent.format(data.csat)}
+            {data.csat == null ? "Chưa đủ dữ liệu" : percent.format(data.csat)}
           </strong>{" "}
           · {data.csatCount} phản hồi
         </p>
         <p>
-          CES <strong>{score(data.ces)}</strong> · {data.cesCount} phản hồi
+          Điểm dễ thực hiện (CES) <strong>{score(data.ces)}</strong> ·{" "}
+          {data.cesCount} phản hồi
         </p>
         <p>
           Hài lòng tổng thể <strong>{score(data.overall)}</strong> ·{" "}
@@ -518,7 +546,7 @@ export function SatisfactionPage() {
     ...(customer ? [surveys] : manager ? [summary] : []),
   ];
   if (queries.some((query) => query.isPending)) return <Loading />;
-  if (queries.some((query) => query.isError))
+  if (queries.some((query) => query.isLoadingError))
     return (
       <ErrorState
         detail="Không thể tải dữ liệu đánh giá."
@@ -536,6 +564,7 @@ export function SatisfactionPage() {
       : feedback.data;
   return (
     <>
+      <RefreshWarning queries={queries} />
       <PageHeading
         title="Đánh giá dịch vụ"
         description={

@@ -19,7 +19,9 @@
     "test:release": "node scripts/verify-release.mjs",
     "ui:capture": "node scripts/capture-ui.mjs",
     "mongo:local": "node scripts/start-local-mongo.mjs",
-    "demo:setup": "node scripts/setup-demo.mjs"
+    "demo:setup": "node scripts/setup-demo.mjs",
+    "demo:snapshot": "node scripts/demo-snapshot.mjs snapshot",
+    "demo:reset": "node scripts/demo-snapshot.mjs reset"
   },
   "devDependencies": {
     "eslint": "^9.39.0",

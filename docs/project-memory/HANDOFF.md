@@ -1,5 +1,17 @@
 # Handoff · SESSION-011
 
+## Phase 08-E · SESSION-034
+
+Admin có thể tạo bản demo riêng từ snapshot đã cấu hình. Việc kích hoạt bản demo vẫn do quản trị viên môi trường chọn qua `MONGO_URL`. Ô nhập ngày dùng định dạng Việt Nam. [Cấu hình Render/Vercel](../operations/DEPLOYMENT.md#tách-frontend-vercel-và-backend-render) · [Nhật ký](sessions/SESSION-034.md)
+
+## Phase 08-E · SESSION-033
+
+Người dùng nghiệm thu 08-D và xác nhận chuyển sang 08-E. Bắt đầu DEMO-03 bằng quy trình snapshot và tạo bản demo mới trên replica set local. Đổi URI của backend thủ công sau khi đối chiếu bản mới. [Hướng dẫn](../operations/DEPLOYMENT.md#reset-demo-local-từ-snapshot) · [Nhật ký](sessions/SESSION-033.md)
+
+## Phase 08-D · SESSION-032
+
+Review vòng 2 và bằng chứng trước khi nghiệm thu UX-01. Phân trang thông báo phía máy chủ tiếp tục lọc theo người nhận. Liên kết thông báo dùng bộ lọc hồ sơ trong module có sẵn. Phiên kiểm thử dùng database tạm riêng. [Nhật ký](sessions/SESSION-032.md) · [Bằng chứng](../phase-008/evidence/session-032/)
+
 ## Phase 08-D · SESSION-031
 
 Người dùng tạm dừng phát triển sâu KPI (chỉ cần dùng được cho demo) và chuyển sang UX-01. Vòng 1 đã có Tổng quan theo vai trò, khung điều hướng/header mới, bộ lọc TIM/REL/RES, bảng KPI gọn và phản hồi thao tác. Dùng `npm run ui:capture` để chụp trước/sau. Tiếp theo trong UX-01: form trong thẻ đơn đang xử lý (ISS-15), hộp xác nhận (ISS-16), trung tâm thông báo, giữ dữ liệu khi mất kết nối (ISS-20), lịch sử khảo sát (ISS-21), thuật ngữ (ISS-23). Database demo cũ: chạy lại `npm run demo:setup` để điền trường KPI cho fixture. [Nhật ký](sessions/SESSION-031.md)

@@ -47,7 +47,7 @@ export const unitLabel: Record<KpiUnit, string> = {
 };
 
 export function display(value: number | null, unit: KpiUnit) {
-  if (value === null) return "–";
+  if (value === null) return "Chưa đủ dữ liệu";
   if (unit === "percent") return percent.format(value);
   if (unit === "vnd") return moneyLabel(value);
   return decimals.format(value) + " " + unitLabel[unit];

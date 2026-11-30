@@ -142,6 +142,48 @@ async function seedDemo() {
           },
         ],
       });
+      for (const [orderId, sku, checkedAt, deliveredAt] of [
+        [
+          "CC-1002",
+          "CASE",
+          new Date("2026-11-25T04:00:00Z"),
+          new Date("2026-11-27T00:00:00Z"),
+        ],
+        ["DEMO-701", "BAG", date(24), date(26)],
+        ["DEMO-702", "BAG", date(24), date(28)],
+      ] as const) {
+        const details = await tx.order.findFirst({
+          where: { id: orderId, status: "DELIVERED" },
+          select: { variant: true, quantity: true, recipientRef: true },
+        });
+        if (!details) continue;
+        await tx.orderVerification.upsert({
+          where: { orderId },
+          create: {
+            orderId,
+            sku,
+            checkedAt,
+            matches: true,
+            variant: details.variant ?? "",
+            quantity: details.quantity,
+            recipientRef: details.recipientRef ?? "",
+          },
+          update: {},
+        });
+        const delivered = await tx.shipmentEvent.findFirst({
+          where: { orderId, status: "DELIVERED" },
+          select: { id: true },
+        });
+        if (!delivered)
+          await tx.shipmentEvent.create({
+            data: {
+              orderId,
+              status: "DELIVERED",
+              detail: "Giao hàng mô phỏng",
+              occurredAt: deliveredAt,
+            },
+          });
+      }
       await tx.orderReceipt.createMany({
         data: [
           {

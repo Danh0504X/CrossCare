@@ -5,6 +5,7 @@ import {
   OnModuleInit,
 } from "@nestjs/common";
 import mongoose, { type Connection } from "mongoose";
+import { restoreDemoSnapshot, snapshotName } from "./demo-snapshot";
 import { mongoUrl } from "../config/environment";
 import { registerModels, RepositorySet } from "./repository";
 
@@ -60,6 +61,19 @@ export class Database implements OnModuleInit, OnModuleDestroy {
       await this.connection.close();
       throw error;
     }
+  }
+
+  demoSnapshot() {
+    const snapshot = process.env.DEMO_SNAPSHOT_DB;
+    return snapshot &&
+      snapshotName.test(snapshot) &&
+      /^crosscare_demo(?:_run_[0-9a-f]{16})?$/.test(this.connection.name)
+      ? snapshot
+      : null;
+  }
+
+  restoreDemo(snapshot: string) {
+    return restoreDemoSnapshot(this.connection.getClient(), snapshot);
   }
 
   async ping() {

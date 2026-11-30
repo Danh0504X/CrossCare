@@ -1879,6 +1879,26 @@ test("notification unread count includes entries beyond the latest 50 and read-a
   expect(await count(other)).toEqual({ count: 55 });
   const recent = await getJson("notifications", other);
   expect(recent).toHaveLength(50);
+  const pages = await Promise.all(
+    [1, 2, 3, 4].map((page) =>
+      getJson("notifications/inbox?filter=unread&page=" + page, other),
+    ),
+  );
+  expect(pages.map(({ items }) => items.length)).toEqual([15, 15, 15, 10]);
+  expect(pages.map(({ hasNext }) => hasNext)).toEqual([
+    true,
+    true,
+    true,
+    false,
+  ]);
+  const ids = pages.flatMap(({ items }) => items.map(({ id }) => id));
+  expect(new Set(ids).size).toBe(55);
+  const managerInbox = await getJson("notifications/inbox", manager);
+  expect(managerInbox.items.some(({ id }) => ids.includes(id))).toBe(false);
+  expect(
+    (await authenticated("notifications/inbox?page=-1", other)).status,
+  ).toBe(400);
+
   expect(
     (await post(`notifications/${recent[0].id}/read`, manager)).status,
   ).toBe(201);

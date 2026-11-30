@@ -269,3 +269,30 @@ Từ Phase 08-B, mã KPI có dạng `KPI_<module><số>` để tách khỏi mã 
 | Vận hành và dữ liệu    | 6        | 1       | 1               | 1       |
 
 KPI được ghi VERIFIED về mặt tính toán trên dữ liệu demo. Tính phù hợp học thuật của định nghĩa KPI và bảng hỏi được xử lý riêng tại [ACADEMIC_ALIGNMENT](ACADEMIC_ALIGNMENT.md).
+
+
+## Phase 08-D vòng 2 · SESSION-032
+
+| Hạng mục | Triển khai | Bằng chứng |
+| --- | --- | --- |
+| UX-01 / ISS-15 | Bảng desktop và thẻ mobile cho TIM, REL, RES. Form mở theo thao tác và đóng sau khi ghi thành công. | Bản chụp trước/sau và Release Edge. |
+| UX-01 / ISS-16 | Hộp xác nhận mô tả thao tác, đối tượng và hệ quả. Một thao tác ghi đang xử lý có khóa gửi lặp. | Release Edge kiểm tra hủy, giữ dữ liệu và gửi lặp. |
+| UX-01 / NOTI-02 / ISS-02 | Dropdown, trung tâm thông báo, phân trang và lọc theo người nhận. Liên kết đi qua định tuyến và quyền của hồ sơ đích. | Jest kiểm tra phạm vi và phân trang. Release Edge kiểm tra đánh dấu và đi đến hồ sơ. |
+| UX-01 / ISS-20 | Hiển thị dữ liệu cache và cảnh báo khi làm mới thất bại. Lỗi tải ban đầu có nút thử lại. | Release Edge mô phỏng lỗi truy vấn và lỗi ghi. |
+| UX-01 / ISS-21 | Lịch sử khảo sát ghi mã đơn, hồ sơ hỗ trợ liên quan, loại, thời điểm, trạng thái, điểm và phiên bản. | Bản chụp lịch sử khảo sát và Release Edge. |
+| UX-01 / ISS-23 | Việt hóa nhãn nghiệp vụ, giải thích CSAT, CES và hiển thị Chưa đủ dữ liệu. | Bản chụp trước/sau. |
+
+Kết quả thực chạy và giới hạn nghiệm thu ghi trong [SESSION-032](../project-memory/sessions/SESSION-032.md).
+
+
+## Phase 08-E · SESSION-033
+
+- DEMO-01 / ISS-04 PARTIAL. Lệnh `demo:reset` tạo bản MongoDB local mới từ snapshot đã hoàn tất, gồm dữ liệu và chỉ mục. Reset tại cổng quản trị còn mở.
+- DEMO-02 / ISS-11. Snapshot mới có kiểm chứng trước khi giao và mốc giao khớp thời điểm hoàn tất trên cả ba đơn đã giao. Đối chiếu trực tiếp hai lần phục hồi trong [SESSION-033](../project-memory/sessions/SESSION-033.md).
+
+
+## Phase 08-E · SESSION-034
+
+- DEMO-01 / ISS-04. Admin mở Reset Demo từ Dữ liệu nền, xác nhận và nhận tên database mới từ snapshot được cấu hình. Đổi kết nối hoạt động qua cấu hình môi trường.
+- ISS-14. Ô nhập ngày dùng kiểu ngày/tháng/năm và kiểm tra lịch. Dữ liệu gửi tiếp tục dùng ISO.
+- DEP-02. Đã bàn giao cấu hình Node 24, workspace build, URL API và CORS. Kiểm tra hosting thật còn mở.

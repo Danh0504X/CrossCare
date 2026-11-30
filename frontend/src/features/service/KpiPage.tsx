@@ -9,8 +9,14 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Empty, ErrorState, Loading } from "@/components/State";
-import { Button, Input, Select } from "@/components/ui/controls";
+import { Empty, ErrorState, Loading, RefreshWarning } from "@/components/State";
+import {
+  Button,
+  DateInput,
+  Input,
+  Select,
+  isoDate,
+} from "@/components/ui/controls";
 import { Card, Status, Table } from "@/components/ui/surfaces";
 import { useAuth } from "@/features/auth/auth";
 import { dateLabel, OperationForm, useOperationQuery } from "./operations";
@@ -162,7 +168,10 @@ function Results({ metrics }: { metrics: Metric[] }) {
               <tr key={metric.id}>
                 <th scope="row" className="kpi-name">
                   <span>
-                    {metric.id} · {metric.label}
+                    {metric.id} ·{" "}
+                    {metric.label === "CES"
+                      ? "Điểm dễ thực hiện (CES)"
+                      : metric.label}
                   </span>
                   <details className="kpi-formula">
                     <summary>Công thức</summary>
@@ -358,7 +367,7 @@ export function KpiPage() {
     const data = new FormData(event.currentTarget);
     const query = new URLSearchParams();
     for (const key of ["from", "to"]) {
-      const value = data.get(key);
+      const value = isoDate(data.get(key));
       if (value) query.set(key, String(value));
     }
     setPeriod(query.size ? "?" + query.toString() : "");
@@ -398,11 +407,11 @@ export function KpiPage() {
         <form className="operation-form" onSubmit={apply}>
           <label>
             Từ ngày
-            <Input name="from" type="date" />
+            <DateInput name="from" />
           </label>
           <label>
             Đến ngày
-            <Input name="to" type="date" />
+            <DateInput name="to" />
           </label>
           <label>
             Module
@@ -431,7 +440,8 @@ export function KpiPage() {
         </form>
       </Card>
       {report.isPending && <Loading />}
-      {report.isError && (
+      <RefreshWarning queries={[report]} />
+      {report.isLoadingError && (
         <ErrorState
           detail={report.error.message}
           retry={() => {

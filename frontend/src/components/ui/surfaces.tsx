@@ -57,3 +57,43 @@ export function Dialog({
     </DialogPrimitive.Root>
   );
 }
+
+export function ResponsiveRecords({
+  label,
+  headings,
+  rows,
+  children,
+}: {
+  label: string;
+  headings: string[];
+  rows: { id: string; label: string; status: ReactNode; link: ReactNode }[];
+  children: ReactNode;
+}) {
+  return (
+    <>
+      <Card className="record-table">
+        <Table aria-label={label}>
+          <thead>
+            <tr>
+              {headings.map((heading) => (
+                <th scope="col" key={heading}>
+                  {heading}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.id}>
+                <th scope="row">{row.label}</th>
+                <td>{row.status}</td>
+                <td>{row.link}</td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      </Card>
+      <div className="record-cards">{children}</div>
+    </>
+  );
+}

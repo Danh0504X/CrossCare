@@ -1,0 +1,922 @@
+[
+  {
+    "file": "desktop-admin-login.png",
+    "role": "admin",
+    "route": "/login",
+    "viewport": {
+      "width": 1440,
+      "height": 860
+    },
+    "state": "Đăng nhập"
+  },
+  {
+    "file": "desktop-admin-overview.png",
+    "role": "admin",
+    "route": "/business",
+    "viewport": {
+      "width": 1440,
+      "height": 860
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "desktop-admin-orders.png",
+    "role": "admin",
+    "route": "/business/orders",
+    "viewport": {
+      "width": 1440,
+      "height": 860
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "desktop-admin-admin-users.png",
+    "role": "admin",
+    "route": "/business/admin/users",
+    "viewport": {
+      "width": 1440,
+      "height": 860
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "desktop-admin-admin-data.png",
+    "role": "admin",
+    "route": "/business/admin/data",
+    "viewport": {
+      "width": 1440,
+      "height": 860
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "desktop-admin-kpi.png",
+    "role": "admin",
+    "route": "/business/kpi",
+    "viewport": {
+      "width": 1440,
+      "height": 860
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "desktop-admin-res.png",
+    "role": "admin",
+    "route": "/business/res",
+    "viewport": {
+      "width": 1440,
+      "height": 860
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "desktop-admin-cs.png",
+    "role": "admin",
+    "route": "/business/cs",
+    "viewport": {
+      "width": 1440,
+      "height": 860
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "desktop-admin-notifications.png",
+    "role": "admin",
+    "route": "/business/notifications",
+    "viewport": {
+      "width": 1440,
+      "height": 860
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "desktop-admin-notice-popup.png",
+    "role": "admin",
+    "route": "/business",
+    "viewport": {
+      "width": 1440,
+      "height": 860
+    },
+    "state": "Thông báo gần đây đang mở"
+  },
+  {
+    "file": "mobile-admin-login.png",
+    "role": "admin",
+    "route": "/login",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "state": "Đăng nhập"
+  },
+  {
+    "file": "mobile-admin-overview.png",
+    "role": "admin",
+    "route": "/business",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "mobile-admin-orders.png",
+    "role": "admin",
+    "route": "/business/orders",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "mobile-admin-admin-users.png",
+    "role": "admin",
+    "route": "/business/admin/users",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "mobile-admin-admin-data.png",
+    "role": "admin",
+    "route": "/business/admin/data",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "mobile-admin-kpi.png",
+    "role": "admin",
+    "route": "/business/kpi",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "mobile-admin-res.png",
+    "role": "admin",
+    "route": "/business/res",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "mobile-admin-cs.png",
+    "role": "admin",
+    "route": "/business/cs",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "mobile-admin-notifications.png",
+    "role": "admin",
+    "route": "/business/notifications",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "mobile-admin-notice-popup.png",
+    "role": "admin",
+    "route": "/business",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "state": "Thông báo gần đây đang mở"
+  },
+  {
+    "file": "desktop-manager-login.png",
+    "role": "manager",
+    "route": "/login",
+    "viewport": {
+      "width": 1440,
+      "height": 860
+    },
+    "state": "Đăng nhập"
+  },
+  {
+    "file": "desktop-manager-overview.png",
+    "role": "manager",
+    "route": "/business",
+    "viewport": {
+      "width": 1440,
+      "height": 860
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "desktop-manager-orders.png",
+    "role": "manager",
+    "route": "/business/orders",
+    "viewport": {
+      "width": 1440,
+      "height": 860
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "desktop-manager-kpi.png",
+    "role": "manager",
+    "route": "/business/kpi",
+    "viewport": {
+      "width": 1440,
+      "height": 860
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "desktop-manager-res.png",
+    "role": "manager",
+    "route": "/business/res",
+    "viewport": {
+      "width": 1440,
+      "height": 860
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "desktop-manager-rel.png",
+    "role": "manager",
+    "route": "/business/rel",
+    "viewport": {
+      "width": 1440,
+      "height": 860
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "desktop-manager-sec.png",
+    "role": "manager",
+    "route": "/business/sec",
+    "viewport": {
+      "width": 1440,
+      "height": 860
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "desktop-manager-tim.png",
+    "role": "manager",
+    "route": "/business/tim",
+    "viewport": {
+      "width": 1440,
+      "height": 860
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "desktop-manager-ta.png",
+    "role": "manager",
+    "route": "/business/ta",
+    "viewport": {
+      "width": 1440,
+      "height": 860
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "desktop-manager-cs.png",
+    "role": "manager",
+    "route": "/business/cs",
+    "viewport": {
+      "width": 1440,
+      "height": 860
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "desktop-manager-notifications.png",
+    "role": "manager",
+    "route": "/business/notifications",
+    "viewport": {
+      "width": 1440,
+      "height": 860
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "desktop-manager-notice-popup.png",
+    "role": "manager",
+    "route": "/business",
+    "viewport": {
+      "width": 1440,
+      "height": 860
+    },
+    "state": "Thông báo gần đây đang mở"
+  },
+  {
+    "file": "mobile-manager-login.png",
+    "role": "manager",
+    "route": "/login",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "state": "Đăng nhập"
+  },
+  {
+    "file": "mobile-manager-overview.png",
+    "role": "manager",
+    "route": "/business",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "mobile-manager-orders.png",
+    "role": "manager",
+    "route": "/business/orders",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "mobile-manager-kpi.png",
+    "role": "manager",
+    "route": "/business/kpi",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "mobile-manager-res.png",
+    "role": "manager",
+    "route": "/business/res",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "mobile-manager-rel.png",
+    "role": "manager",
+    "route": "/business/rel",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "mobile-manager-sec.png",
+    "role": "manager",
+    "route": "/business/sec",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "mobile-manager-tim.png",
+    "role": "manager",
+    "route": "/business/tim",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "mobile-manager-ta.png",
+    "role": "manager",
+    "route": "/business/ta",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "mobile-manager-cs.png",
+    "role": "manager",
+    "route": "/business/cs",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "mobile-manager-notifications.png",
+    "role": "manager",
+    "route": "/business/notifications",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "mobile-manager-notice-popup.png",
+    "role": "manager",
+    "route": "/business",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "state": "Thông báo gần đây đang mở"
+  },
+  {
+    "file": "desktop-support-login.png",
+    "role": "support",
+    "route": "/login",
+    "viewport": {
+      "width": 1440,
+      "height": 860
+    },
+    "state": "Đăng nhập"
+  },
+  {
+    "file": "desktop-support-overview.png",
+    "role": "support",
+    "route": "/business",
+    "viewport": {
+      "width": 1440,
+      "height": 860
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "desktop-support-res.png",
+    "role": "support",
+    "route": "/business/res",
+    "viewport": {
+      "width": 1440,
+      "height": 860
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "desktop-support-rel.png",
+    "role": "support",
+    "route": "/business/rel",
+    "viewport": {
+      "width": 1440,
+      "height": 860
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "desktop-support-tim.png",
+    "role": "support",
+    "route": "/business/tim",
+    "viewport": {
+      "width": 1440,
+      "height": 860
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "desktop-support-cs.png",
+    "role": "support",
+    "route": "/business/cs",
+    "viewport": {
+      "width": 1440,
+      "height": 860
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "desktop-support-notifications.png",
+    "role": "support",
+    "route": "/business/notifications",
+    "viewport": {
+      "width": 1440,
+      "height": 860
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "desktop-support-notice-popup.png",
+    "role": "support",
+    "route": "/business",
+    "viewport": {
+      "width": 1440,
+      "height": 860
+    },
+    "state": "Thông báo gần đây đang mở"
+  },
+  {
+    "file": "mobile-support-login.png",
+    "role": "support",
+    "route": "/login",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "state": "Đăng nhập"
+  },
+  {
+    "file": "mobile-support-overview.png",
+    "role": "support",
+    "route": "/business",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "mobile-support-res.png",
+    "role": "support",
+    "route": "/business/res",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "mobile-support-rel.png",
+    "role": "support",
+    "route": "/business/rel",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "mobile-support-tim.png",
+    "role": "support",
+    "route": "/business/tim",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "mobile-support-cs.png",
+    "role": "support",
+    "route": "/business/cs",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "mobile-support-notifications.png",
+    "role": "support",
+    "route": "/business/notifications",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "mobile-support-notice-popup.png",
+    "role": "support",
+    "route": "/business",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "state": "Thông báo gần đây đang mở"
+  },
+  {
+    "file": "desktop-logistics-login.png",
+    "role": "logistics",
+    "route": "/login",
+    "viewport": {
+      "width": 1440,
+      "height": 860
+    },
+    "state": "Đăng nhập"
+  },
+  {
+    "file": "desktop-logistics-overview.png",
+    "role": "logistics",
+    "route": "/business",
+    "viewport": {
+      "width": 1440,
+      "height": 860
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "desktop-logistics-tim.png",
+    "role": "logistics",
+    "route": "/business/tim",
+    "viewport": {
+      "width": 1440,
+      "height": 860
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "desktop-logistics-notifications.png",
+    "role": "logistics",
+    "route": "/business/notifications",
+    "viewport": {
+      "width": 1440,
+      "height": 860
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "desktop-logistics-notice-popup.png",
+    "role": "logistics",
+    "route": "/business",
+    "viewport": {
+      "width": 1440,
+      "height": 860
+    },
+    "state": "Thông báo gần đây đang mở"
+  },
+  {
+    "file": "mobile-logistics-login.png",
+    "role": "logistics",
+    "route": "/login",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "state": "Đăng nhập"
+  },
+  {
+    "file": "mobile-logistics-overview.png",
+    "role": "logistics",
+    "route": "/business",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "mobile-logistics-tim.png",
+    "role": "logistics",
+    "route": "/business/tim",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "mobile-logistics-notifications.png",
+    "role": "logistics",
+    "route": "/business/notifications",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "mobile-logistics-notice-popup.png",
+    "role": "logistics",
+    "route": "/business",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "state": "Thông báo gần đây đang mở"
+  },
+  {
+    "file": "desktop-customer-login.png",
+    "role": "customer",
+    "route": "/login",
+    "viewport": {
+      "width": 1440,
+      "height": 860
+    },
+    "state": "Đăng nhập"
+  },
+  {
+    "file": "desktop-customer-overview.png",
+    "role": "customer",
+    "route": "/customer",
+    "viewport": {
+      "width": 1440,
+      "height": 860
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "desktop-customer-orders.png",
+    "role": "customer",
+    "route": "/customer/orders",
+    "viewport": {
+      "width": 1440,
+      "height": 860
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "desktop-customer-res.png",
+    "role": "customer",
+    "route": "/customer/res",
+    "viewport": {
+      "width": 1440,
+      "height": 860
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "desktop-customer-rel.png",
+    "role": "customer",
+    "route": "/customer/rel",
+    "viewport": {
+      "width": 1440,
+      "height": 860
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "desktop-customer-sec.png",
+    "role": "customer",
+    "route": "/customer/sec",
+    "viewport": {
+      "width": 1440,
+      "height": 860
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "desktop-customer-tim.png",
+    "role": "customer",
+    "route": "/customer/tim",
+    "viewport": {
+      "width": 1440,
+      "height": 860
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "desktop-customer-ta.png",
+    "role": "customer",
+    "route": "/customer/ta",
+    "viewport": {
+      "width": 1440,
+      "height": 860
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "desktop-customer-cs.png",
+    "role": "customer",
+    "route": "/customer/cs",
+    "viewport": {
+      "width": 1440,
+      "height": 860
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "desktop-customer-notifications.png",
+    "role": "customer",
+    "route": "/customer/notifications",
+    "viewport": {
+      "width": 1440,
+      "height": 860
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "desktop-customer-notice-popup.png",
+    "role": "customer",
+    "route": "/customer",
+    "viewport": {
+      "width": 1440,
+      "height": 860
+    },
+    "state": "Thông báo gần đây đang mở"
+  },
+  {
+    "file": "mobile-customer-login.png",
+    "role": "customer",
+    "route": "/login",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "state": "Đăng nhập"
+  },
+  {
+    "file": "mobile-customer-overview.png",
+    "role": "customer",
+    "route": "/customer",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "mobile-customer-orders.png",
+    "role": "customer",
+    "route": "/customer/orders",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "mobile-customer-res.png",
+    "role": "customer",
+    "route": "/customer/res",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "mobile-customer-rel.png",
+    "role": "customer",
+    "route": "/customer/rel",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "mobile-customer-sec.png",
+    "role": "customer",
+    "route": "/customer/sec",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "mobile-customer-tim.png",
+    "role": "customer",
+    "route": "/customer/tim",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "mobile-customer-ta.png",
+    "role": "customer",
+    "route": "/customer/ta",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "mobile-customer-cs.png",
+    "role": "customer",
+    "route": "/customer/cs",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "mobile-customer-notifications.png",
+    "role": "customer",
+    "route": "/customer/notifications",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "state": "Đã tải"
+  },
+  {
+    "file": "mobile-customer-notice-popup.png",
+    "role": "customer",
+    "route": "/customer",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "state": "Thông báo gần đây đang mở"
+  }
+]

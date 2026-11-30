@@ -29,7 +29,7 @@ export const modules = [
     path: "tim",
     code: "TIM",
     title: "Vận chuyển",
-    businessHint: "Hành trình, ETA và điều phối giao nhận",
+    businessHint: "Hành trình, thời gian giao dự kiến và điều phối giao nhận",
     customerHint: "Theo dõi hành trình và đổi phương thức giao",
     businessRoles: ["MANAGER", "SUPPORT_STAFF", "LOGISTICS_PARTNER"],
   },

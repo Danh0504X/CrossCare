@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { PageHeading } from "@/layouts/PortalChrome";
-import { Empty, ErrorState, Loading } from "@/components/State";
+import { Empty, ErrorState, Loading, RefreshWarning } from "@/components/State";
 import { Input, Select } from "@/components/ui/controls";
 import { Card } from "@/components/ui/surfaces";
 import {
@@ -18,6 +18,24 @@ function AccountForm({ account }: { account?: Account }) {
   return (
     <OperationForm
       label={account ? "Lưu tài khoản" : "Tạo tài khoản"}
+      confirm={(form) => {
+        if (!account || ownAccount) return;
+        const role = form.get("role") as Account["role"];
+        const changedRole = role !== account.role;
+        const disabled = account.isActive && form.get("status") === "disabled";
+        if (!changedRole && !disabled) return;
+        return {
+          action: disabled ? "Vô hiệu hóa tài khoản" : "Thay đổi vai trò",
+          subject: account.email,
+          consequence: [
+            disabled && "Tài khoản sẽ mất quyền truy cập hệ thống.",
+            changedRole &&
+              "Quyền truy cập sẽ chuyển sang vai trò " + roleLabels[role] + ".",
+          ]
+            .filter(Boolean)
+            .join(" "),
+        };
+      }}
       submit={(form) => ({
         path: account ? `/admin/users/${account.id}` : "/admin/users",
         data: {
@@ -98,7 +116,7 @@ export function AdminUsers() {
   const [role, setRole] = useState("");
   const [status, setStatus] = useState("");
   if (accounts.isPending) return <Loading />;
-  if (accounts.isError)
+  if (!accounts.data)
     return (
       <ErrorState
         detail="Không thể tải tài khoản."
@@ -116,6 +134,7 @@ export function AdminUsers() {
   );
   return (
     <>
+      <RefreshWarning queries={[accounts]} />
       <PageHeading
         title="Quản lý tài khoản"
         description="Tạo tài khoản, đổi vai trò và kích hoạt hoặc vô hiệu hóa. Tài khoản có dữ liệu nghiệp vụ được giữ lại."

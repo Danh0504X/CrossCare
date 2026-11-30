@@ -19,6 +19,8 @@ import { BusinessLayout } from "@/layouts/business/BusinessLayout";
 import { CustomerLayout } from "@/layouts/customer/CustomerLayout";
 import { modules, seesModule } from "./modules";
 
+import { NotificationCenter } from "@/features/service/Notifications";
+
 const KpiPage = lazy(() =>
   import("@/features/service/KpiPage").then((module) => ({
     default: module.KpiPage,
@@ -130,6 +132,7 @@ export function AppRoutes() {
             }
           >
             <Route index element={<Dashboard />} />
+            <Route path="notifications" element={<NotificationCenter />} />
             {portal === "business" && (
               <Route
                 path="admin/users"

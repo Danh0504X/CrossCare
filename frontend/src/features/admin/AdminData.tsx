@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { PageHeading } from "@/layouts/PortalChrome";
 import { Link } from "react-router-dom";
-import { Empty, ErrorState, Loading } from "@/components/State";
-import { Button, Input, Select } from "@/components/ui/controls";
+import { Empty, ErrorState, Loading, RefreshWarning } from "@/components/State";
+import { Button, DateInput, Input, Select } from "@/components/ui/controls";
 import { Card } from "@/components/ui/surfaces";
 import {
   OperationForm,
@@ -81,6 +81,7 @@ const sections = [
   ["customers", "Khách hàng"],
   ["logistics", "Đối tác vận chuyển"],
   ["shipping", "Phương thức giao nhận"],
+  ["demo", "Reset Demo"],
   ["kpi", "Ngưỡng KPI"],
 ] as const;
 type Section = (typeof sections)[number][0];
@@ -105,6 +106,16 @@ function SellerForm({ seller }: { seller?: Seller }) {
   return (
     <OperationForm
       label={seller ? "Lưu nhà bán" : "Thêm nhà bán"}
+      confirm={(form) =>
+        seller?.isActive && form.get("status") === "disabled"
+          ? {
+              action: "Lưu trữ dữ liệu",
+              subject: seller.name,
+              consequence:
+                "Bản ghi chuyển sang ngừng hoạt động và dữ liệu nghiệp vụ đã liên kết được giữ lại.",
+            }
+          : undefined
+      }
       submit={(form) => ({
         path: seller ? `/admin/sellers/${seller.id}` : "/admin/sellers",
         data: {
@@ -130,9 +141,10 @@ function SellerForm({ seller }: { seller?: Seller }) {
 function Sellers() {
   const sellers = useOperationQuery<Seller[]>("/admin/sellers");
   if (sellers.isPending) return <Loading />;
-  if (sellers.isError) return <Failure retry={() => void sellers.refetch()} />;
+  if (!sellers.data) return <Failure retry={() => void sellers.refetch()} />;
   return (
     <Card className="operation-card">
+      <RefreshWarning queries={[sellers]} />
       <h2>Nhà bán</h2>
       <SellerForm />
       <p>
@@ -170,6 +182,16 @@ function ProductForm({
   return (
     <OperationForm
       label={product ? "Lưu sản phẩm" : "Thêm sản phẩm"}
+      confirm={(form) =>
+        product?.isActive && form.get("status") === "disabled"
+          ? {
+              action: "Lưu trữ dữ liệu",
+              subject: product.name,
+              consequence:
+                "Bản ghi chuyển sang ngừng hoạt động và dữ liệu nghiệp vụ đã liên kết được giữ lại.",
+            }
+          : undefined
+      }
       submit={(form) => ({
         path: product ? `/admin/products/${product.id}` : "/admin/products",
         data: {
@@ -181,7 +203,7 @@ function ProductForm({
       })}
     >
       <label>
-        SKU
+        Mã sản phẩm
         <Input
           name="sku"
           defaultValue={product?.sku}
@@ -221,8 +243,8 @@ function ProductForm({
       {product && <StatusField active={product.isActive} />}
       {locked && (
         <small>
-          Sản phẩm đã có đơn nên giữ nguyên SKU và nhà bán để bảo toàn kiểm
-          chứng REL và thống kê nhà bán.
+          Sản phẩm đã có đơn nên giữ nguyên Mã sản phẩm và nhà bán để bảo toàn
+          kiểm chứng REL và thống kê nhà bán.
         </small>
       )}
     </OperationForm>
@@ -233,7 +255,7 @@ function Products() {
   const products = useOperationQuery<Product[]>("/admin/products");
   const sellers = useOperationQuery<Seller[]>("/admin/sellers");
   if (products.isPending || sellers.isPending) return <Loading />;
-  if (products.isError || sellers.isError)
+  if (!products.data || !sellers.data)
     return (
       <Failure
         retry={() => {
@@ -245,6 +267,7 @@ function Products() {
   return (
     <Card className="operation-card">
       <h2>Sản phẩm</h2>
+      <RefreshWarning queries={[products, sellers]} />
       <ProductForm sellers={sellers.data} />
       <p>
         Sản phẩm ngừng bán vẫn giữ đơn, nội dung TA và lịch sử, nhưng không chọn
@@ -274,10 +297,11 @@ function Products() {
 function Customers() {
   const customers = useOperationQuery<Customer[]>("/admin/customers");
   if (customers.isPending) return <Loading />;
-  if (customers.isError)
+  if (!customers.data)
     return <Failure retry={() => void customers.refetch()} />;
   return (
     <Card className="operation-card">
+      <RefreshWarning queries={[customers]} />
       <h2>Khách hàng</h2>
       <p>
         Hồ sơ khách hàng gắn với tài khoản vai trò Khách hàng. Tạo, sửa và vô
@@ -306,12 +330,13 @@ function Customers() {
 function LogisticsPartners() {
   const staff = useOperationQuery<Staff[]>("/admin/staff");
   if (staff.isPending) return <Loading />;
-  if (staff.isError) return <Failure retry={() => void staff.refetch()} />;
+  if (!staff.data) return <Failure retry={() => void staff.refetch()} />;
   const partners = staff.data.filter(
     (user) => user.role === "LOGISTICS_PARTNER",
   );
   return (
     <Card className="operation-card">
+      <RefreshWarning queries={[staff]} />
       <h2>Đối tác vận chuyển</h2>
       <p>
         Mỗi đối tác là một tài khoản vai trò Đối tác vận chuyển. Tạo hoặc vô
@@ -534,7 +559,7 @@ function OrderForm({
           </label>
           <label>
             Ngày cần nhận (tùy chọn)
-            <Input name="neededBy" type="date" />
+            <DateInput name="neededBy" />
           </label>
         </>
       )}
@@ -593,12 +618,13 @@ function Orders() {
   };
   return (
     <>
+      <RefreshWarning queries={queries} />
       <Card className="operation-card">
         <h2>Tạo đơn hàng</h2>
         <p>
-          Đơn mới bắt đầu ở trạng thái Đã xác nhận với ETA theo phương thức giao
-          nhận. Trạng thái, kiểm chứng và phê duyệt chỉ thay đổi qua các module
-          nghiệp vụ.
+          Đơn mới bắt đầu ở trạng thái Đã xác nhận với ngày giao dự kiến theo
+          phương thức giao nhận. Trạng thái, kiểm chứng và phê duyệt chỉ thay
+          đổi qua các module nghiệp vụ.
         </p>
         <OrderForm {...shared} />
       </Card>
@@ -606,7 +632,7 @@ function Orders() {
         <h2>Danh sách đơn hàng</h2>
         <div className="operation-form">
           <label>
-            Tìm theo mã đơn, khách hàng hoặc SKU
+            Tìm theo mã đơn, khách hàng hoặc Mã sản phẩm
             <Input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
@@ -626,7 +652,7 @@ function Orders() {
                   <p>
                     {methodLabels[order.deliveryMethod]} · Tuyến{" "}
                     {order.route ?? "chưa có"} · Tạo{" "}
-                    {dateLabel(order.createdAt)} · ETA{" "}
+                    {dateLabel(order.createdAt)} · Giao dự kiến{" "}
                     {dateLabel(order.estimatedDeliveryAt)} · Cam kết ban đầu{" "}
                     {dateLabel(order.committedDeliveryAt)}
                   </p>
@@ -659,14 +685,15 @@ function Orders() {
 function Shipping() {
   const options = useOperationQuery<ShippingOptions>("/admin/shipping-options");
   if (options.isPending) return <Loading />;
-  if (options.isError) return <Failure retry={() => void options.refetch()} />;
+  if (!options.data) return <Failure retry={() => void options.refetch()} />;
   return (
     <Card className="operation-card">
+      <RefreshWarning queries={[options]} />
       <h2>Phương thức giao nhận</h2>
       <p>
         Thời gian và phí là cấu hình giả lập. Thay đổi áp dụng cho đơn mới và
-        yêu cầu đổi phương thức được duyệt sau đó; ETA đã lưu được giữ nguyên.
-        Phương thức tạm ngừng không nhận yêu cầu mới.
+        yêu cầu đổi phương thức được duyệt sau đó; ngày giao dự kiến đã lưu được
+        giữ nguyên. Phương thức tạm ngừng không nhận yêu cầu mới.
       </p>
       <ul className="operation-list">
         {methods.map((method) => {
@@ -732,6 +759,63 @@ function KpiTargets() {
   );
 }
 
+function DemoReset() {
+  const settings = useOperationQuery<{ snapshot: string | null }>(
+    "/admin/demo-reset",
+  );
+  const [database, setDatabase] = useState("");
+  return (
+    <Card className="operation-card">
+      <h2>Tạo bản demo mới</h2>
+      <p>
+        Khôi phục snapshot sang database riêng. Bản demo hiện tại tiếp tục phục
+        vụ cho đến khi quản trị viên chuyển cấu hình backend.
+      </p>
+      {settings.isPending && <Loading />}
+      {settings.isLoadingError && (
+        <Failure retry={() => void settings.refetch()} />
+      )}
+      <RefreshWarning queries={[settings]} />
+      {settings.data &&
+        (settings.data.snapshot ? (
+          <OperationForm
+            label="Tạo bản demo từ snapshot"
+            submit={() => ({ path: "/admin/demo-reset", data: {} })}
+            confirm={() => ({
+              action: "Tạo bản demo mới",
+              subject: settings.data.snapshot ?? "",
+              consequence:
+                "Thao tác sao chép snapshot sang database riêng và giữ lại bản đang dùng.",
+            })}
+            onSuccess={(result) => {
+              if (
+                result &&
+                typeof result === "object" &&
+                "database" in result &&
+                typeof result.database === "string"
+              )
+                setDatabase(result.database);
+            }}
+          >
+            <p>
+              Snapshot <code>{settings.data.snapshot}</code>
+            </p>
+          </OperationForm>
+        ) : (
+          <p>
+            Quản trị viên môi trường cần cấu hình DEMO_SNAPSHOT_DB trên backend.
+          </p>
+        ))}
+      {database && (
+        <p role="status">
+          Đã tạo <code>{database}</code>. Dùng tên này trong MONGO_URL của
+          backend rồi khởi động lại để mở bản demo mới.
+        </p>
+      )}
+    </Card>
+  );
+}
+
 export function AdminData() {
   const [section, setSection] = useState<Section>("orders");
   return (
@@ -758,6 +842,7 @@ export function AdminData() {
       {section === "customers" && <Customers />}
       {section === "logistics" && <LogisticsPartners />}
       {section === "shipping" && <Shipping />}
+      {section === "demo" && <DemoReset />}
       {section === "kpi" && <KpiTargets />}
     </>
   );

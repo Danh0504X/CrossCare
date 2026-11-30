@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { NavLink } from "react-router-dom";
+import { RefreshWarning } from "@/components/State";
 import { Button } from "@/components/ui/controls";
 import { Notifications } from "@/features/service/Notifications";
 import { roleLabels, useAuth, type Portal } from "@/features/auth/auth";
@@ -80,6 +81,21 @@ export function PortalHeader({ portal }: { portal: Portal }) {
         </Button>
       </div>
     </header>
+  );
+}
+
+export function PortalSessionWarning() {
+  const { refreshFailed, refreshing, retry } = useAuth();
+  return (
+    <RefreshWarning
+      queries={[
+        {
+          isRefetchError: refreshFailed,
+          isFetching: refreshing,
+          refetch: retry,
+        },
+      ]}
+    />
   );
 }
 

@@ -132,6 +132,27 @@ async function verifyBrowser(base) {
       width: 1280,
       height: 800,
     });
+    await manager.goto(base + "/business/tim?order=DEMO-701");
+    await manager
+      .getByRole("heading", { name: "DEMO-701", exact: true })
+      .waitFor();
+    const shipmentRequest = "**/api/tim/shipments";
+    await manager.route(shipmentRequest, (route) => route.abort());
+    await manager.evaluate(() =>
+      globalThis.dispatchEvent(new globalThis.Event("visibilitychange")),
+    );
+    await manager
+      .getByText(/Dữ liệu đang hiển thị có thể chưa cập nhật/)
+      .waitFor({ timeout: 25000 });
+    await manager
+      .getByRole("heading", { name: "DEMO-701", exact: true })
+      .waitFor();
+    await manager.unroute(shipmentRequest);
+    await manager.getByRole("button", { name: "Thử lại" }).click();
+    await manager
+      .getByText(/Dữ liệu đang hiển thị có thể chưa cập nhật/)
+      .waitFor({ state: "hidden" });
+    await manager.goto(base + "/business");
     await manager.getByRole("link", { name: "Báo cáo KPI" }).click();
     const report = manager.getByRole("table", { name: "Kết quả KPI" });
     await report.waitFor();
@@ -164,6 +185,11 @@ async function verifyBrowser(base) {
       width: 390,
       height: 844,
     });
+    const waitingSurvey = customer
+      .locator(".task-card")
+      .filter({ hasText: "Khảo sát chờ bạn đánh giá" });
+    await waitingSurvey.locator(".task-count").waitFor();
+    assert.equal(await waitingSurvey.locator(".task-count").textContent(), "2");
     await customer
       .getByRole("rowheader", { name: "DEMO-701", exact: true })
       .waitFor();
@@ -211,7 +237,7 @@ async function verifyBrowser(base) {
     assert.equal(mismatch.status, 201);
     assert.equal((await mismatch.json()).matches, false);
     await manager.reload();
-    await manager.getByRole("button", { name: /Thông báo \(\d+\)/ }).click();
+    await manager.locator(".notice-dropdown > summary").click();
     await manager.getByRole("link", { name: "Mở kiểm chứng đơn" }).click();
     await manager.waitForURL(base + "/business/rel?order=CC-1003");
     await manager
@@ -226,7 +252,7 @@ async function verifyBrowser(base) {
     });
     assert.equal(delayed.status, 201);
     await manager.reload();
-    await manager.getByRole("button", { name: /Thông báo \(\d+\)/ }).click();
+    await manager.locator(".notice-dropdown > summary").click();
     await manager.getByRole("link", { name: "Xem cảnh báo hỗ trợ" }).click();
     await manager.getByText("Cảnh báo từ thông báo").waitFor();
     await manager
@@ -240,7 +266,7 @@ async function verifyBrowser(base) {
     });
     assert.equal(delivered.status, 201);
     await customer.reload();
-    await customer.getByRole("button", { name: /Thông báo \(\d+\)/ }).click();
+    await customer.locator(".notice-dropdown > summary").click();
     await customer.getByRole("link", { name: "Đánh giá đơn hàng" }).click();
     await customer.waitForURL(base + "/customer/cs?order=CC-1001");
     const purchase = customer.locator("form").filter({
@@ -261,13 +287,38 @@ async function verifyBrowser(base) {
       .click();
     assert.equal((await submission).status(), 201);
     await customer.goto(base + "/customer/rel?order=CC-1001");
+    const receiptForm = customer.locator('select[name="result"]');
+    await receiptForm.waitFor({ state: "attached" });
+    assert.equal(await receiptForm.isVisible(), false);
+    await customer
+      .locator("summary")
+      .getByText("Gửi kết quả nhận hàng", { exact: true })
+      .click();
     await customer.locator('select[name="result"]').selectOption("WRONG");
     await customer
       .getByLabel("Ghi chú")
       .fill("Sản phẩm nhận được khác với đơn.");
+    const reportReceipt = customer.getByRole("button", {
+      name: "Gửi kết quả nhận hàng",
+    });
+    const receiptEndpoint = "**/api/rel/orders/CC-1001/receipt";
+    let attempts = 0;
+    await customer.route(receiptEndpoint, (route) => {
+      attempts++;
+      return route.fulfill({ status: 503, json: {} });
+    });
+    await reportReceipt.click();
     await customer
-      .getByRole("button", { name: "Gửi kết quả nhận hàng" })
-      .click();
+      .locator(".form-error")
+      .filter({ hasText: /Máy chủ đang gặp sự cố/ })
+      .waitFor();
+    assert.equal(attempts, 1);
+    assert.equal(
+      await customer.getByLabel("Ghi chú").inputValue(),
+      "Sản phẩm nhận được khác với đơn.",
+    );
+    await customer.unroute(receiptEndpoint);
+    await reportReceipt.click();
     await customer.getByText(/Chờ xác minh/).waitFor();
     await customer.getByRole("link", { name: "Mở hồ sơ hỗ trợ" }).click();
     await customer
@@ -277,7 +328,7 @@ async function verifyBrowser(base) {
       width: 1280,
       height: 800,
     });
-    await staff.getByRole("button", { name: /Thông báo \(\d+\)/ }).click();
+    await staff.locator(".notice-dropdown > summary").click();
     await staff.getByRole("link", { name: "Mở hồ sơ hỗ trợ" }).click();
     await staff
       .getByText("Sản phẩm nhận được khác với đơn.", { exact: true })
@@ -295,6 +346,10 @@ async function verifyBrowser(base) {
         mimeType,
         buffer: Buffer.from(encoded, "base64"),
       });
+      await page
+        .locator("summary")
+        .getByText("Gửi ảnh bằng chứng", { exact: true })
+        .click();
       await page.getByLabel("Ghi chú ảnh").fill(note);
       await page.getByRole("button", { name: "Gửi ảnh bằng chứng" }).click();
       const image = page
@@ -320,14 +375,25 @@ async function verifyBrowser(base) {
       .filter({ hasText: "Ảnh đối chiếu của nhân viên" })
       .getByRole("img", { name: "Ảnh bằng chứng" })
       .waitFor();
+    await staff
+      .locator("summary")
+      .getByText("Lưu kết luận xác minh", { exact: true })
+      .click();
     await staff.locator('select[name="decision"]').selectOption("VERIFIED");
     await staff
       .getByLabel("Ghi chú xác minh nội bộ")
       .fill("Đã đối chiếu sản phẩm với danh sách đơn.");
     await staff.getByRole("button", { name: "Lưu kết luận xác minh" }).click();
-    await staff.getByText(/Đã xác minh sai sót/).waitFor();
+    await staff
+      .getByRole("dialog")
+      .getByRole("button", { name: "Xác nhận" })
+      .click();
+    await staff
+      .getByText(/Đã xác minh sai sót/)
+      .filter({ visible: true })
+      .waitFor();
     await customer.goto(base + "/customer/rel?order=CC-1001");
-    await customer.getByText(/Đã xác minh sai sót/).waitFor();
+    await customer.getByText(/^Sai hàng.*Đã xác minh sai sót/).waitFor();
 
     const ticketId = new URL(staff.url()).searchParams.get("ticket");
     assert.ok(ticketId);
@@ -358,7 +424,7 @@ async function verifyBrowser(base) {
     });
     await post(`tickets/${ticketId}/resolve`, managerHeaders);
     await customer.reload();
-    await customer.getByRole("button", { name: /Thông báo \(\d+\)/ }).click();
+    await customer.locator(".notice-dropdown > summary").click();
     await customer.getByRole("link", { name: "Đánh giá sau hỗ trợ" }).click();
     await customer.waitForURL(base + "/customer/cs?ticket=" + ticketId);
     const supportSurvey = customer.locator("form").filter({
@@ -382,7 +448,7 @@ async function verifyBrowser(base) {
       .click();
     assert.equal((await supportSubmission).status(), 201);
     await staff.reload();
-    await staff.getByRole("button", { name: /Thông báo \(\d+\)/ }).click();
+    await staff.locator(".notice-dropdown > summary").click();
     await staff.getByRole("link", { name: "Mở phản hồi cần xem xét" }).click();
     await staff
       .getByRole("heading", { name: "Khảo sát sau hỗ trợ cần xem xét" })
@@ -410,22 +476,50 @@ async function verifyBrowser(base) {
     assert.equal(securityIncident.status, 201);
     const incident = (await securityIncident.json()).id;
     await manager.reload();
-    await manager.getByRole("button", { name: /Thông báo \(\d+\)/ }).click();
+    await manager.locator(".notice-dropdown > summary").click();
     await manager.getByRole("link", { name: "Mở báo cáo sự cố" }).click();
     await manager.waitForURL(base + "/business/sec?incident=" + incident);
     await manager
       .getByRole("heading", { name: "Kiểm tra thông báo an toàn" })
       .waitFor();
-    await manager.getByRole("button", { name: /Thông báo \(\d+\)/ }).click();
+    await manager.locator(".notice-dropdown > summary").click();
+    const incidentNotice = manager
+      .locator(".notice-panel li")
+      .filter({ has: manager.getByRole("link", { name: "Mở báo cáo sự cố" }) });
+    await incidentNotice
+      .getByRole("button", { name: "Đánh dấu đã đọc" })
+      .click();
+    await incidentNotice
+      .getByRole("button", { name: "Đánh dấu đã đọc" })
+      .waitFor({ state: "hidden" });
     await manager
       .getByRole("button", { name: "Đánh dấu tất cả đã đọc" })
       .click();
     await manager
       .getByRole("button", { name: "Đánh dấu tất cả đã đọc" })
       .waitFor({ state: "hidden" });
-    await manager.getByRole("button", { name: "Đóng", exact: true }).click();
     await manager
-      .getByRole("button", { name: "Thông báo", exact: true })
+      .getByRole("link", { name: "Xem tất cả", exact: true })
+      .click();
+    await manager
+      .getByRole("heading", { name: "Trung tâm thông báo" })
+      .waitFor();
+    await manager.getByLabel("Trạng thái").selectOption("unread");
+    await manager.getByRole("heading", { name: "Chưa có thông báo" }).waitFor();
+    await manager.getByLabel("Trạng thái").selectOption("all");
+    await manager
+      .locator("main")
+      .getByText("An toàn dữ liệu", { exact: true })
+      .waitFor();
+    await manager.locator(".notice-dropdown > summary").focus();
+    await manager.keyboard.press("Enter");
+    await manager.getByRole("heading", { name: "Thông báo gần đây" }).waitFor();
+    await manager.keyboard.press("Escape");
+    await manager
+      .getByRole("heading", { name: "Thông báo gần đây" })
+      .waitFor({ state: "hidden" });
+    await manager
+      .locator('.notice-dropdown > summary[aria-label="Thông báo"]')
       .waitFor();
     assert.equal(
       await manager.getByRole("link", { name: "Quản lý tài khoản" }).count(),
@@ -439,6 +533,39 @@ async function verifyBrowser(base) {
     );
     await manager.goto(base + "/business/admin/data");
     await manager.waitForURL(base + "/business");
+    const managerReset = await fetch(base + "/api/admin/demo-reset", {
+      method: "POST",
+      headers: managerHeaders,
+    });
+    assert.equal(managerReset.status, 403);
+    const logistics = await login("logistics", "/business", {
+      width: 390,
+      height: 844,
+    });
+    const outbound = logistics
+      .locator(".task-card")
+      .filter({ hasText: "Đơn chờ xuất kho" });
+    await outbound.getByRole("link", { name: "Xử lý" }).click();
+    await logistics.waitForURL(base + "/business/tim?order=CC-1003");
+    const logisticsNav = logistics.getByRole("navigation", {
+      name: "Điều hướng portal",
+    });
+    assert.equal(
+      await logisticsNav
+        .getByRole("link", { name: /Hỗ trợ khách hàng/ })
+        .count(),
+      0,
+    );
+    const shippingLink = logisticsNav.getByRole("link", { name: /Vận chuyển/ });
+    await shippingLink.focus();
+    await logistics.keyboard.press("Enter");
+    await logistics.waitForURL(base + "/business/tim");
+    const transportFilters = logistics.getByRole("search");
+    await transportFilters.getByLabel("Tìm theo mã đơn").fill("CC-1002");
+    await logistics
+      .getByRole("heading", { name: "Không có đơn phù hợp" })
+      .waitFor();
+    await logistics.close();
     const admin = await login("admin", "/business", {
       width: 1280,
       height: 800,
@@ -465,7 +592,35 @@ async function verifyBrowser(base) {
       .locator("form")
       .filter({ has: admin.getByRole("button", { name: "Lưu tài khoản" }) });
     await editAccount.locator('select[name="status"]').selectOption("disabled");
-    await editAccount.getByRole("button", { name: "Lưu tài khoản" }).click();
+    const saveAccount = editAccount.getByRole("button", {
+      name: "Lưu tài khoản",
+    });
+    await saveAccount.click();
+    const confirmAccount = admin.getByRole("dialog");
+    await confirmAccount
+      .getByRole("heading", { name: "Vô hiệu hóa tài khoản" })
+      .waitFor();
+    await confirmAccount.getByRole("button", { name: "Hủy" }).click();
+    assert.equal(
+      await editAccount.getByLabel("Trạng thái").inputValue(),
+      "disabled",
+    );
+    await saveAccount.click();
+    let saves = 0;
+    const editEndpoint = "**/api/admin/users/*";
+    await admin.route(editEndpoint, async (route) => {
+      if (route.request().method() === "POST") saves++;
+      await route.continue();
+    });
+    await confirmAccount
+      .getByRole("button", { name: "Xác nhận" })
+      .evaluate((button) => {
+        button.click();
+        button.click();
+      });
+    await admin.getByText(/release-account.*Đã vô hiệu hóa/).waitFor();
+    assert.equal(saves, 1);
+    await admin.unroute(editEndpoint);
     await admin.getByText(/release-account.*Đã vô hiệu hóa/).waitFor();
     await admin.getByRole("link", { name: "Dữ liệu nền" }).click();
     const createOrder = admin
@@ -484,16 +639,30 @@ async function verifyBrowser(base) {
     await createOrder
       .locator('select[name="deliveryMethod"]')
       .selectOption("STANDARD");
+    const neededBy = createOrder.locator('input[name="neededBy"]');
+    await neededBy.fill("31/02/2027");
+    assert.equal(
+      await neededBy.evaluate((input) => input.checkValidity()),
+      false,
+    );
+    await neededBy.fill("28/02/2027");
+    assert.equal(
+      await neededBy.evaluate((input) => input.checkValidity()),
+      true,
+    );
     await createOrder.getByRole("button", { name: "Tạo đơn hàng" }).click();
     await createOrder.getByRole("status").waitFor();
     await admin.getByRole("button", { name: "Phương thức giao nhận" }).click();
     await admin.getByLabel("Số ngày giao").first().waitFor();
+    await admin.getByRole("button", { name: "Reset Demo" }).click();
+    await admin.getByText(/cần cấu hình DEMO_SNAPSHOT_DB/).waitFor();
     await admin.getByRole("link", { name: /Hỗ trợ khách hàng/ }).click();
     await admin.getByText(/Quản trị viên xem module để giám sát/).waitFor();
-    await admin
-      .getByText(/Phụ trách/)
-      .first()
-      .waitFor();
+    const tickets = admin.getByRole("table", { name: "Hồ sơ hỗ trợ" });
+    await tickets
+      .getByRole("link", { name: "Mở " + ticketId, exact: true })
+      .click();
+    await admin.getByText(/Phụ trách/).waitFor();
     for (const name of ["Phân công", "Duyệt phương án", "Tạo yêu cầu"])
       assert.equal(await admin.getByRole("button", { name }).count(), 0);
   } finally {

@@ -1,6 +1,10 @@
 import { Outlet } from "react-router-dom";
 import { Brand } from "../auth/AuthLayout";
-import { PortalHeader, PortalNavigation } from "../PortalChrome";
+import {
+  PortalHeader,
+  PortalNavigation,
+  PortalSessionWarning,
+} from "../PortalChrome";
 
 export function BusinessLayout() {
   return (
@@ -12,6 +16,7 @@ export function BusinessLayout() {
       <div className="portal-body">
         <PortalHeader portal="business" />
         <main className="page">
+          <PortalSessionWarning />
           <Outlet />
         </main>
       </div>
