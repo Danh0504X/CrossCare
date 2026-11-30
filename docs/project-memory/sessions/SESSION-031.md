@@ -29,4 +29,4 @@ ISS-15 (form trong thẻ đơn đang xử lý), ISS-16 (hộp xác nhận), ISS-
 
 ## Git
 
-Commit local theo xác nhận commit của người dùng trong phiên (ADR-032). Không push. Chưa chạy `db:seed:demo` trên database demo của người dùng; người dùng tự chạy khi muốn làm mới fixture.
+Commit local tại `5041fb2` theo xác nhận commit của người dùng trong phiên (ADR-032), đã xác minh bằng `git log`. Không push. Chưa chạy `db:seed:demo` trên database demo của người dùng; người dùng tự chạy khi muốn làm mới fixture.
