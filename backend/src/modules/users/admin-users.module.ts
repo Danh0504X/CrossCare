@@ -3,8 +3,10 @@ import {
   Body,
   ConflictException,
   Controller,
+  Delete,
   ForbiddenException,
   Get,
+  HttpCode,
   Module,
   NotFoundException,
   Param,
@@ -115,6 +117,41 @@ async function checkRoleChange(tx: TransactionStore, id: string, role: Role) {
     );
 }
 
+// Accounts referenced by business records keep their history; Admin can
+// deactivate them instead. Notifications addressed to the account and an
+// empty customer profile are removed together with it.
+async function checkDeletion(tx: TransactionStore, id: string) {
+  const linked = await tx.user.findFirst({
+    where: {
+      id,
+      OR: [
+        { customer: { orders: { some: {} } } },
+        { supportOrders: { some: {} } },
+        { logisticsOrders: { some: {} } },
+        { tickets: { some: {} } },
+        { messages: { some: {} } },
+        { consents: { some: {} } },
+        { securityIncidents: { some: {} } },
+        { visualFeedback: { some: {} } },
+        { surveys: { some: {} } },
+        { serviceFeedback: { some: {} } },
+        { accessReviews: { some: {} } },
+      ],
+    },
+    select: { id: true },
+  });
+  if (
+    linked ||
+    (await tx.orderReceipt.findFirst({
+      where: { reviewedById: id },
+      select: { orderId: true },
+    }))
+  )
+    throw new ConflictException(
+      "Tài khoản có dữ liệu nghiệp vụ liên kết. Hãy vô hiệu hóa thay vì xóa.",
+    );
+}
+
 async function notifyAdministrators(
   tx: TransactionStore,
   actorId: string,
@@ -216,6 +253,21 @@ class AdminUsersController {
         return updated;
       }),
     );
+  }
+
+  @Delete(":id")
+  @HttpCode(204)
+  async remove(@Req() req: AuthenticatedRequest, @Param("id") id: string) {
+    if (id === req.user.id)
+      throw new ConflictException("Không thể xóa chính tài khoản đang dùng");
+    await this.db.transaction(async (tx) => {
+      await lockAdministrator(tx, req.user.id, id);
+      await checkDeletion(tx, id);
+      await tx.serviceNotification.deleteMany({ where: { recipientId: id } });
+      await tx.customer.deleteMany({ where: { userId: id } });
+      await tx.user.deleteMany({ where: { id } });
+      await notifyAdministrators(tx, req.user.id, "Một tài khoản đã bị xóa.");
+    });
   }
 }
 

@@ -34,6 +34,17 @@ export function Login() {
     onSuccess: ({ accessToken }) => setToken(accessToken),
   });
 
+  const selected = demoAccounts.find((account) => account.email === email);
+  const showsDemoPassword =
+    selected !== undefined && password === demoPasswords[selected.id];
+
+  function choose(value: string) {
+    setEmail(value);
+    const account = demoAccounts.find((account) => account.email === value);
+    setPassword(account ? demoPasswords[account.id] : "");
+    login.reset();
+  }
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     login.mutate();
@@ -45,18 +56,9 @@ export function Login() {
       <label>
         Bạn muốn đăng nhập bằng tài khoản demo nào?
         <Select
-          value={
-            demoAccounts.find((account) => account.email === email)?.email ?? ""
-          }
+          value={selected?.email ?? ""}
           disabled={login.isPending}
-          onChange={(event) => {
-            setEmail(event.target.value);
-            const account = demoAccounts.find(
-              ({ email }) => email === event.target.value,
-            );
-            setPassword(account ? demoPasswords[account.id] : "");
-            login.reset();
-          }}
+          onChange={(event) => choose(event.target.value)}
         >
           <option value="" disabled>
             Chọn vai trò demo
@@ -68,6 +70,38 @@ export function Login() {
           ))}
         </Select>
       </label>
+      <table className="demo-accounts">
+        <caption>Tài khoản demo công khai</caption>
+        <thead>
+          <tr>
+            <th scope="col">Vai trò</th>
+            <th scope="col">Email · Mật khẩu</th>
+          </tr>
+        </thead>
+        <tbody>
+          {demoAccounts.map(({ role, id, email: accountEmail }) => (
+            <tr
+              key={id}
+              aria-current={accountEmail === email ? "true" : undefined}
+            >
+              <th scope="row">
+                <button
+                  type="button"
+                  className="link-button"
+                  disabled={login.isPending}
+                  onClick={() => choose(accountEmail)}
+                >
+                  {role}
+                </button>
+              </th>
+              <td>
+                <code>{accountEmail}</code>
+                <code>{demoPasswords[id]}</code>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
       <label>
         Email
         <Input
@@ -82,7 +116,7 @@ export function Login() {
       <label>
         Mật khẩu
         <Input
-          type="password"
+          type={showsDemoPassword ? "text" : "password"}
           autoComplete="current-password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}

@@ -62,7 +62,7 @@ Khi đổi URI sang Atlas, database đích sẽ khác local. Dùng seed chỉ kh
 
 ## Đồng bộ tài khoản demo trên Atlas
 
-Bản frontend tự điền mật khẩu công khai theo vai trò. Atlas hiện có có thể vẫn giữ hash từ bản trước. Chạy seed nền **một lần** trên đúng database demo sau khi cập nhật mã. Lệnh đối chiếu ID, email và vai trò trước khi cập nhật hash của tài khoản mẫu. Tài khoản tự tạo dùng mật khẩu riêng.
+Màn hình đăng nhập hiển thị email và mật khẩu công khai của năm tài khoản demo, đồng thời tự điền khi chọn vai trò. Hash của các mật khẩu này được tính sẵn trong `backend/seed/demo-password-hashes.ts`. Mỗi lần chạy, seed nền **xóa và tạo lại** năm tài khoản demo (`admin`, `manager`, `support`, `logistics`, `customer`) với ID cố định, nên đơn, ticket và thông báo mẫu vẫn liên kết đúng. Tên, trạng thái và mật khẩu đã sửa trên các tài khoản này sẽ trở về mặc định. Tài khoản tự tạo không bị ảnh hưởng. Seed dừng lại nếu email demo đang thuộc một tài khoản khác.
 
 Từ shell của backend có `MONGO_URL` trỏ đúng Atlas demo, chạy từ thư mục gốc repo:
 
@@ -71,6 +71,8 @@ ALLOW_DEMO_SEED=true npm run db:seed -w backend
 ```
 
 Nếu chạy trên máy local bằng PowerShell, nạp `MONGO_URL` của database demo vào môi trường cục bộ, đặt `$env:ALLOW_DEMO_SEED = 'true'` và chạy `npm run db:seed -w backend`. Cần các dev dependencies để chạy seed. Với database mới cần dữ liệu nghiệp vụ mẫu, tiếp tục chạy `npm run db:seed:demo -w backend` với cấu hình demo tương ứng.
+
+Nếu đổi mật khẩu demo, cập nhật cả `demo-credentials.ts` và hash tương ứng; Jest kiểm tra hai file khớp nhau.
 
 Chỉ dùng bộ tài khoản công khai này trên môi trường trình diễn. Các biến `DEMO_PASSWORD` và `VITE_DEMO_AUTOFILL` có thể gỡ khỏi cấu hình demo.
 

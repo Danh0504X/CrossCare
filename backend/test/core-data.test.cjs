@@ -113,21 +113,48 @@ async function tokenFor(name) {
   return (await response.json()).accessToken;
 }
 
-test("demo seed rotates an existing demo hash and leaves custom accounts alone", async () => {
+test("fixed demo hashes match the public demo passwords", async () => {
+  const {
+    demoPasswordHashes,
+  } = require("../dist/seed/demo-password-hashes.js");
+  const { verifyPassword } = require("../dist/src/modules/auth/password.js");
+  expect(Object.keys(demoPasswordHashes).sort()).toEqual(
+    Object.keys(demoPasswords).sort(),
+  );
+  for (const [id, secret] of Object.entries(demoPasswords)) {
+    expect(await verifyPassword(secret, demoPasswordHashes[id])).toBe(true);
+    expect(await db.user.findUnique({ where: { id } })).toMatchObject({
+      email: id + "@crosscare.test",
+      passwordHash: demoPasswordHashes[id],
+      isActive: true,
+    });
+  }
+});
+
+test("demo seed recreates edited or deleted demo accounts and leaves custom accounts alone", async () => {
   const { hashPassword } = require("../dist/src/modules/auth/password.js");
   const email = "manager@crosscare.test";
-  const previousHash = await hashPassword(password);
   await db.user.updateMany({
     where: { email },
-    data: { passwordHash: previousHash },
+    data: {
+      passwordHash: await hashPassword(password),
+      name: "Đã đổi tên",
+      isActive: false,
+    },
   });
-  expect((await login(email)).status).toBe(200);
+  await db.user.deleteMany({ where: { id: "logistics" } });
   const custom = await db.user.findUnique({ where: { id: "customer-other" } });
   execFileSync(process.execPath, [require.resolve("tsx/cli"), "seed/seed.ts"], {
     env: { ...process.env, NODE_ENV: "test" },
   });
   expect((await login(email)).status).toBe(401);
   expect((await login(email, demoPasswords.manager)).status).toBe(200);
+  expect(await db.user.findUnique({ where: { id: "manager" } })).toMatchObject({
+    name: "Quản lý chất lượng",
+    role: "MANAGER",
+    isActive: true,
+  });
+  expect((await tokenFor("logistics")).length).toBeGreaterThan(0);
   expect(await db.user.findUnique({ where: { id: "customer-other" } })).toEqual(
     custom,
   );
@@ -2135,6 +2162,48 @@ test("only Admin can manage accounts and existing tokens follow status and role 
     where: { id: "admin" },
     data: { role: "ADMIN", isActive: true },
   });
+});
+
+test("Admin deletes accounts without business data and keeps linked accounts", async () => {
+  const [admin, manager] = await Promise.all(
+    ["admin", "manager"].map(tokenFor),
+  );
+  const remove = (id, token) =>
+    fetch(baseUrl + "/api/admin/users/" + id, {
+      method: "DELETE",
+      headers: { Authorization: "Bearer " + token },
+    });
+  const created = await post("admin/users", admin, {
+    email: "delete-me@crosscare.test",
+    name: "Tài khoản xóa thử",
+    role: "CUSTOMER",
+    password,
+  });
+  expect(created.status).toBe(201);
+  const { id } = await created.json();
+  await db.serviceNotification.create({
+    data: { id: randomUUID(), recipientId: id, text: "Thông báo thử" },
+  });
+  const userToken = await tokenFor("delete-me");
+
+  expect((await remove(id, manager)).status).toBe(403);
+  expect((await remove(id, userToken)).status).toBe(403);
+  expect((await remove("admin", admin)).status).toBe(409);
+  expect((await remove("missing-account", admin)).status).toBe(404);
+  for (const linked of ["support", "logistics", "customer"])
+    expect((await remove(linked, admin)).status).toBe(409);
+
+  expect((await remove(id, admin)).status).toBe(204);
+  expect(await db.user.findUnique({ where: { id } })).toBeNull();
+  expect(await db.customer.findUnique({ where: { userId: id } })).toBeNull();
+  expect(
+    await db.serviceNotification.findMany({ where: { recipientId: id } }),
+  ).toHaveLength(0);
+  expect((await authenticated("auth/me", userToken)).status).toBe(401);
+  expect((await login("delete-me@crosscare.test")).status).toBe(401);
+  expect((await remove(id, admin)).status).toBe(404);
+  for (const kept of ["support", "logistics", "customer"])
+    expect(await db.user.findUnique({ where: { id: kept } })).not.toBeNull();
 });
 
 test("only Admin manages master data without rewriting order history", async () => {

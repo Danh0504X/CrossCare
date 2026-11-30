@@ -177,6 +177,50 @@ select {
   font-weight: 600;
   font-size: 0.9rem;
 }
+.demo-accounts {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+.demo-accounts thead th:first-child {
+  width: 40%;
+}
+.demo-accounts caption {
+  text-align: left;
+  font-weight: 600;
+  padding-bottom: 0.3rem;
+}
+.demo-accounts th,
+.demo-accounts td {
+  text-align: left;
+  padding: 0.35rem 0.4rem;
+  border-top: 1px solid var(--border);
+  vertical-align: top;
+}
+.demo-accounts thead th {
+  color: var(--muted-foreground);
+  font-weight: 600;
+  border-top: 0;
+}
+.demo-accounts td code {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.demo-accounts tr[aria-current] {
+  background: var(--background);
+}
+.demo-accounts .link-button {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--primary);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
 .form-error {
   color: #a31e31;
 }

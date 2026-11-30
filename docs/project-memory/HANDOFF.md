@@ -1,5 +1,9 @@
 # Handoff · SESSION-011
 
+## SESSION-038 · Xóa tài khoản và tài khoản demo cố định
+
+Atlas `crosscare_demo` đã có lại năm tài khoản demo và dữ liệu nền, nhưng chưa có dữ liệu trình diễn KPI. Nếu cần, chạy `npm run db:seed:demo -w backend` có chủ đích. Bản Vercel/Render cần deploy lại để có bảng tài khoản demo và API xóa tài khoản. Giao diện xóa tài khoản trong trang Tài khoản chưa có. [Nhật ký](sessions/SESSION-038.md)
+
 ## SESSION-037 · Đăng nhập demo hosted
 
 Sau khi deploy mã mới, đồng bộ hash trên Atlas demo theo [runbook](../operations/DEPLOYMENT.md#đồng-bộ-tài-khoản-demo-trên-atlas). [Nhật ký](sessions/SESSION-037.md)

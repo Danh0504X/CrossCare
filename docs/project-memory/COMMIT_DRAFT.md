@@ -1,5 +1,17 @@
 # Commit Draft
 
+## SESSION-038 · Xóa tài khoản và tài khoản demo cố định
+
+```text
+feat(admin): delete unused accounts and recreate fixed demo logins
+
+Add DELETE /api/admin/users/:id for accounts without business records.
+Recreate the five demo accounts from precomputed hashes on each seed and
+show demo emails and passwords on the login screen.
+
+Refs: PHASE-08-E, SESSION-038
+```
+
 ## SESSION-037 · Tự điền mật khẩu demo
 
 `fix(demo): autofill role passwords and synchronize seed hashes`

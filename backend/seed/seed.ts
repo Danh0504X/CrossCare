@@ -1,9 +1,8 @@
 import "dotenv/config";
 import { OrderStatus, Role } from "../src/database/models";
 import { Database } from "../src/database/database.module";
-import { hashPassword, verifyPassword } from "../src/modules/auth/password";
 import { defaultShippingOptions } from "../src/modules/tim/shipping-options";
-import { demoPasswords } from "./demo-credentials";
+import { demoPasswordHashes } from "./demo-password-hashes";
 
 async function seed() {
   // A hosted demo (for example on Render) may opt in explicitly; real deployments must not.
@@ -73,38 +72,37 @@ async function seed() {
           update: {},
         });
       }
-      for (const [id, name, role] of [
+      const demoAccounts = [
         ["admin", "Quản trị viên", Role.ADMIN],
         ["manager", "Quản lý chất lượng", Role.MANAGER],
         ["support", "Nhân viên CSKH", Role.SUPPORT_STAFF],
         ["logistics", "Đối tác vận chuyển", Role.LOGISTICS_PARTNER],
         ["customer", "Khách hàng demo", Role.CUSTOMER],
-      ] as const) {
-        const email = id + "@crosscare.test";
-        const password = demoPasswords[id];
-        const passwordHash = await hashPassword(password);
-        const user = await tx.user.upsert({
-          where: { id },
-          create: {
-            id,
-            name,
-            role,
-            email,
-            passwordHash,
-          },
-          update: {},
-        });
-        if (
-          user.email === email &&
-          user.role === role &&
-          !(await verifyPassword(password, user.passwordHash))
-        ) {
-          await tx.user.updateMany({
-            where: { id, email, role },
-            data: { passwordHash },
-          });
-        }
-      }
+      ] as const;
+      const ids = demoAccounts.map(([id]) => id);
+      const emails = ids.map((id) => id + "@crosscare.test");
+      const taken = await tx.user.findFirst({
+        where: { email: { in: emails }, id: { notIn: ids } },
+        select: { email: true },
+      });
+      if (taken)
+        throw new Error(
+          taken.email +
+            " belongs to a non-demo account. Resolve it before seeding.",
+        );
+      // Demo accounts are always recreated from the fixed hashes. Their IDs
+      // stay the same, so demo orders, tickets and notifications stay linked.
+      await tx.user.deleteMany({ where: { id: { in: ids } } });
+      await tx.user.createMany({
+        data: demoAccounts.map(([id, name, role]) => ({
+          id,
+          name,
+          role,
+          email: id + "@crosscare.test",
+          passwordHash: demoPasswordHashes[id],
+          isActive: true,
+        })),
+      });
       await tx.customer.upsert({
         where: { id: "customer-demo" },
         create: { id: "customer-demo", userId: "customer" },

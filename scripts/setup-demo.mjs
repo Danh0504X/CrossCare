@@ -1,6 +1,7 @@
 // One-step local demo setup: create backend/.env when missing, connect to MongoDB,
 // then seed the five demo accounts and the showcase data used by the 18 KPIs.
-// Seeds keep existing records. Foundation seed updates the local demo credentials.
+// Seeds keep existing records, except the five demo accounts: the foundation seed
+// deletes and recreates them from the fixed hashes in backend/seed/demo-password-hashes.ts.
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -78,10 +79,10 @@ console.log(`
 Hoàn tất. Cấu hình database được đọc qua MONGO_URL.
 
 Tài khoản demo:
-  admin@crosscare.test      Quản trị viên       Cổng nghiệp vụ
-  manager@crosscare.test    Quản lý             Cổng nghiệp vụ
-  support@crosscare.test    Nhân viên CSKH      Cổng nghiệp vụ
-  logistics@crosscare.test  Đối tác vận chuyển  Cổng nghiệp vụ
-  customer@crosscare.test   Khách hàng          Cổng khách hàng
-Màn hình đăng nhập tự điền mật khẩu cho tài khoản demo local khi chọn vai trò.
+  admin@crosscare.test      admin123      Quản trị viên       Cổng nghiệp vụ
+  manager@crosscare.test    manager123    Quản lý             Cổng nghiệp vụ
+  support@crosscare.test    support123    Nhân viên CSKH      Cổng nghiệp vụ
+  logistics@crosscare.test  logistics123  Đối tác vận chuyển  Cổng nghiệp vụ
+  customer@crosscare.test   customer123   Khách hàng          Cổng khách hàng
+Màn hình đăng nhập hiển thị email, mật khẩu và tự điền khi chọn vai trò.
 Chạy: "npm run dev -w backend" và, ở terminal khác, "npm run dev -w frontend".`);

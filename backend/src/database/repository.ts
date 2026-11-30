@@ -208,6 +208,17 @@ export class RepositorySet {
           );
           return { count: result.matchedCount };
         }),
+      deleteMany: (args: { where: Row }) =>
+        this.run(async () => {
+          // An empty filter would remove the whole collection.
+          if (!Object.keys(args.where).length)
+            throw new Error("deleteMany requires a filter: " + name);
+          const result = await this.models[name].deleteMany(
+            await this.filter(name, args.where),
+            { session: this.session },
+          );
+          return { count: result.deletedCount };
+        }),
       update: <A extends Write>(args: A) =>
         this.run(async () => {
           const row = await this.models[name]

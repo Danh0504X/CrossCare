@@ -1,5 +1,11 @@
 # Changelog
 
+## SESSION-038 · 2026-11-30
+
+- Admin có thể xóa tài khoản qua `DELETE /api/admin/users/:id`. Không xóa chính mình hoặc tài khoản có dữ liệu nghiệp vụ liên kết; thông báo và hồ sơ khách hàng trống bị xóa cùng tài khoản.
+- Seed nền xóa và tạo lại năm tài khoản demo từ hash tính sẵn trong mã. Màn hình đăng nhập hiển thị email và mật khẩu demo.
+- Atlas `crosscare_demo` (trước đó trống) đã được seed nền lại.
+
 ## SESSION-037 · 2026-11-30
 
 - Chọn vai trò tự điền email và mật khẩu demo trong cả bản dev và bản build. Seed đồng bộ hash cho năm tài khoản mẫu theo ID, email và vai trò.

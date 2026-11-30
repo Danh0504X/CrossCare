@@ -1,5 +1,7 @@
 # Project State
 
+- Admin có API xóa tài khoản không có dữ liệu nghiệp vụ. Năm tài khoản demo được seed tạo lại từ hash cố định; trang đăng nhập hiển thị email và mật khẩu. Atlas demo đã được seed nền lại. [SESSION-038](sessions/SESSION-038.md)
+
 - Phase 08-E bổ sung Reset Demo tại Dữ liệu nền cho Admin và xử lý định dạng ô ngày. Thiết lập split deploy Render/Vercel đã sẵn sàng cho nhà vận hành nhập. [SESSION-034](sessions/SESSION-034.md)
 
 - Người dùng nghiệm thu Phase 08-D vòng 2 và xác nhận bắt đầu 08-E. DEMO-03 có lệnh tạo snapshot và tạo bản demo mới trên MongoDB local. [SESSION-033](sessions/SESSION-033.md)
