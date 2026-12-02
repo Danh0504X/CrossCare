@@ -1,5 +1,13 @@
 # Backlog
 
+Sau SESSION-044:
+- Người dùng review Academy V2 (`97123f0`).
+- Dựng lại bản xuất báo cáo nếu cần nộp.
+- Thử với người học.
+- Thẩm định nội dung 300 tình huống.
+
+Việc còn lại sau SESSION-040: xác minh hosted nếu bảo vệ online, diễn tập phục hồi trên fixture riêng nếu dùng Reset và tiếp tục ACAD-01 khi có tài liệu gốc. [Danh sách và ưu tiên](../final-report/08_LIMITATIONS_AND_BACKLOG.md)
+
 Đã kiểm chứng sáu luồng LINK-07, sự kiện nghiệp vụ NOTI-02 và RES-02. ADMIN-01 đã hoàn tất Users, dữ liệu nền và tách quyền Admin/Manager. KPI-02 đã căn chỉnh và tạm dừng ở mức demo theo yêu cầu người dùng. UX-01 đang thực hiện (vòng 1 xong ở SESSION-031). [Kế hoạch](../phase-008/IMPLEMENTATION_PLAN_08C.md)
 
 | ID       | Module             | Mô tả                                                                                                                            | Ưu tiên        | Dependency                        | Acceptance                                                                                                                                                                   | Trạng thái | Ghi chú                                                                                                                                                                                                            |

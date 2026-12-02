@@ -1,5 +1,18 @@
 # Known Issues
 
+SESSION-045:
+- Nhạc nền lấy nguyên từ demo 9.6 nhưng không có metadata, nên chưa rõ nguồn gốc và giấy phép.
+- Tiếng thao tác không tắt được, theo yêu cầu.
+
+SESSION-044 (Academy V2) còn các giới hạn sau:
+- Tiến độ chỉ lưu trên một trình duyệt. Bảng xếp hạng mất khi đóng tab, đúng theo yêu cầu.
+- Dữ liệu chưa được chuyên gia thẩm định.
+- Chưa thử với người học thật hay trình đọc màn hình.
+- PDF/DOCX trong `docs/final-report/exports/` chưa dựng lại theo phụ lục Academy.
+- Ở 1024 px, tên mục điều hướng dài xuống hai dòng.
+
+SESSION-040 ghi nhận thiếu URL hiện hành để đo hosted, thiếu nút xóa tài khoản và chưa kiểm thử lại nhánh khôi phục. [Chi tiết](../final-report/08_LIMITATIONS_AND_BACKLOG.md)
+
 SESSION-034: ISS-14 đã xử lý với định dạng nhập `dd/mm/yyyy`. KI-012 đã có thao tác Reset từ cổng Admin. Đổi database hoạt động cần cập nhật `MONGO_URL` và khởi động lại. DEP-02 chờ xác minh trên hosting thật. KPI-02 và ACAD-01 ở ngoài phạm vi phiên.
 
 SESSION-033: Người dùng đã nghiệm thu 08-D. DEMO-03 đã có quy trình local tạo database mới từ snapshot và dữ liệu giao hàng nhất quán trên snapshot mới. Reset từ giao diện quản trị (KI-012/ISS-04) còn mở. ISS-14 và giới hạn KPI-02 tiếp tục được theo dõi.

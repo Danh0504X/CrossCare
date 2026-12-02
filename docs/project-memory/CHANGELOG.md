@@ -1,5 +1,23 @@
 # Changelog
 
+## SESSION-045 · 2026-12-03
+
+Nhạc nền và âm thanh (`bc30125`):
+- Nhạc nền lấy từ demo 9.6, phát bằng nút ở header và trong Hồ sơ của tôi.
+- Âm lượng được lưu.
+- Tiếng thao tác luôn bật từ lần bấm đầu tiên. Bỏ công tắc âm thanh.
+
+## SESSION-044 · 2026-12-02
+
+Academy V2 (`97123f0`):
+- Gộp hai bộ bài theo phòng.
+- Sửa 7 lỗi số liệu của hồ sơ ba giai đoạn và báo cáo.
+- Thêm hồ sơ nhà bán, thuật ngữ, góc nhìn vai trò, cây hài lòng, XP, huy hiệu, bảng xếp hạng phiên, sao lưu tiến độ và âm thanh tùy chọn.
+- Tách dữ liệu thành JSON tĩnh.
+- Bổ sung phụ lục báo cáo.
+
+SESSION-040 bổ sung hồ sơ kiểm toán, hướng dẫn theo vai trò, kịch bản bảo vệ và bằng chứng kiểm thử local tại `570e6e8`. [Bộ hồ sơ](../final-report/00_README.md)
+
 ## SESSION-038 · 2026-11-30
 
 - Admin có thể xóa tài khoản qua `DELETE /api/admin/users/:id`. Không xóa chính mình hoặc tài khoản có dữ liệu nghiệp vụ liên kết; thông báo và hồ sơ khách hàng trống bị xóa cùng tài khoản.

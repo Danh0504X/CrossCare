@@ -1,5 +1,11 @@
 # Project State
 
+SESSION-045 (`bc30125`) thêm nhạc nền của 9.6 với nút ở header, và tiếng thao tác luôn bật từ lần bấm đầu tiên. Lint, build và `verify-academy` đều PASSED. [SESSION-045](sessions/SESSION-045.md)
+
+Academy V2 đã có checkpoint `97123f0` (SESSION-044) và đang chờ người dùng review. Ứng dụng hiện hành chỉ có frontend: hồ sơ ba giai đoạn chấm giống demo 9.6, bài chuyên sâu theo demo 2.0, trang Kết quả và CSV dùng chung một nguồn số liệu, bảng xếp hạng chỉ trong phiên. Build, lint và `verify-academy` đều PASSED. [Phụ lục](../final-report/11_ACADEMY_FRONTEND_ADDENDUM.md) · [SESSION-044](sessions/SESSION-044.md)
+
+Kiểm toán tại `570e6e8`: local **READY WITH LIMITATIONS**, Jest 28/28 và Release Edge đạt. Hosted BLOCKED và reset/restore chưa diễn tập lại. [Bộ hồ sơ](../final-report/00_README.md)
+
 - Admin có API xóa tài khoản không có dữ liệu nghiệp vụ. Năm tài khoản demo được seed tạo lại từ hash cố định; trang đăng nhập hiển thị email và mật khẩu. Atlas demo đã được seed nền lại. [SESSION-038](sessions/SESSION-038.md)
 
 - Phase 08-E bổ sung Reset Demo tại Dữ liệu nền cho Admin và xử lý định dạng ô ngày. Thiết lập split deploy Render/Vercel đã sẵn sàng cho nhà vận hành nhập. [SESSION-034](sessions/SESSION-034.md)

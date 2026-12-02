@@ -18,3 +18,10 @@ Ghi các checkpoint triển khai xác minh bằng Git. Các commit tài liệu g
 | `5041fb276a846b2954bfd69dff1840f4636a3501` | feat(ui): add role-based overview and refine portal usability           | 8 (08-D)   | SESSION-031              | UX-01 vòng 1: Tổng quan theo vai trò, khung điều hướng, bộ lọc danh sách, bảng KPI, phản hồi thao tác, `ui:capture`, làm mới fixture KPI (ADR-036)    | UX-01 còn ISS-02, 14, 15, 16, 20, 21, 23                       |
 | `c1738e46f09cc812277d7659546f25b9ec978a72` | feat(crosscare): complete demo admin flow and deployment handoff        | 08-D, 08-E | SESSION-032–034          | UX vòng 2, snapshot local, Reset Demo dành cho Admin, ô ngày tiếng Việt và cấu hình Render/Vercel                                                     | Kích hoạt bản demo qua MONGO_URL. Hosting thật chờ triển khai. |
 | `1e8be5ec8d201f8d14e0316357758ca47355361f` | feat(admin): delete unused accounts and recreate fixed demo logins      | 08-E       | SESSION-038              | API xóa tài khoản cho Admin, tài khoản demo tạo lại từ hash cố định (ADR-037), trang đăng nhập hiển thị email/mật khẩu demo; Jest 28/28, release Edge | Chưa có nút xóa trên giao diện; hosted cần deploy lại          |
+
+## SESSION-041 · 02/12/2026
+
+`733db0587d1b12675824a21391c4e4055cde002c` · feat(academy): implement static CBEC internship simulator. Xác minh bằng git rev-parse --verify HEAD trên develop.
+SESSION-042 · 5b9ceb9 · Hồ sơ ba giai đoạn và cải thiện tương tác, đã xác minh trên develop.
+| `97123f0fd6533fc4dc31d87ba2a342db7bb46ae3` | feat(academy): redesign frontend V2 with 9.6 staged-case parity | Academy | SESSION-044 | Giao diện V2, chấm điểm khớp 9.6 trên 20.400 lượt, báo cáo một nguồn số liệu, bảng xếp hạng phiên | Lưu trên trình duyệt, chưa thẩm định nội dung |
+| `bc30125b5201e52205ad6f62dffc3a57e1a0eba2` | feat(academy): add 9.6 background music and always-on interaction sounds | Academy | SESSION-045 | Nhạc nền 9.6 (trùng byte) với nút ở header, tiếng thao tác luôn bật từ cử chỉ đầu tiên | Chưa rõ nguồn gốc và giấy phép của nhạc |

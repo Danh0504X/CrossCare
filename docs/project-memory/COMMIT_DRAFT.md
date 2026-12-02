@@ -1,5 +1,49 @@
 # Commit Draft
 
+## SESSION-045 · Nhạc nền và âm thanh thao tác
+
+Đã commit `bc30125` · `feat(academy): add 9.6 background music and always-on interaction sounds`.
+
+Phần Project Memory gộp vào commit tài liệu của SESSION-044:
+
+```text
+docs(memory): record Academy V2 and music sessions
+
+Log SESSION-043 to SESSION-045, the verified 97123f0 and bc30125
+checkpoints and the Academy addendum to the final report.
+
+Refs: SESSION-044, SESSION-045
+```
+
+## SESSION-044 · Academy V2
+
+Đã commit `97123f0` · `feat(academy): redesign frontend V2 with 9.6 staged-case parity`.
+
+Phần còn lại cần commit sau khi review:
+
+```text
+docs(memory): record Academy V2 session and report addendum
+
+Log SESSION-043 and SESSION-044, the verified 97123f0 checkpoint and the
+Academy addendum to the final report.
+
+Refs: SESSION-044
+```
+
+## SESSION-040 · Kiểm toán sản phẩm và bộ hồ sơ nghiệm thu
+
+```text
+docs(audit): document CrossCare final verification and presentation
+
+Record current functional inventory, permissions and business workflows.
+Add role manuals, demonstration material, exports and local QA evidence.
+Document hosted and academic verification limits at checkpoint 570e6e8.
+
+Refs: PHASE-08-E, SESSION-040
+```
+
+Phạm vi review gồm `docs/final-report/` và Project Memory của phiên. Tài liệu ở working tree để người dùng review.
+
 ## SESSION-039 · Chẩn đoán độ trễ đăng nhập
 
 `docs(memory): record login latency diagnosis`
@@ -198,3 +242,10 @@ Tải và xem PNG/JPEG theo quyền, lưu cùng tin nhắn và thông báo khi t
 `feat(admin): add role-scoped account management`
 
 Thêm API và UI Admin-only, bảo toàn tham chiếu và bảo vệ tài khoản Admin đang dùng. Build, lint, typecheck, Jest 22/22 và Edge đạt. SESSION-021 đến SESSION-027 ở working tree.
+
+## SESSION-041 · Academy
+
+`feat(academy): implement static CBEC internship simulator`
+
+Năm phòng, 150 tình huống nguồn, chấm điểm kép, thử thách, kiểm thử Edge và hồ sơ F0–F5. Xem SESSION-041.
+SESSION-042 · feat(academy): add staged cases and refine frontend interactions. Xem session log.

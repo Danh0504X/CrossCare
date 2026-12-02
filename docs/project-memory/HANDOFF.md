@@ -1,5 +1,17 @@
 # Handoff · SESSION-011
 
+## SESSION-045 · Nhạc nền và âm thanh thao tác
+
+Review `bc30125`: bấm nút Nhạc nền ở header, và nghe tiếng thao tác từ lần bấm đầu tiên. Cần xác nhận nguồn gốc và giấy phép của nhạc 9.6 trước khi công bố rộng. [Nhật ký](sessions/SESSION-045.md)
+
+## SESSION-044 · Academy V2
+
+Review `97123f0` bằng `npm run dev -w frontend`. Kiểm thử lại bằng `node scripts/verify-academy.mjs` sau khi build bằng PowerShell.
+
+Project Memory, `docs/final-report/` (SESSION-040 và phụ lục 11) cùng SESSION-043 vẫn ở working tree chờ review, chưa commit. Không chạy Prettier trên `frontend/src/academy/data/`; thư mục này đã có trong `.prettierignore`. [Nhật ký](sessions/SESSION-044.md)
+
+Dùng [bộ hồ sơ nghiệm thu](../final-report/00_README.md) để review và diễn tập. Kịch bản chính cảnh báo CC-1001 → hồ sơ hỗ trợ trên fixture local. Xác nhận URL nếu dùng bản online. [SESSION-040](sessions/SESSION-040.md)
+
 ## SESSION-038 · Xóa tài khoản và tài khoản demo cố định
 
 Atlas `crosscare_demo` đã có lại năm tài khoản demo và dữ liệu nền, nhưng chưa có dữ liệu trình diễn KPI. Nếu cần, chạy `npm run db:seed:demo -w backend` có chủ đích. Bản Vercel/Render cần deploy lại để có bảng tài khoản demo và API xóa tài khoản. Giao diện xóa tài khoản trong trang Tài khoản chưa có. [Nhật ký](sessions/SESSION-038.md)
