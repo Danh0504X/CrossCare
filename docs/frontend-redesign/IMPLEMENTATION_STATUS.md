@@ -1,0 +1,3 @@
+# IMPLEMENTATION STATUS
+
+Frontend Academy sẵn sàng review cục bộ. Chạy npm run dev -w frontend. Production build xuất frontend/dist. Đã chuyển đủ 150 hồ sơ, 600 phương án, 1.800 kết quả khách. Năm phòng hỗ trợ công cụ phân tích riêng. Ghi chú và thao tác trên bàn là bản nháp theo lượt; phương án xác nhận quyết định điểm theo nguồn. TA dùng minh họa vector kiểm soát biến thể, sáng và mờ cho 10 hồ sơ ảnh. Báo cáo lấy số liệu từ lịch sử thật trong trình duyệt. Integrated Challenge dùng 5 hồ sơ trung bình cố định. Xem [báo cáo QA](VISUAL_QA_REPORT.md) và [ảnh tổng quan](screenshots/dashboard.png). Dữ liệu chưa thẩm định chuyên gia. Chưa triển khai online. Skill tham khảo Sites cho quy trình local-only; kiểm thử bằng Playwright/Edge đã có trong repository.

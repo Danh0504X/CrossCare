@@ -1,4 +1,10 @@
-# CrossCare
+# CrossCare Academy
+
+Frontend hiện tại là mô phỏng thực tập CBEC với 150 hồ sơ. Chạy `npm ci` rồi `npm run dev -w frontend` và mở địa chỉ Vite in ra. Build bằng `npm run build -w frontend` để tạo website tĩnh trong `frontend/dist`. Tiến độ được lưu trong trình duyệt. Để kiểm tra trên Windows có Edge, chạy `node scripts/verify-academy.mjs` sau khi build và đặt bộ nguồn `Newdemo` trong thư mục gốc.
+
+[Tình trạng triển khai và bằng chứng kiểm thử](docs/frontend-redesign/IMPLEMENTATION_STATUS.md)
+
+## Hệ thống CrossCare trước Academy
 
 CrossCare là nguyên mẫu quản trị chất lượng dịch vụ CBEC phục vụ trình diễn khóa luận. Dữ liệu đơn hàng được giả lập và lưu trong MongoDB. Hai portal dùng chung API với xác thực và phân quyền theo dữ liệu.
 

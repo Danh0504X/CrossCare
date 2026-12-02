@@ -1,0 +1,3 @@
+# FRONTEND AUDIT
+
+Đã khảo sát README, workspace manifests, Vite, entry, routes, controls, scripts Edge và Project Memory (checkpoint 570e6e8, SESSION-040 đang sửa). Nguồn gồm 00_START_HERE, 01_PROJECT_CONTEXT, 02_IMPLEMENTATION_PLAN, 03_ACCEPTANCE_CRITERIA, 04_RESEARCH_SOURCE và CrossCare_Academy_2.0.html. HTML có bộ lọc, chọn nhóm khách, luyện ngẫu nhiên, gợi ý, lịch sử, CSV và điểm tính trước. Không có file index.html riêng hoặc bộ ảnh sản phẩm gốc trong Newdemo. Portal trước đây cần API, AuthProvider, MongoDB và phiên đăng nhập. Entry mới chỉ dựng Academy. Yêu cầu frontend-only mới nhất thay thế đề xuất admin trong tài liệu trước.
