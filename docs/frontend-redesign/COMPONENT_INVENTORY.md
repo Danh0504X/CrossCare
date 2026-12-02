@@ -11,5 +11,7 @@
 | `score.ts` | Chấm điểm thuần theo 9.6 |
 | `stats.ts` | Một nguồn số liệu cho trang Kết quả và CSV |
 | `store.ts` | localStorage và sessionStorage |
-| `sfx.ts` | Hiệu ứng âm thanh WebAudio |
+| `sfx.ts` | Hiệu ứng thao tác WebAudio luôn bật từ cử chỉ đầu tiên; điều khiển nhạc nền |
+| `Music.tsx` | Nút phát nhạc nền và âm lượng (header, Hồ sơ của tôi) |
+| `assets/background-music.mp3` | Nhạc nền tách nguyên byte từ demo 9.6 |
 | `Art.tsx` | Biểu tượng, quả cầu, cây, khuôn mặt khách |

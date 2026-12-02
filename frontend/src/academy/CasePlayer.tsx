@@ -161,6 +161,7 @@ function Intro({ file }: { file: CaseFile }) {
       <div className="intro-actions">
         <ProfilePicker />
         <Button
+          data-sfx="select"
           onClick={() => {
             startRun(file.group);
             playSfx("select");
@@ -354,7 +355,11 @@ function Stage({
                 {picked.length < limit &&
                   ` · cần thêm ${limit - picked.length}`}
               </span>
-              <Button disabled={picked.length !== limit} onClick={submit}>
+              <Button
+                data-sfx="answer"
+                disabled={picked.length !== limit}
+                onClick={submit}
+              >
                 Gửi câu trả lời
               </Button>
             </div>
@@ -496,6 +501,7 @@ function StageResult({
       </ul>
       <div className="actions">
         <Button
+          data-sfx={isLast ? "finish" : undefined}
           onClick={() => {
             advanceRun(file.title);
             if (isLast) playSfx("finish");

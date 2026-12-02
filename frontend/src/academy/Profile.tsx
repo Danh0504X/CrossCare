@@ -4,7 +4,7 @@ import { Button } from "../components/ui/controls";
 import { Icon, Tree } from "./Art";
 import { guidance } from "./model";
 import { badgeRules, sellerLabel, trustLabel } from "./score";
-import { toggleSound, useSound } from "./sfx";
+import { MusicControl } from "./Music";
 import {
   attemptsStore,
   boardStore,
@@ -21,7 +21,6 @@ export function Profile() {
   const { player, history } = useStore(caseStore);
   const attempts = useStore(attemptsStore);
   const board = useStore(boardStore);
-  const sound = useSound();
   const [name, setName] = useState(player.name);
   const [confirm, setConfirm] = useState<"" | "cases" | "attempts">("");
   const [message, say] = useState("");
@@ -73,10 +72,13 @@ export function Profile() {
               ))}
             </select>
           </label>
-          <label className="switch">
-            <input type="checkbox" checked={sound} onChange={toggleSound} />
-            Hiệu ứng âm thanh khi chọn và nộp bài
-          </label>
+          <div className="music-setting">
+            <MusicControl showVolume />
+          </div>
+          <p className="muted">
+            Tiếng bấm nút và tiếng báo đúng/sai luôn bật từ lần bấm đầu tiên.
+            Nhạc nền chỉ phát khi bạn bấm nút nhạc.
+          </p>
           {message && (
             <p role="status" className="ok-note">
               {message}

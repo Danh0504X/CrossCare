@@ -181,7 +181,7 @@ function Decision({ id }: { id: string }) {
                   ? "Đã chọn phương án " + selected.id
                   : "Chưa chọn phương án"}
               </span>
-              <Button disabled={!selected} onClick={submit}>
+              <Button data-sfx="answer" disabled={!selected} onClick={submit}>
                 Xác nhận quyết định
               </Button>
             </div>

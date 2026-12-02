@@ -4,11 +4,12 @@
 // 2. score.ts cho kết quả giống hệt submit() gốc của 9.6 (chạy trong sandbox).
 // 3. Luồng trình duyệt trên bản build tĩnh, đối chiếu số trên trang Kết quả và CSV.
 import assert from "node:assert/strict";
-import { readFile, mkdir } from "node:fs/promises";
+import { readFile, readdir, mkdir } from "node:fs/promises";
 import { resolve, extname } from "node:path";
 import { pathToFileURL } from "node:url";
 import { createServer } from "node:http";
 import vm from "node:vm";
+import { Buffer } from "node:buffer";
 import { chromium } from "playwright";
 import { scoreTask, newPlayer } from "../frontend/src/academy/score.ts";
 
@@ -243,6 +244,27 @@ console.log(
   `Scoring parity with 9.6 submit(): ${checks} submissions identical`,
 );
 
+/* ---------- Nhạc nền: đúng tệp của 9.6 ---------- */
+const music96 = Buffer.from(
+  html96.match(
+    /<audio id="ccBackgroundMusic"[^>]*src="data:audio\/mpeg;base64,([^"]+)"/,
+  )[1],
+  "base64",
+);
+assert.ok(
+  music96.equals(
+    await readFile("frontend/src/academy/assets/background-music.mp3"),
+  ),
+);
+const distMusic = (await readdir("frontend/dist/assets")).filter((f) =>
+  /^background-music-[\w-]+\.mp3$/.test(f),
+);
+assert.equal(distMusic.length, 1);
+assert.ok(
+  music96.equals(await readFile("frontend/dist/assets/" + distMusic[0])),
+);
+console.log(`Background music: ${music96.length} bytes, identical to 9.6`);
+
 /* ---------- 3. Trình duyệt ---------- */
 const server = createServer(async (req, res) => {
   try {
@@ -259,8 +281,22 @@ const server = createServer(async (req, res) => {
         ".css": "text/css",
         ".html": "text/html",
         ".json": "application/json",
+        ".mp3": "audio/mpeg",
       }[extname(path)],
     );
+    // Hỗ trợ Range như static host thật để trình duyệt phát và lặp nhạc.
+    const range = /bytes=(\d*)-(\d*)/.exec(req.headers.range || "");
+    res.setHeader("Accept-Ranges", "bytes");
+    if (range) {
+      const start = Number(range[1] || 0),
+        end = range[2] ? Number(range[2]) : body.length - 1;
+      res.writeHead(206, {
+        "Content-Range": `bytes ${start}-${end}/${body.length}`,
+        "Content-Length": end - start + 1,
+      });
+      res.end(body.subarray(start, end + 1));
+      return;
+    }
     res.end(body);
   } catch {
     res.writeHead(404).end();
@@ -314,6 +350,39 @@ try {
     /Hài lòng\s*55[\s\S]*Nhà bán\s*60/,
   );
   await shot("dashboard");
+
+  // Âm thanh: chưa mở trước cử chỉ; mở ngay ở lần bấm đầu tiên.
+  const audioState = () =>
+    page.evaluate(() => document.documentElement.dataset.audio ?? "");
+  assert.equal(await audioState(), "");
+  const musicBtn = page
+    .locator(".statusbar")
+    .getByRole("button", { name: /Nhạc nền/ });
+  assert.equal(await musicBtn.getAttribute("aria-pressed"), "false");
+  await musicBtn.click();
+  assert.equal(await audioState(), "ready");
+  await page.waitForFunction(
+    () =>
+      document
+        .querySelector(".statusbar .music-toggle")
+        ?.getAttribute("aria-pressed") === "true",
+  );
+  assert.match(await musicBtn.innerText(), /Đang phát/);
+  await page.locator(".statusbar .music-volume input").fill("50");
+  assert.equal(
+    await page.evaluate(() =>
+      localStorage.getItem("crosscare-academy-music-volume"),
+    ),
+    "50",
+  );
+  await shot("music-on");
+  await musicBtn.click();
+  await page.waitForFunction(
+    () =>
+      document
+        .querySelector(".statusbar .music-toggle")
+        ?.getAttribute("aria-pressed") === "false",
+  );
 
   // Thư viện hồ sơ ba giai đoạn: 50 hồ sơ, nhãn độ khó theo hồ sơ.
   await page.goto(base + "/#/labs");

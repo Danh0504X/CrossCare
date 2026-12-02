@@ -359,21 +359,6 @@ textarea {
   font-size: 13px;
   white-space: nowrap;
 }
-.sound {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  background: #fff;
-  color: var(--muted);
-}
-.sound[aria-pressed="true"] {
-  background: var(--good-bg);
-  color: var(--good);
-  border-color: #aedbc6;
-}
 main {
   max-width: 1440px;
   margin: 0 auto;
@@ -1865,17 +1850,6 @@ dd {
   font-size: 14px;
   font-weight: 600;
 }
-.switch {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 14px;
-  font-size: 14.5px;
-}
-.switch input {
-  width: 18px;
-  height: 18px;
-}
 .badges {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
@@ -2173,5 +2147,126 @@ dd {
   .heat td {
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
+  }
+}
+
+/* ---------- Nhạc nền (SESSION-045) ---------- */
+.music {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.music-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 3px 12px 3px 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.1;
+  text-align: left;
+  white-space: nowrap;
+  transition:
+    background-color 0.18s,
+    border-color 0.18s,
+    color 0.18s;
+}
+.music-toggle:hover {
+  border-color: var(--teal);
+  color: var(--teal-deep);
+}
+.music-toggle small {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.music-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #e8f0f8;
+  color: #2f5f9a;
+  font-size: 16px;
+}
+.music-toggle[aria-pressed="true"] {
+  background: var(--good-bg);
+  border-color: #aedbc6;
+  color: var(--good);
+}
+.music-toggle[aria-pressed="true"] .music-icon {
+  background: #c9f0da;
+  color: var(--good);
+}
+.eq {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+}
+.eq i {
+  width: 3px;
+  height: 100%;
+  border-radius: 2px;
+  background: currentColor;
+  animation: eq 0.9s ease-in-out infinite;
+  transform-origin: bottom;
+}
+.eq i:nth-child(2) {
+  animation-delay: -0.3s;
+}
+.eq i:nth-child(3) {
+  animation-delay: -0.6s;
+}
+@keyframes eq {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+.music-volume input {
+  width: 76px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  accent-color: var(--teal);
+}
+/* Header: thanh âm lượng chỉ hiện khi nhạc đang phát trên màn hình rộng. */
+.statusbar .music-volume {
+  display: none;
+}
+@media (min-width: 1181px) {
+  .statusbar .music:has([aria-pressed="true"]) .music-volume {
+    display: block;
+  }
+}
+.music.with-volume .music-volume input {
+  width: 140px;
+}
+.music-setting {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  font-size: 14px;
+  font-weight: 600;
+}
+@media (max-width: 760px) {
+  .statusbar .music-label {
+    display: none;
+  }
+  .statusbar .music-toggle {
+    padding: 3px;
   }
 }

@@ -14,5 +14,9 @@ Các bước đã kiểm:
 6. Trang Kết quả: các ô số liệu, bảng nhiệt, CSV đủ dòng và cột.
 7. Bảng xếp hạng phiên: có trong tab hiện tại, trống ở tab mới.
 8. Phím tắt đến nội dung chính và menu mobile.
+9. Âm thanh (SESSION-045):
+   - Chưa mở trước cử chỉ đầu tiên, mở ngay ở lần bấm đầu.
+   - Nút nhạc nền phát rồi tạm dừng, âm lượng được lưu.
+   - Tệp nhạc trong bản build trùng từng byte với 9.6.
 
 Ảnh chụp nằm trong `screenshots/`. Chưa thử với người dùng thật hay trình đọc màn hình.

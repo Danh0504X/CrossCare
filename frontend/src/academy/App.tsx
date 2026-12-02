@@ -28,7 +28,7 @@ import {
   type Lab,
 } from "./model";
 import { START_SELLER, START_TRUST, TREE_THRESHOLD, trustLabel } from "./score";
-import { toggleSound, useSound } from "./sfx";
+import { MusicControl } from "./Music";
 import { bankStats, caseStats, resolveAttempts } from "./stats";
 import {
   attemptsStore,
@@ -731,7 +731,6 @@ function Challenge() {
 function StatusBar() {
   const { player } = useStore(caseStore);
   const board = useStore(boardStore);
-  const sound = useSound();
   return (
     <div className="statusbar">
       <label className="role-chip">
@@ -757,15 +756,7 @@ function StatusBar() {
       >
         ✦ {player.xp.toLocaleString("vi-VN")} XP
       </Link>
-      <button
-        className="sound"
-        aria-pressed={sound}
-        onClick={toggleSound}
-        title={sound ? "Tắt hiệu ứng âm thanh" : "Bật hiệu ứng âm thanh"}
-      >
-        <span aria-hidden="true">♫</span>
-        <span className="sr-only">Hiệu ứng âm thanh</span>
-      </button>
+      <MusicControl />
     </div>
   );
 }
