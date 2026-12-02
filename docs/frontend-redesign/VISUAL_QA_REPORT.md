@@ -1,3 +1,18 @@
 # VISUAL QA REPORT
 
-Edge headless trên production build tĩnh, không chạy server nghiệp vụ. Mở prototype, tổng quan, thư viện, năm arena, debrief, report, research và challenge. Kiểm tra lọc, đối chiếu SKU, cấp trường dữ liệu, tổng tuyến A 14 ngày, ảnh khóa vàng, gửi quyết định, lịch sử sau reload và chuỗi năm phòng. Viewport 1440×960, 1024×850 và 390×850. Ảnh trong screenshots/. Sau lượt đầu, tăng cỡ metadata, chỉnh progress và khoảng cách tiêu chí. Chưa thử người dùng thật hay trình đọc màn hình. Chạy lại bằng node scripts/verify-academy.mjs sau production build.
+SESSION-044 chạy `node scripts/verify-academy.mjs` trên bản production build tĩnh bằng Edge headless, ở các viewport 1440×960, 1024×850 và 390×850.
+
+Các bước đã kiểm:
+1. Mở prototype 2.0.
+2. Tổng quan và thanh trạng thái 55/60.
+3. Thư viện 50 hồ sơ, gồm nhãn độ khó theo hồ sơ và lọc "Khó" còn 15 hồ sơ.
+4. Chơi trọn một hồ sơ:
+   - Nút gửi bị khóa khi chưa chọn đủ.
+   - Tải lại trang giữa chừng vẫn tiếp tục đúng bước.
+   - Điểm, XP, mức hài lòng và nhà bán trên màn hình khớp `score.ts` và localStorage.
+5. Năm bàn thực hành chuyên sâu và thử thách tổng hợp.
+6. Trang Kết quả: các ô số liệu, bảng nhiệt, CSV đủ dòng và cột.
+7. Bảng xếp hạng phiên: có trong tab hiện tại, trống ở tab mới.
+8. Phím tắt đến nội dung chính và menu mobile.
+
+Ảnh chụp nằm trong `screenshots/`. Chưa thử với người dùng thật hay trình đọc màn hình.

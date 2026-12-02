@@ -1,4 +1,10 @@
-import raw from "./data/bank.json?raw";
+import { use } from "react";
+import guidanceRaw from "./data/guidance.json?raw";
+import bankUrl from "./data/bank.json?url";
+import missionsUrl from "./data/missions.json?url";
+import type { Profile, ScoredTask } from "./score";
+
+export type { Profile } from "./score";
 
 export const labs = {
   RES: [
@@ -29,8 +35,22 @@ export const labs = {
 } as const;
 export type Lab = keyof typeof labs;
 export const codes = Object.keys(labs) as Lab[];
-export type Profile = "easy" | "medium" | "hard";
 export const profiles: Profile[] = ["easy", "medium", "hard"];
+export const profileNames: Record<Profile, string> = {
+  easy: "Dễ tính",
+  medium: "Trung bình",
+  hard: "Khó tính",
+};
+export const levels = [
+  ["E", "Dễ"],
+  ["M", "Trung bình"],
+  ["H", "Khó"],
+] as const;
+export type Level = (typeof levels)[number][0];
+export const levelName = Object.fromEntries(levels) as Record<Level, string>;
+
+/* ---------- Bài chuyên sâu (ngân hàng 2.0, một quyết định) ---------- */
+
 export interface Option {
   id: string;
   text: string;
@@ -54,7 +74,7 @@ export interface Case {
   policy: string;
   customer_message: string;
   prompt: string;
-  difficulty: string;
+  difficulty: Level;
   difficulty_label: string;
   implication_id: string;
   implication: string;
@@ -62,7 +82,7 @@ export interface Case {
   source_lines: string;
   options: Option[];
 }
-interface Meta {
+export interface Meta {
   disclaimer: string;
   professional_rule: string;
   customer_rule: string;
@@ -74,61 +94,179 @@ interface Meta {
     { title: string; criterion: string; source_lines: string }
   >;
 }
-export const { questions, meta } = JSON.parse(raw) as {
+export interface Bank {
   questions: Case[];
   meta: Meta;
-};
-export const key = "crosscare-academy-150-v2";
-export interface Attempt {
-  qid: string;
-  option: string;
-  profile: Profile;
-  op: number;
-  score: number;
-  sat: boolean;
-  time: string;
+  byId: Map<string, Case>;
+  challenge: Case[];
 }
-export function result(
-  q: Case,
-  o: Option,
-  p: Profile,
-  time = new Date().toISOString(),
-): Attempt {
-  const r = o.customer_outcomes[p];
-  return {
-    qid: q.id,
-    option: o.id,
-    profile: p,
-    op: o.professional_score,
-    score: r.score,
-    sat: r.satisfied,
-    time,
-  };
+
+/* ---------- Hồ sơ ba giai đoạn (ngân hàng 9.6) ---------- */
+
+export interface SellerCard {
+  name: string;
+  entityLabel?: string;
+  risk: string;
+  metrics: [string, string][];
+  note: string;
 }
-export function readAttempts(): Attempt[] {
-  try {
-    const a: unknown = JSON.parse(localStorage.getItem(key) || "[]");
-    if (!Array.isArray(a)) return [];
-    return a.flatMap((x) => {
-      const q = questions.find((q) => q.id === x?.qid),
-        o = q?.options.find((o) => o.id === x.option);
-      return q &&
-        o &&
-        profiles.includes(x.profile) &&
-        Number.isFinite(Date.parse(x.time))
-        ? [result(q, o, x.profile, x.time)]
-        : [];
+export interface Task extends ScoredTask {
+  caseGroup: string;
+  caseTitle: string;
+  stageIndex: 1 | 2 | 3;
+  attribute: Lab;
+  caseDifficulty: Level;
+  caseDifficultyLabel: string;
+  scenario: string;
+  rule: string;
+  prompt: string;
+  type: string;
+  selectionLimit: number;
+  taskLabel: string;
+  implication: string;
+  caseInsight: string;
+  customerEffect: string;
+  sellerCard?: SellerCard;
+  sourceType: string;
+}
+export interface CaseFile {
+  group: string;
+  title: string;
+  attribute: Lab;
+  difficulty: Level;
+  difficultyLabel: string;
+  tasks: Task[];
+}
+export interface Missions {
+  cases: CaseFile[];
+  caseById: Map<string, CaseFile>;
+  taskById: Map<string, Task>;
+}
+
+/* ---------- Tải dữ liệu theo chunk riêng ---------- */
+
+// Hai ngân hàng là tệp JSON tĩnh, tải song song và parse bằng trình duyệt.
+async function fetchJson<T>(url: string): Promise<T> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error("Không tải được dữ liệu: " + res.status);
+  return (await res.json()) as T;
+}
+
+let bankPromise: Promise<Bank> | undefined;
+let missionsPromise: Promise<Missions> | undefined;
+
+export function loadBank() {
+  return (bankPromise ??= fetchJson<{ questions: Case[]; meta: Meta }>(
+    bankUrl,
+  ).then(({ questions, meta }) => {
+    return {
+      questions,
+      meta,
+      byId: new Map(questions.map((q) => [q.id, q])),
+      challenge: codes.map((c) =>
+        questions.find((q) => q.attribute === c && q.difficulty === "M")!,
+      ),
+    };
+  }));
+}
+
+export function loadMissions() {
+  return (missionsPromise ??= fetchJson<{ questions: Task[] }>(
+    missionsUrl,
+  ).then(({ questions: tasks }) => {
+    const groups = new Map<string, Task[]>();
+    for (const t of tasks)
+      groups.set(t.caseGroup, [...(groups.get(t.caseGroup) || []), t]);
+    const cases = [...groups.values()].map((list) => {
+      const sorted = list.sort((a, b) => a.stageIndex - b.stageIndex);
+      const first = sorted[0];
+      return {
+        group: first.caseGroup,
+        title: first.caseTitle,
+        attribute: first.attribute,
+        // Độ khó của cả hồ sơ, không phải độ khó của nhiệm vụ 1.
+        difficulty: first.caseDifficulty,
+        difficultyLabel: first.caseDifficultyLabel,
+        tasks: sorted,
+      };
     });
-  } catch {
-    return [];
-  }
+    return {
+      cases,
+      caseById: new Map(cases.map((c) => [c.group, c])),
+      taskById: new Map(tasks.map((t) => [t.id, t])),
+    };
+  }));
 }
+
+export const useBank = () => use(loadBank());
+export const useMissions = () => use(loadMissions());
+
+/* ---------- Hướng dẫn trích từ 9.6 ---------- */
+
+interface Guidance {
+  roles: Record<
+    string,
+    {
+      title: string;
+      formal: string;
+      subtitle: string;
+      desc: string;
+      scope: string;
+    }
+  >;
+  roleGuidance: Record<
+    string,
+    Record<
+      Lab,
+      { scope: string; partners: string; stages: string[]; kpi: string }
+    >
+  >;
+  terms: { term: string; label: string; desc: string }[];
+  researchBasis: Record<Lab, { stat: string; focus: string; note: string }>;
+}
+export const guidance = JSON.parse(guidanceRaw) as Guidance;
+export const roleIds = Object.keys(guidance.roles);
+
+export function termsIn(task: Task) {
+  const text = [
+    task.scenario,
+    task.prompt,
+    task.rule,
+    task.implication,
+    task.caseInsight,
+    task.customerEffect,
+    ...task.options.map((o) => o.text + " " + o.feedback),
+    ...(task.sellerCard
+      ? [task.sellerCard.note, ...task.sellerCard.metrics.flat()]
+      : []),
+  ].join(" ");
+  let found = guidance.terms.filter((t) =>
+    new RegExp(
+      "(?<![A-Za-z0-9_])" +
+        t.term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") +
+        "(?![A-Za-z0-9_])",
+      "i",
+    ).test(text),
+  );
+  if (/Display P3/i.test(text)) found = found.filter((t) => t.term !== "P3");
+  if (/API token/i.test(text)) found = found.filter((t) => t.term !== "API");
+  return found;
+}
+
+/* ---------- Tiện ích ---------- */
+
+export function searchText(value: string) {
+  return value
+    .toLocaleLowerCase("vi")
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replaceAll("đ", "d")
+    .trim();
+}
+
 export function routesIn(s: string) {
   return Array.from(
     s.matchAll(/Tuyến ([ABC]): ([\d /]+) ngày; phí ([\d.,]+) đồng/g),
     (m) => ({ name: m[1], days: m[2].split("/").map(Number), fee: m[3] }),
   );
 }
-export const challenge = codes.map((c) =>
-  questions.find((q) => q.attribute === c && q.difficulty === "M")!,
-);
