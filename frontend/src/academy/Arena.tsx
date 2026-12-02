@@ -51,9 +51,28 @@ export function Arena({ q, save }: { q: Case; save: (a: Attempt) => void }) {
         {sequence >= 0 && " · Thử thách " + (sequence + 1) + "/5"}
       </small>
       <h1>{q.title}</h1>
+      <nav aria-label="Di chuyển trong hồ sơ" className="desk-nav">
+        {[
+          ["case-file", "Hồ sơ"],
+          ["workbench", "Bàn thực hành"],
+          ["decision", "Quyết định"],
+          ...(done ? [["debrief", "Kết quả"]] : []),
+        ].map(([id, label]) => (
+          <button
+            key={id}
+            onClick={() => {
+              const target = document.getElementById(id);
+              target?.focus({ preventScroll: true });
+              target?.scrollIntoView({ block: "start" });
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
       <div className="arena">
         <div>
-          <section className="sheet">
+          <section className="sheet" id="case-file" tabIndex={-1}>
             <h2>Hồ sơ nghiệp vụ</h2>
             <p className="preserve">{q.scenario}</p>
             <h3>Chính sách áp dụng</h3>
@@ -64,7 +83,7 @@ export function Arena({ q, save }: { q: Case; save: (a: Attempt) => void }) {
           </section>
           <Desk key={cycle} q={q} />
         </div>
-        <section className="sheet">
+        <section className="sheet" id="decision" tabIndex={-1}>
           <small>QUYẾT ĐỊNH</small>
           <h2>Phương án xử lý</h2>
           <label>

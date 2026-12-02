@@ -12,6 +12,7 @@ import {
 import { Button, Select } from "../components/ui/controls";
 import { Icon, Globe, LabMark } from "./Art";
 import { Arena } from "./Arena";
+import { Missions } from "./Missions";
 import {
   questions,
   meta,
@@ -104,17 +105,27 @@ function Home({ history }: { history: Attempt[] }) {
     </>
   );
 }
+function searchText(value: string) {
+  return value
+    .toLocaleLowerCase("vi")
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replaceAll("đ", "d")
+    .trim();
+}
 function Library({ history }: { history: Attempt[] }) {
   const navigate = useNavigate();
   const { code } = useParams(),
     c = codes.find((x) => x === code),
     [level, filter] = useState(""),
     [status, setStatus] = useState(""),
+    [query, setQuery] = useState(""),
     [profile, setProfile] = useState("medium"),
     seen = new Set(history.map((x) => x.qid));
   const list = questions.filter(
     (q) =>
       (!c || q.attribute === c) &&
+      searchText(q.id + " " + q.title).includes(searchText(query)) &&
       (!level || q.difficulty === level) &&
       (!status || seen.has(q.id) === (status === "done")),
   );
@@ -150,6 +161,15 @@ function Library({ history }: { history: Attempt[] }) {
         </details>
       )}
       <div className="filters">
+        <label className="search-field">
+          Tìm hồ sơ
+          <input
+            type="search"
+            placeholder="Tên tình huống hoặc mã hồ sơ"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </label>
         <label>
           Độ khó
           <Select value={level} onChange={(e) => filter(e.target.value)}>
@@ -227,7 +247,20 @@ function Library({ history }: { history: Attempt[] }) {
           </Link>
         ))}
       </div>
-      {!list.length && <p>Chưa có hồ sơ phù hợp với bộ lọc.</p>}
+      {!list.length && (
+        <div className="sheet">
+          <p>Chưa có hồ sơ phù hợp với bộ lọc.</p>
+          <Button
+            onClick={() => {
+              setQuery("");
+              filter("");
+              setStatus("");
+            }}
+          >
+            Xóa bộ lọc
+          </Button>
+        </div>
+      )}
     </>
   );
 }
@@ -362,24 +395,29 @@ function Research() {
         <p>{meta.customer_rule}</p>
         <blockquote>{meta.disclaimer}</blockquote>
       </section>
-      {codes.map((c) => (
-        <section className="sheet" key={c}>
-          <small>{c}</small>
-          <h2>{labs[c][0]}</h2>
-          {Object.entries(meta.implications)
-            .filter(([id]) => id.startsWith(c))
-            .map(([id, x]) => (
-              <p key={id}>
-                <b>
-                  {id} · {x.title}
-                </b>
-                <br />
-                {x.criterion} <small>Nguồn · dòng {x.source_lines}</small>
-              </p>
-            ))}
-          <Link to={"/labs/" + c}>Mở phòng thực hành →</Link>
-        </section>
-      ))}
+      <div className="research-grid">
+        {codes.map((c) => (
+          <section className="sheet" key={c}>
+            <div className="research-label">
+              <LabMark code={c} />
+              <small>{c}</small>
+            </div>
+            <h2>{labs[c][0]}</h2>
+            {Object.entries(meta.implications)
+              .filter(([id]) => id.startsWith(c))
+              .map(([id, x]) => (
+                <p key={id}>
+                  <b>
+                    {id} · {x.title}
+                  </b>
+                  <br />
+                  {x.criterion} <small>Nguồn · dòng {x.source_lines}</small>
+                </p>
+              ))}
+            <Link to={"/labs/" + c}>Mở phòng thực hành →</Link>
+          </section>
+        ))}
+      </div>
     </>
   );
 }
@@ -401,7 +439,7 @@ function Shell() {
     [warning, warn] = useState(false),
     { pathname } = useLocation();
   useEffect(() => {
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, behavior: "instant" });
   }, [pathname]);
   const title =
     nav.find(([path]) =>
@@ -428,7 +466,7 @@ function Shell() {
           </div>
         </Link>
         <small>KHÔNG GIAN THỰC TẬP</small>
-        <nav>
+        <nav aria-label="Điều hướng học viện">
           {nav.map(([url, icon, n]) => (
             <NavLink key={url} end={url === "/"} to={url}>
               <Icon name={icon} />
@@ -438,6 +476,10 @@ function Shell() {
           <NavLink to="/challenge">
             <Icon name="challenge" />
             Thử thách tổng hợp
+          </NavLink>
+          <NavLink to="/missions">
+            <Icon name="REL" />
+            Hồ sơ ba giai đoạn
           </NavLink>
         </nav>
         <div className="railfoot">
@@ -467,6 +509,7 @@ function Shell() {
               element={<Library history={history} />}
             />
             <Route path="/arena/:id" element={<Simulation save={save} />} />
+            <Route path="/missions" element={<Missions />} />
             <Route path="/research" element={<Research />} />
             <Route path="/report" element={<Report history={history} />} />
             <Route
@@ -479,12 +522,20 @@ function Shell() {
                     Xử lý năm hồ sơ trung bình liên tiếp, mỗi hồ sơ thuộc một
                     phòng nghiệp vụ.
                   </p>
-                  <section className="sheet">
-                    {challenge.map((q) => (
-                      <p key={q.id}>
-                        <b>{q.id}</b> · {q.title}
-                      </p>
-                    ))}
+                  <section className="sheet challenge-sheet">
+                    <ol>
+                      {challenge.map((q) => (
+                        <li key={q.id}>
+                          <LabMark code={q.attribute} />
+                          <div>
+                            <small>
+                              {q.id} · {labs[q.attribute][1]}
+                            </small>
+                            <b>{q.title}</b>
+                          </div>
+                        </li>
+                      ))}
+                    </ol>
                     <Link
                       className="cta"
                       to={"/arena/" + challenge[0].id + "?challenge=1"}

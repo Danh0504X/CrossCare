@@ -153,7 +153,7 @@ export function Desk({ q }: { q: Case }) {
     </div>
   );
   return (
-    <section className="sheet desk">
+    <section className="sheet desk" id="workbench" tabIndex={-1}>
       <h2>
         {
           {

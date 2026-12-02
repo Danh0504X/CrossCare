@@ -145,6 +145,28 @@ try {
     await page.locator("#debrief .actions a").click();
   }
   assert.equal(await page.locator("details").count(), 10);
+  await page.goto(base + "/#/missions");
+  assert.equal(await page.locator(".mission-row").count(), 50);
+  await page.locator(".mission-row").first().click();
+  for (const [i, ids] of [
+    [0, [0, 1, 4]],
+    [1, [0]],
+    [2, [0]],
+  ]) {
+    for (const id of ids) await page.locator(".choice input").nth(id).check();
+    await page.getByRole("button", { name: "Xác nhận lựa chọn" }).click();
+    await page.locator("#mission-feedback").waitFor();
+    if (i === 0)
+      assert.match(
+        await page.locator("#mission-feedback h2").innerText(),
+        /100\/100/,
+      );
+    await page
+      .getByRole("button", { name: i === 2 ? "Hoàn thành hồ sơ" : "Tiếp tục" })
+      .click();
+  }
+  await page.getByRole("heading", { name: "Đã hoàn thành hồ sơ" }).waitFor();
+  await shot("missions");
   for (const w of [1024, 390]) {
     await page.setViewportSize({ width: w, height: 850 });
     await page.goto(base);
